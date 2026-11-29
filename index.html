@@ -467,6 +467,14 @@ nav.tabs button[aria-selected="true"]{color:var(--orange);border-bottom-color:va
 .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 select,input[type=text],input[type=month],input[type=password],input[type=search],textarea,input:not([type]){background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0;font-size:14px}
 .filters select{border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
+@media (max-width:640px){
+  #filters.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #filters #periodSeg{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #filters #personSeg:not([hidden]){grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #filters .seg button{width:100%;min-width:0;padding-inline:4px;justify-content:center;text-align:center;white-space:nowrap}
+  #filters select{width:100%;min-width:0}
+  #filters #rangeNote{grid-column:1/-1}
+}
 .filters select.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 label.lbl{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px;font-weight:500}
 .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:600;color:var(--muted)}
@@ -709,7 +717,6 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
       <button type="button" data-p="3" aria-pressed="false">3 meses</button>
       <button type="button" data-p="6" aria-pressed="true">6 meses</button>
       <button type="button" data-p="12" aria-pressed="false">12 meses</button>
-      <button type="button" data-p="0" aria-pressed="false">Tudo</button>
     </div>
     <select id="monthSel" aria-label="Escolher mês"><option value="">Escolher mês…</option></select>
     <select id="cardSel" aria-label="Cartão"><option value="all">Todos os cartões</option></select>
