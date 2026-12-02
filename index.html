@@ -1017,12 +1017,12 @@ function demoStatements() {
 }
 
 /* ---------- agregação ---------- */
-/* mês em que a fatura "aconteceu": o mês em que caiu a maior parte das compras à vista dela
-   (pela data de cada compra), e não o mês de vencimento. Todos os gastos da fatura, parcelas
-   incluídas, entram nesse mês. Sem datas, usa o mês anterior ao vencimento. */
-const _compCache = new WeakMap();
-function mesFatura(s) {
-  if (_compCache.has(s)) return _compCache.get(s);
+/* mês em que a fatura "aconteceu", e não o mês de vencimento. Para cada cartão, vê em quantos meses
+   antes do vencimento cai a maior parte das compras à vista (o mais comum entre as faturas dele) e aplica
+   esse mesmo recuo a todas as faturas do cartão: assim cada fatura vira um mês, sem dois meses iguais. */
+const _domCache = new WeakMap();
+function mesDominante(s) {
+  if (_domCache.has(s)) return _domCache.get(s);
   const peso = {};
   (s.tx || []).forEach(t => {
     const d = String(t.date || "");
@@ -1030,14 +1030,22 @@ function mesFatura(s) {
     const m = d.slice(0, 7); if (m > s.month) return;
     peso[m] = (peso[m] || 0) + t.amount;
   });
-  const ms = Object.keys(peso).sort((a, b) => peso[b] - peso[a] || b.localeCompare(a));
-  const r = ms[0] || addMonth(s.month, -1);
-  _compCache.set(s, r); return r;
+  const r = Object.keys(peso).sort((a, b) => peso[b] - peso[a] || b.localeCompare(a))[0] || null;
+  _domCache.set(s, r); return r;
+}
+const mesesEntre = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
+function recuoCartoes(src) {
+  const cont = {};
+  src.forEach(s => { const d = mesDominante(s); if (!d) return; const o = mesesEntre(d, s.month); if (o < 0 || o > 3) return; (cont[s.card] = cont[s.card] || {})[o] = (cont[s.card][o] || 0) + 1; });
+  const out = {};
+  Object.keys(cont).forEach(c => { out[c] = +Object.keys(cont[c]).sort((a, b) => cont[c][b] - cont[c][a] || b - a)[0]; });
+  return out;
 }
 function allTx() {
   const src = STATE.demo ? (DEMO || []) : STATE.statements;
   const out = [];
-  src.forEach(s => s.tx.forEach(t => { const ci = effCatInfo(t); out.push(Object.assign({}, t, {card: s.card, month: mesFatura(s), fatura: s.month, stId: s.id, c: ci.c, palpite: !!ci.palpite})); }));
+  const rec = recuoCartoes(src);
+  src.forEach(s => { const mes = addMonth(s.month, -(rec[s.card] != null ? rec[s.card] : 1)); s.tx.forEach(t => { const ci = effCatInfo(t); out.push(Object.assign({}, t, {card: s.card, month: mes, fatura: s.month, stId: s.id, c: ci.c, palpite: !!ci.palpite})); }); });
   return out;
 }
 function monthRange(txs) {
