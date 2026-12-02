@@ -142,6 +142,22 @@ a.dk:hover{outline:1px solid var(--line)}
 .dk.placa.semplaca{background:transparent;border:1px dashed #F6A06A;color:#C2410C;font-family:inherit;letter-spacing:0}
 .placaed{display:inline-flex;gap:6px;align-items:center}
 .placain{width:9ch;font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:8px;border:1px solid #F6A06A;background:var(--surface-2);color:var(--fg)}
+.emppanel{margin-bottom:12px}
+.emphead{display:flex;align-items:center;gap:10px;margin-bottom:10px}.emphead h2{margin:0}
+.emprow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:6px 0 12px}
+.emprow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600;flex:1 1 150px;min-width:0}
+.emprow input{font:inherit;font-size:14px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-width:0;width:100%}
+.emprow .btn{flex:0 0 auto}
+.empgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.empbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.empbox h3{margin:0 0 8px;font-size:15px}
+.empchk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);cursor:pointer}
+.empchk:first-of-type{border-top:0}
+.empchk input{width:18px;height:18px;margin-top:2px;accent-color:#F6A06A;flex:none}
+.empchk span{display:flex;flex-direction:column;min-width:0}.empchk b{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.empchk b .vtag{margin:0}.empchk small{color:var(--muted);font-size:12px}
+.emplist{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.vtag.ok{background:#DDF3E8;color:#14794A}
+.docativa{margin-top:0}
 .docconf{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
 .venctab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
 .venctab td{padding:7px 6px;border-top:1px solid var(--line)}
@@ -935,7 +951,7 @@ const Store = {
     this.col.onSnapshot(snap => {
       const sts = [], pats = [], st = {rules: {}, customCats: [], cards: {}};
       snap.docs.forEach(d => { const b = d.data(); if (!b) return; if (b.kind === "statement") sts.push(b); else if (b.kind === "patrimonio") pats.push(b); else if (b.kind === "settings") Object.assign(st, b); });
-      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], ir: st.ir || {}, docs: st.docs || null};
+      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}};
       if (!snap.metadata.fromCache) { first = false; clearTimeout(timer); }
       STATE.mode = "cloud"; setStatus("ok", this.family ? "Salvo para a família" : "Salvo na sua conta (privado)");
       render();
@@ -975,7 +991,7 @@ const Store = {
   },
   saveSettings() {
     if (this.local) return this.persistLocal();
-    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null};
+    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}};
     this.enqueue("settings", () => this.col.doc("settings").set(body));
   },
 };
@@ -1714,7 +1730,7 @@ async function importBackup(file) {
         if (Array.isArray(J.notas)) { const ids = new Set(ir.notas.map(c => c.id)); ir.notas = ir.notas.concat(J.notas.filter(c => c && c.id && !ids.has(c.id))); }
         ["historico", "decl", "done", "items", "hide", "prazos", "recibos"].forEach(k => { if (J[k] && typeof J[k] === "object") ir[k] = Object.assign({}, ir[k], J[k]); });
         irImportado = (J.comprovantes || []).length + Object.keys(J.historico || {}).length; }
-      if (j.settings.docs && Array.isArray(j.settings.docs.ents)) { const st = (STATE.settings.docs || {}).st || {}; const oc0 = (STATE.settings.docs || {}).oc || []; STATE.settings.docs = Object.assign({}, j.settings.docs, {st: Object.assign({}, j.settings.docs.st || {}, st), oc: [...new Set(oc0.concat(j.settings.docs.oc || []))], rm: [...new Set(((STATE.settings.docs || {}).rm || []).concat(j.settings.docs.rm || []))], placas: Object.assign({}, j.settings.docs.placas || {}, (STATE.settings.docs || {}).placas || {})}); irImportado = -1; }
+      if (j.settings.docs && Array.isArray(j.settings.docs.ents)) { const st = (STATE.settings.docs || {}).st || {}; const oc0 = (STATE.settings.docs || {}).oc || []; STATE.settings.docs = Object.assign({}, j.settings.docs, {st: Object.assign({}, j.settings.docs.st || {}, st), oc: [...new Set(oc0.concat(j.settings.docs.oc || []))], rm: [...new Set(((STATE.settings.docs || {}).rm || []).concat(j.settings.docs.rm || []))], placas: Object.assign({}, j.settings.docs.placas || {}, (STATE.settings.docs || {}).placas || {}), ativas: (STATE.settings.docs || {}).ativas || j.settings.docs.ativas || []}); irImportado = -1; }
       Store.saveSettings();
     }
     render(); toast(irImportado === -1 ? "Catálogo de documentos importado." : irImportado && !sts.length ? "Dados do imposto de renda importados." : sts.length + " fatura" + (sts.length === 1 ? "" : "s") + " importada" + (sts.length === 1 ? "" : "s") + ".");
@@ -3077,11 +3093,11 @@ function docCard(e, q) {
     return `<div class="doccat">${esc(c)} · ${arr.length}</div><ul class="doclist">${arr.slice(0, lim).map(f => DOCUI.rmConf === e.id + "|" + f.n ? `<li class="docrmconf"><span>Retirar <b>${esc(f.n)}</b> da lista?</span><button class="btn small primary" type="button" data-docrmok="${esc(e.id + "|" + f.n)}">Sim</button><button class="btn small" type="button" data-docrmno="1">Não</button></li>` : `<li data-docrm="${esc(e.id + "|" + f.n)}" class="${atual && atual !== f && f.v ? "old" : ""}"><a href="${esc(docQ(e, f))}" target="_blank" rel="noopener">${esc(f.n)}${f.s ? `<span class="sub">${esc(f.s)}</span>` : ""}</a><span class="dy">${f.v && f === atual && vencInfo(f.v).cls !== "ok" ? `<span class="vtag ${vencInfo(f.v).cls}">${vencInfo(f.v).cls === "bad" ? "Vencido" : "Vence em breve"}</span>` : f.v && atual !== f ? '<span class="vtag">substituído</span>' : ""}${f.v ? esc(vencInfo(f.v).txt) : f.y || ""}</span></li>`).join("")}</ul>${arr.length > lim ? `<button class="docmore" type="button" data-docmais="${esc(e.id + "|" + c)}">Ver mais ${arr.length - lim}</button>` : ""}`;
   }).join("") + (cx.length ? `<div class="doccat">Pastas · ${cx.length}</div><ul class="doclist">${cx.map(c => `<li class="fold"><a href="${esc(docLink(c.n.split("/").pop()))}" target="_blank" rel="noopener">${esc(c.n)}</a><span class="dy">${c.q ? c.q + (c.t === "fotos" ? " fotos" : " arquivos") : "pasta"}</span></li>`).join("")}</ul>` : "");
   const nCx = e.cx.reduce((a, c) => a + (c.q || 0), 0), resumo = e.f.length ? e.f.length + (e.f.length === 1 ? " documento" : " documentos") : nCx + (nCx === 1 ? " foto" : " fotos");
-  const venc = docVencidos(e), alerta = venc.length ? `<span class="vtag bad" title="${esc(venc.map(x => x.c).join(", "))}">⚠ ${venc.length} vencido${venc.length > 1 ? "s" : ""}</span>` : "";
+  const venc = docVencidos(e), alerta = e.k === "e" ? (empAtiva(e) ? '<span class="vtag ok">Ativa</span>' : '<span class="vtag">Desligada</span>') : venc.length ? `<span class="vtag bad" title="${esc(venc.map(x => x.c).join(", "))}">⚠ ${venc.length} vencido${venc.length > 1 ? "s" : ""}</span>` : "";
   const hd = foldHead(k, esc(e.nome), resumo).replace(/aria-expanded="(true|false)"/, `aria-expanded="${aberto}"`);
   return `<section class="panel doccard foldpanel${aberto ? " aberto" : ""}${ativo ? "" : " vendido"}${e.k === "v" || alerta ? " complaca" : ""}">${hd}${e.k === "v" ? docPlaca(e) : alerta ? `<div class="placatop">${alerta}</div>` : ""}
     <div class="dockeys">${docKeys(e)}${e.k !== "v" ? "" : DOCUI.stConf === e.id ? `<span class="docconf">${ativo ? "Tirar da garagem?" : "Voltar para a garagem?"}<button class="btn small primary" type="button" data-docstok="${esc(e.id)}">Sim</button><button class="btn small" type="button" data-docstno="1">Não</button></span>` : `<button class="docst" type="button" data-docst="${esc(e.id)}" aria-pressed="${ativo}" title="Segure por 3 segundos para mudar">${ativo ? "Na garagem" : "Vendido"}</button>`}</div>
-    <div class="foldbody"${aberto ? "" : " hidden"}>${lista || '<p class="empty">Nada aqui.</p>'}<p class="note" style="margin:10px 0 0"><a class="linkbtn" href="${esc(docLink(e.nome))}" target="_blank" rel="noopener">Abrir a pasta no Drive</a> · <button class="docmore" type="button" data-dococ="${esc(e.id)}">${DOCUI.conf === e.id ? "Confirmar: tirar do app" : "Tirar do app"}</button></p></div></section>`;
+    <div class="foldbody"${aberto ? "" : " hidden"}>${lista || '<p class="empty">Nada aqui.</p>'}<p class="note" style="margin:10px 0 0"><a class="linkbtn" href="${esc(docLink(e.nome))}" target="_blank" rel="noopener">Abrir a pasta no Drive</a>${e.k === "e" ? ` · <button class="docmore" type="button" data-docativa="${esc(e.id)}">${empAtiva(e) ? "Marcar como desligada" : "Marcar como ativa"}</button>` : ""} · <button class="docmore" type="button" data-dococ="${esc(e.id)}">${DOCUI.conf === e.id ? "Confirmar: tirar do app" : "Tirar do app"}</button></p></div></section>`;
 }
 function vencimentosPanel(ents) {
   const linhas = [];
@@ -3121,7 +3137,7 @@ function renderDocs(v) {
     corpo = bloco("Pessoas", ents.filter(e => (e.k === "p" && e.g !== "outros") || e.k === "e")) + bloco("Imóveis", ents.filter(e => e.k === "i")) + bloco("Veículos", ents.filter(e => e.k === "v"));
   } else if (DOCUI.tab === "p") {
     const ord = ["Marco", "Moema", "Alice"], fam = ents.filter(e => e.k === "p" && (e.g === "familia" || e.g === "pet")).sort((a, b) => (a.g === "pet") - (b.g === "pet") || ord.findIndex(x => a.nome.startsWith(x)) - ord.findIndex(x => b.nome.startsWith(x)));
-    corpo = vencimentosPanel(ents) + bloco("Família", fam) + bloco("Parentes", ents.filter(e => e.k === "p" && e.g === "parentes")) + bloco("Funcionárias domésticas", ents.filter(e => e.k === "e"));
+    corpo = vencimentosPanel(ents) + bloco("Família", fam) + bloco("Parentes", ents.filter(e => e.k === "p" && e.g === "parentes")) + (() => { const fs = ents.filter(e => e.k === "e"), at = fs.filter(empAtiva); return (at.length ? `<div class="docsec">Funcionária ativa</div>` + at.map(empregadaPanel).join("") + `<div class="docgrid">${at.map(e => docCard(e, q)).join("")}</div>` : "") + bloco(at.length ? "Ex-funcionárias" : "Funcionárias domésticas", fs.filter(e => !empAtiva(e))); })();
   } else if (DOCUI.tab === "v") {
     const vs = ents.filter(e => e.k === "v");
     corpo = bloco("Na garagem", vs.filter(docAtivo)) + bloco("Vendidos e antigos", vs.filter(e => !docAtivo(e)));
@@ -3173,6 +3189,78 @@ document.addEventListener("input", e => {
   if (!e.target.dataset || !e.target.dataset.docq) return;
   DOCUI.q = e.target.value; const pos = e.target.selectionStart; render();
   const i = document.querySelector("[data-docq]"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (er) {} }
+});
+
+/* ---------- funcionária doméstica ativa: salário, eSocial, férias e 13º ---------- */
+const EMPUI = {feriasIni: "", feriasDias: 30};
+const empAtiva = e => ((STATE.settings.docs || {}).ativas || []).includes(e.id);
+const empDados = () => (STATE.settings.empregada = STATE.settings.empregada || {});
+function empSalva() { Store.saveSettings(); render(); }
+const isoD = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const addMesesD = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setMonth(d.getMonth() + n); return d; };
+const dmy = d => pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+function empPeriodos(adm, ferias, quitadas) {
+  // períodos aquisitivos completos desde a admissão e quantos dias de férias cada um já teve
+  const hoje = new Date(), out = [];
+  for (let i = 0; i < 40; i++) {
+    const ini = addMesesD(adm, 12 * i), fim = addMesesD(adm, 12 * (i + 1)); fim.setDate(fim.getDate() - 1);
+    if (ini > hoje) break;
+    const limite = addMesesD(isoD(fim), 12);
+    out.push({ini, fim, limite, completo: fim < hoje, gozados: 0});
+  }
+  // distribui os dias de férias registrados, em ordem, pelos períodos completos
+  let fila = (ferias || []).slice().sort((a, b) => a.ini.localeCompare(b.ini)).reduce((a, f) => a + (+f.dias || 0), 0);
+  out.filter(p => p.completo).forEach(p => { if (quitadas && isoD(p.fim) <= quitadas) { p.gozados = 30; return; } const u = Math.min(30, fila); p.gozados = u; fila -= u; });
+  return out;
+}
+function empregadaPanel(e) {
+  const E = empDados(), nome = e.nome.split(" ")[0], hoje = new Date(), mes = curMonth();
+  const sal = +E.salario || 0, k = mes, pg = (E.pagos || {})[k] || {};
+  const mesAnt = addMonth(mes, -1), dia = +E.diaPag || 5;
+  const linhaChk = (chave, txt, sub) => `<label class="empchk"><input type="checkbox" data-empchk="${chave}" ${pg[chave] ? "checked" : ""}><span><b>${txt}</b><small>${sub}</small></span></label>`;
+  let ferias = '<p class="note">Informe a data de admissão para calcular as férias.</p>';
+  if (E.admissao) {
+    const ps = empPeriodos(E.admissao, E.ferias, E.feriasOk), pend = ps.filter(p => p.completo && p.gozados < 30), atual = ps.find(p => !p.completo);
+    const linhas = pend.map(p => { const dias = (p.limite - hoje) / 864e5, cls = dias < 0 ? "bad" : dias < 90 ? "warn" : "ok";
+      return `<li><span class="vtag ${cls}">${dias < 0 ? "vencidas" : "tirar até " + dmy(p.limite)}</span> Período ${dmy(p.ini)} a ${dmy(p.fim)} · faltam ${30 - p.gozados} dias${dias < 0 ? " · férias vencidas pagam em dobro" : ""}</li>`; }).join("");
+    ferias = `<ul class="emplist">${linhas || '<li><span class="vtag ok">em dia</span> Nenhum período de férias pendente.</li>'}${atual ? `<li class="note">Período atual: ${dmy(atual.ini)} a ${dmy(atual.fim)} (completa em ${dmy(atual.fim)}).</li>` : ""}</ul>
+      ${sal ? `<p class="note">Férias de 30 dias: salário + 1/3 = <b class="num">${BRL.format(sal * 4 / 3)}</b>, pago até 2 dias antes de começar.</p>` : ""}
+      <div class="emprow"><label>Férias em dia até<input type="date" data-empf="feriasOk" value="${esc(E.feriasOk || "")}" title="Fim do último período aquisitivo cujas férias já foram tiradas"></label></div>
+      ${pend.length > 2 && !E.feriasOk ? '<p class="note">Se as férias antigas já foram tiradas, informe acima até quando estão em dia.</p>' : ""}
+      <div class="emprow"><label>Início das férias<input type="date" data-empfer="ini" value="${esc(EMPUI.feriasIni)}"></label><label>Dias<input type="number" min="5" max="30" data-empfer="dias" value="${EMPUI.feriasDias}"></label><button class="btn small" type="button" data-empferadd="1">Registrar férias</button></div>
+      ${(E.ferias || []).length ? `<ul class="emplist">${E.ferias.slice().sort((a, b) => b.ini.localeCompare(a.ini)).map(f => `<li>${dmy(new Date(f.ini + "T12:00:00"))} · ${f.dias} dias <button class="docmore" type="button" data-empferdel="${esc(f.ini)}">tirar</button></li>`).join("")}</ul>` : ""}`;
+  }
+  const ano = hoje.getFullYear(), d13 = ((E.decimo || {})[ano]) || {};
+  return `<section class="panel emppanel">
+    <div class="emphead"><h2>Controle · ${esc(nome)}</h2><span class="vtag ok">Ativa</span></div>
+    <div class="emprow"><label>Admissão<input type="date" data-empf="admissao" value="${esc(E.admissao || "")}"></label><label>Salário (R$)<input type="number" step="0.01" min="0" data-empf="salario" value="${E.salario || ""}" placeholder="0,00"></label><label>Dia do pagamento<input type="number" min="1" max="31" data-empf="diaPag" value="${E.diaPag || ""}" placeholder="5"></label></div>
+    <div class="empgrid">
+      <div class="empbox"><h3>${esc(monthLong(mes).replace(/^./, c => c.toUpperCase()))}</h3>
+        ${linhaChk("sal", "Salário pago", "até o dia " + dia + (sal ? " · " + BRL.format(sal) : ""))}
+        ${linhaChk("dae", "DAE do eSocial pago", "referente a " + monthLong(mesAnt) + " · vence dia 7")}
+        ${linhaChk("vt", "Vale-transporte", "se houver")}</div>
+      <div class="empbox"><h3>Férias</h3>${ferias}</div>
+      <div class="empbox"><h3>13º salário ${ano}</h3>
+        <label class="empchk"><input type="checkbox" data-emp13="p1" ${d13.p1 ? "checked" : ""}><span><b>1ª parcela${!d13.p1 && hoje > new Date(ano, 10, 30, 23) ? ' <span class="vtag bad">atrasada</span>' : ""}</b><small>até 30/11${sal ? " · " + BRL.format(sal / 2) : ""}</small></span></label>
+        <label class="empchk"><input type="checkbox" data-emp13="p2" ${d13.p2 ? "checked" : ""}><span><b>2ª parcela${!d13.p2 && hoje > new Date(ano, 11, 20, 23) ? ' <span class="vtag bad">atrasada</span>' : ""}</b><small>até 20/12${sal ? " · " + BRL.format(sal / 2) + " menos INSS" : ""}</small></span></label></div>
+    </div>
+    <p class="note" style="margin:10px 0 0">Valores aproximados; confira os cálculos e as guias no eSocial Doméstico.</p></section>`;
+}
+document.addEventListener("change", ev => {
+  const t = ev.target; if (STATE.module !== "docs" || !t.dataset) return;
+  const E = empDados();
+  if (t.dataset.empf) { E[t.dataset.empf] = t.type === "number" ? (t.value === "" ? null : +t.value) : t.value; return empSalva(); }
+  if (t.dataset.empchk) { const k = curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[k] = Object.assign({}, E.pagos[k], {[t.dataset.empchk]: t.checked}); return empSalva(); }
+  if (t.dataset.emp13) { const a = new Date().getFullYear(); E.decimo = Object.assign({}, E.decimo); E.decimo[a] = Object.assign({}, E.decimo[a], {[t.dataset.emp13]: t.checked}); return empSalva(); }
+  if (t.dataset.empfer) { if (t.dataset.empfer === "ini") EMPUI.feriasIni = t.value; else EMPUI.feriasDias = +t.value || 30; }
+});
+document.addEventListener("click", ev => {
+  if (STATE.module !== "docs") return;
+  const t = ev.target.closest("[data-empferadd],[data-empferdel],[data-docativa]"); if (!t) return;
+  const E = empDados();
+  if (t.dataset.empferadd) { if (!EMPUI.feriasIni) return toast("Escolha a data de início das férias."); E.ferias = (E.ferias || []).concat({ini: EMPUI.feriasIni, dias: EMPUI.feriasDias || 30}); EMPUI.feriasIni = ""; EMPUI.feriasDias = 30; toast("Férias registradas."); return empSalva(); }
+  if (t.dataset.empferdel) { E.ferias = (E.ferias || []).filter(f => f.ini !== t.dataset.empferdel); return empSalva(); }
+  if (t.dataset.docativa) { const D = STATE.settings.docs, id = t.dataset.docativa, s = new Set(D.ativas || []); s.has(id) ? s.delete(id) : s.add(id); D.ativas = [...s]; Store.saveSettings(); return render(); }
 });
 
 function pintaOlho() {
