@@ -147,6 +147,7 @@ a.dk:hover{outline:1px solid var(--line)}
 .eqstrip>div{display:flex;flex-direction:column;gap:2px}.eqstrip .lbl{font-size:12px;color:var(--muted);font-weight:600}.eqstrip b{font-size:20px}.eqstrip small{font-size:12px;color:var(--muted)}
 @media (max-width:640px){.eqstrip{grid-template-columns:1fr}.eqstrip>div{border-left:0;border-top:1px dashed var(--line)}.eqstrip>div:first-child{border-top:0}}
 .prestcard{display:flex;flex-direction:column;padding:14px 16px;min-width:0}.prestcard .emphead{flex-wrap:wrap;margin-bottom:4px}.prestcard .emphead h2{font-size:17px}
+.sessn{width:4.2em;text-align:center;font:600 16px/1 var(--f-body,inherit);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px 4px}
 .sessoes{display:flex;align-items:center;gap:8px;padding:4px 0 8px;font-size:13.5px}.sessoes span{flex:1;color:var(--muted)}.sessoes b{min-width:2ch;text-align:center;font-size:16px}
 .eqinat{padding:6px 16px}.eqinrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.eqinrow:first-child{border-top:0}.eqinrow span{flex:1;display:flex;flex-direction:column;min-width:0}.eqinrow small{color:var(--muted);font-size:12px}
 .eqresumo{margin:0 0 6px}
@@ -3340,7 +3341,8 @@ function prestCard(p) {
     ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix)}</p>` : '<p class="note" style="margin:0 0 8px">Sem chave PIX · <button class="docmore" type="button" data-prestedit="1">adicionar</button></p>'}
     ${atrasoAnt ? `<p class="emppend"><span class="vtag bad">${esc(monthLong(mesAnt))}</span> sem marcar como pago. <button class="docmore" type="button" data-prestant="1">Marcar como pago</button></p>` : ""}
     <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
-      ${sessao ? `<div class="sessoes"><span>Sessões em ${esc(monthLong(mes))}</span><button class="btn small" type="button" data-prestn="-1" aria-label="Menos uma sessão">−</button><b class="num">${+r.n || 0}</b><button class="btn small" type="button" data-prestn="1" aria-label="Mais uma sessão">+</button></div>` : ""}
+      ${sessao ? `<div class="sessoes"><span>Sessões em ${esc(monthLong(mes))}</span><button class="btn small" type="button" data-prestn="-1" aria-label="Menos uma sessão">−</button><input class="sessn" type="number" min="0" max="99" inputmode="numeric" data-prestnum="1" value="${+r.n || 0}" aria-label="Número de sessões em ${esc(monthLong(mes))}"><button class="btn small" type="button" data-prestn="1" aria-label="Mais uma sessão">+</button></div>
+      ${p.valor ? `<p class="note" style="margin:-2px 0 6px">${+r.n || 0} × ${BRL.format(+p.valor)} = <b class="num">${BRL.format((+r.n || 0) * (+p.valor))}</b>${p.ref !== "atual" ? " · pago em " + esc(monthLong(addMonth(mes, 1))) : ""}</p>` : ""}` : ""}
       <label class="empchk"><input type="checkbox" data-prestchk="pago" ${r.pago ? "checked" : ""}><span><b>Pagamento de ${esc(monthLong(mes))}${valMes ? ` · <span class="num">${BRL.format(valMes)}</span>` : ""}</b><small>${p.dia ? "dia " + esc(String(p.dia)) : "no mês"}${sessao ? " · " + nRef + " sess" + (nRef === 1 ? "ão" : "ões") + " de " + esc(monthLong(refM)) : ""}</small></span></label>
       <label class="empchk"><input type="checkbox" data-prestchk="recibo" ${r.recibo ? "checked" : ""}><span><b>Recibo / nota recebida</b><small>${saude ? "com CPF/CNPJ do profissional, para o IR" : "comprovante do pagamento"}</small></span></label>
     </div>
@@ -3393,6 +3395,7 @@ document.addEventListener("change", ev => {
   if (t.dataset.eqf) return;
   const a = eqAlvo(t); if (!a) return;
   if (a.prest) {
+    if (t.dataset.prestnum) { const eq = eqDados(), m = curMonth(); eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); eq.pag[a.id][m] = Object.assign({}, eq.pag[a.id][m], {n: Math.max(0, Math.min(99, Math.round(+t.value || 0)))}); return empSalva(); }
     if (t.dataset.prestchk) { const eq = eqDados(), m = curMonth(); eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); eq.pag[a.id][m] = Object.assign({}, eq.pag[a.id][m], {[t.dataset.prestchk]: t.checked}); return empSalva(); }
     return;
   }
