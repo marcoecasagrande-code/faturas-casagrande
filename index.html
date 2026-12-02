@@ -150,6 +150,12 @@ a.dk:hover{outline:1px solid var(--line)}
 .sessn{width:4.2em;text-align:center;font:600 16px/1 var(--f-body,inherit);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px 4px}
 .sessoes{display:flex;align-items:center;gap:8px;padding:4px 0 8px;font-size:13.5px}.sessoes span{flex:1;color:var(--muted)}.sessoes b{min-width:2ch;text-align:center;font-size:16px}
 .eqinat{padding:6px 16px}.eqinrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.eqinrow:first-child{border-top:0}.eqinrow span{flex:1;display:flex;flex-direction:column;min-width:0}.eqinrow small{color:var(--muted);font-size:12px}
+.modsw[hidden],.voltarbar[hidden]{display:none!important}
+.voltarbar{position:relative;z-index:1;margin-bottom:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:stretch}
+.voltarbtn{font:600 15px/1 var(--f-body,inherit);color:#F6A06A;background:var(--surface);border:2px solid color-mix(in srgb,#F6A06A 55%,var(--line));border-radius:16px;padding:0 22px;cursor:pointer;min-height:56px}
+.voltarbtn:hover{background:color-mix(in srgb,#F6A06A 10%,var(--surface))}
+.modatual{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:16px;padding:12px 18px;min-height:56px;background:linear-gradient(140deg,#FFD3AE 0%,#FDBA87 55%,#F6A06A 100%);color:#5A2A0C;font:700 18px/1.15 var(--f-display,inherit);box-shadow:0 6px 18px rgba(214,120,60,.25);text-align:center}
+.modatual svg{width:24px;height:24px;flex:none}.modatual .irlong{display:inline}
 .eqresumo{margin:0 0 6px}
 .eqrtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.eqrtab td{padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}.eqrtab tr:first-child td{border-top:0}
 .eqrtab td small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.eqrtab td:first-child{white-space:nowrap;color:var(--muted);font-size:12.5px;padding-top:11px}.eqrtab tr.ok{opacity:.6}
@@ -735,6 +741,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
       <button type="button" role="tab" data-mod="docs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16.5h5"/></svg>Documentos</button>
       <button type="button" role="tab" data-mod="equipe" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.3c2.4.1 4.2 1.7 4.9 4.7"/></svg><span>Funcionários<span class="irlong"> e Fornecedores</span></span></button>
     </div>
+    <div class="voltarbar" id="voltarBar" hidden><button type="button" class="voltarbtn" id="btnVoltar" aria-label="Voltar para o menu">← Voltar</button><div class="modatual" id="modAtual" aria-live="polite"></div></div>
     <div class="improw"><span class="impwrap"><span class="dots" aria-hidden="true"><svg viewBox="0 0 300 330"><defs><pattern id="dotp" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2.1"/></pattern><mask id="dolm"><text x="150" y="282" text-anchor="middle" font-size="340" font-weight="700" font-family="Bricolage Grotesque, Inter, Arial, sans-serif" fill="#fff">$</text></mask></defs><rect width="300" height="330" fill="url(#dotp)" mask="url(#dolm)"/></svg></span><button class="btn primary" id="btnImport" type="button">+ Importar fatura</button></span></div>
     <nav class="tabs" role="tablist" id="tabs">
       <button role="tab" data-view="overview" aria-selected="true" type="button">Visão geral</button>
@@ -1180,6 +1187,13 @@ let DEMO = null;
 function render() {
   STATE.demo = STATE.mode !== "loading" && STATE.statements.length === 0;
   if (typeof cotacaoHoje === "function") { cotacaoHoje(); selicHoje(); }
+  const home = STATE.home !== false;
+  document.querySelector(".modsw").hidden = !home; $("#voltarBar").hidden = home;
+  if (home) {
+    $("#tabs").hidden = true; $("#filters").hidden = true; $("#bannerArea").innerHTML = ""; $("#view").innerHTML = ""; document.querySelector(".improw").hidden = true;
+    return;
+  }
+  { const mb = document.querySelector(`.modsw [data-mod="${STATE.module}"]`); if (mb) { const c = mb.cloneNode(true); c.querySelectorAll(".modhint").forEach(x => x.remove()); $("#modAtual").innerHTML = c.innerHTML; } }
   const isPat = STATE.module === "patrimonio";
   document.querySelectorAll(".modsw button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.mod === STATE.module)));
   const isIR = STATE.module === "ir";
@@ -2653,7 +2667,8 @@ document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === 
 $("#cardSel").onchange = e => { STATE.card = e.target.value; STATE.txMonth = "all"; render(); };
 $("#personSeg").addEventListener("click", e => { const b = e.target.closest("button[data-person]"); if (!b) return; STATE.person = b.getAttribute("data-person"); render(); });
 $("#btnImport").onclick = () => STATE.module === "patrimonio" ? openPat() : openImport();
-document.querySelector(".modsw").addEventListener("click", e => { const b = e.target.closest("button[data-mod]"); if (!b || b.dataset.mod === STATE.module) return; STATE.module = b.dataset.mod; if (STATE.module === "ir") IRUI.ano = null; saveUi(); render(); window.scrollTo({top: 0}); });
+$("#btnVoltar").addEventListener("click", () => { STATE.home = true; render(); window.scrollTo({top: 0}); });
+document.querySelector(".modsw").addEventListener("click", e => { const b = e.target.closest("button[data-mod]"); if (!b) return; STATE.home = false; STATE.module = b.dataset.mod; if (STATE.module === "ir") IRUI.ano = null; saveUi(); render(); window.scrollTo({top: 0}); });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-qwho],[data-qmode],[data-fold],[data-act],[data-cat],[data-ign],[data-askdel],[data-del],[data-undel],[data-delrule],[data-delcat],[data-delcard],[data-patedit],[data-patask],[data-patdel],[data-evo],[data-gapign],[data-gapun],[data-accarch],[data-accun],[data-accdel],#aiBtn"); if (!t) return;
   if (t.dataset.evo) { const id = t.dataset.evo; if (id === "__total") PAT_SHOW_TOTAL = !PAT_SHOW_TOTAL; else if (PAT_HIDE.has(id)) PAT_HIDE.delete(id); else PAT_HIDE.add(id); return render(); }
