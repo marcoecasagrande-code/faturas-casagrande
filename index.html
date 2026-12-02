@@ -1017,18 +1017,27 @@ function demoStatements() {
 }
 
 /* ---------- agregação ---------- */
-/* mês em que o gasto aconteceu (data da compra), não o mês de vencimento da fatura.
-   Parcelas a partir da 2ª entram no mês anterior ao vencimento, que é quando aquela parcela foi cobrada. */
-function mesCompra(t, s) {
-  const d = String(t.date || "");
-  if (t.inst && t.inst[0] > 1) return addMonth(s.month, -1);
-  if (/^\d{4}-\d{2}/.test(d)) { const m = d.slice(0, 7); return m > s.month ? addMonth(s.month, -1) : m; }
-  return addMonth(s.month, -1);
+/* mês em que a fatura "aconteceu": o mês em que caiu a maior parte das compras à vista dela
+   (pela data de cada compra), e não o mês de vencimento. Todos os gastos da fatura, parcelas
+   incluídas, entram nesse mês. Sem datas, usa o mês anterior ao vencimento. */
+const _compCache = new WeakMap();
+function mesFatura(s) {
+  if (_compCache.has(s)) return _compCache.get(s);
+  const peso = {};
+  (s.tx || []).forEach(t => {
+    const d = String(t.date || "");
+    if (!(t.amount > 0) || (t.inst && t.inst[0] > 1) || !/^\d{4}-\d{2}/.test(d)) return;
+    const m = d.slice(0, 7); if (m > s.month) return;
+    peso[m] = (peso[m] || 0) + t.amount;
+  });
+  const ms = Object.keys(peso).sort((a, b) => peso[b] - peso[a] || b.localeCompare(a));
+  const r = ms[0] || addMonth(s.month, -1);
+  _compCache.set(s, r); return r;
 }
 function allTx() {
   const src = STATE.demo ? (DEMO || []) : STATE.statements;
   const out = [];
-  src.forEach(s => s.tx.forEach(t => { const ci = effCatInfo(t); out.push(Object.assign({}, t, {card: s.card, month: mesCompra(t, s), fatura: s.month, stId: s.id, c: ci.c, palpite: !!ci.palpite})); }));
+  src.forEach(s => s.tx.forEach(t => { const ci = effCatInfo(t); out.push(Object.assign({}, t, {card: s.card, month: mesFatura(s), fatura: s.month, stId: s.id, c: ci.c, palpite: !!ci.palpite})); }));
   return out;
 }
 function monthRange(txs) {
