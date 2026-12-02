@@ -156,8 +156,7 @@ a.dk:hover{outline:1px solid var(--line)}
 .voltarbtn:hover{background:color-mix(in srgb,#F6A06A 10%,var(--surface))}
 .modatual{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:16px;padding:12px 18px;min-height:56px;background:linear-gradient(140deg,#FFD3AE 0%,#FDBA87 55%,#F6A06A 100%);color:#5A2A0C;font:700 18px/1.15 var(--f-display,inherit);box-shadow:0 6px 18px rgba(214,120,60,.25);text-align:center}
 .modatual svg{width:24px;height:24px;flex:none}.modatual .irlong{display:inline}
-.mkgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:12px;margin-top:18px;align-items:stretch}
-@media (max-width:980px){.mkgrid{grid-template-columns:1fr 1fr}.mkfg{grid-column:1/-1}}
+.mkgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:18px;align-items:stretch}.mkfg{grid-column:1/-1}
 @media (max-width:640px){.mkgrid{grid-template-columns:1fr}}
 .mkbox{padding:14px 16px;min-width:0;display:flex;flex-direction:column}
 .mkhead{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.mkhead h2{margin:0;font-size:17px}
@@ -168,6 +167,8 @@ a.dk:hover{outline:1px solid var(--line)}
 .mklist li:first-child{border-top:0}
 .mkt{grid-area:t;display:flex;align-items:center;gap:6px;min-width:0}.mkt img{width:18px;height:18px;border-radius:4px;flex:none;background:#fff}
 .mkp{grid-area:p;font-size:12px;color:var(--muted)}.mkc{grid-area:c;font-weight:700;text-align:right}
+.fgduo{display:grid;grid-template-columns:1fr 1fr;gap:16px}.fgone{min-width:0;display:flex;flex-direction:column;align-items:center}.fgone+.fgone{border-left:1px solid var(--line);padding-left:16px}.fgtit{display:flex;flex-direction:column;align-items:center;margin-bottom:4px}.fgtit b{font-size:15px}
+@media (max-width:640px){.fgduo{gap:8px}.fgone+.fgone{padding-left:8px}.fgcmp{grid-template-columns:1fr 1fr}.fgval{font-size:24px}}
 .fgwrap{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1}
 .fgmain{position:relative;width:min(100%,240px);color:var(--fg)}.fggauge{width:100%;height:auto;display:block}
 .fgval{text-align:center;font:700 30px/1 var(--f-display,inherit);margin-top:6px}
@@ -3511,6 +3512,10 @@ async function carregaMercado(forcar) {
       const f = j.fear_and_greed; if (!f) throw new Error("sem dados");
       novo.fg = {s: f.score, r: f.rating, ant: f.previous_close, sem: f.previous_1_week, mes: f.previous_1_month, ano: f.previous_1_year, quando: f.timestamp};
     }).catch(() => { MERC.erro.fg = true; }),
+    jsonTO("https://api.alternative.me/fng/?limit=370").then(j => {
+      const d = j.data || []; if (!d.length) throw new Error("sem dados"); const v = i => d[i] ? +d[i].value : null;
+      novo.fgbtc = {s: v(0), ant: v(1), sem: v(7), mes: v(30), ano: v(365)};
+    }).catch(() => { MERC.erro.fgbtc = true; }),
   ]);
   MERC.dados = novo; MERC.carregando = false;
   try { localStorage.setItem("mercado.cache", JSON.stringify(novo)); } catch (e) {}
@@ -3530,15 +3535,18 @@ function mercadoHome() {
   setTimeout(() => carregaMercado(false), 0);
   const lista = (arr, moeda, br) => arr && arr.length ? `<ol class="mklist">${arr.map(x => `<li><span class="mkt">${br && x.logo ? `<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(x.t)}</b></span><span class="mkp num">${mkPreco(x.p, moeda)}</span><span class="mkc num ${x.c >= 0 ? "up" : "down"}">${mkPct(x.c)}</span></li>`).join("")}</ol>` : '<p class="note">Sem dados agora.</p>';
   const bloco = (tit, sub, d, moeda, br, erro) => `<section class="panel mkbox"><div class="mkhead"><h2>${tit}</h2><span class="note">${sub}</span></div>${d ? `<div class="mkcols"><div><h3 class="up">▲ Maiores altas</h3>${lista(d.altas, moeda, br)}</div><div><h3 class="down">▼ Maiores baixas</h3>${lista(d.baixas, moeda, br)}</div></div>` : `<p class="note">${erro ? "Não consegui carregar agora." : "Carregando…"}</p>`}</section>`;
-  let fg = `<p class="note">${MERC.erro.fg && !D.fg ? "Não consegui carregar agora." : "Carregando…"}</p>`;
-  if (D.fg) { const f = D.fg, fx = fgFaixa(f.s), cmp = (lbl, v) => v != null ? `<div><span>${lbl}</span><b style="color:${FG_COR[fgFaixa(v)]}">${Math.round(v)}</b><small>${FG_PT[fgFaixa(v)]}</small></div>` : "";
-    fg = `<div class="fgwrap"><div class="fgmain">${fgGauge(f.s)}<div class="fgval" style="color:${FG_COR[fx]}">${Math.round(f.s)}</div><div class="fgrot" style="color:${FG_COR[fx]}">${FG_PT[fx]}</div></div><div class="fgcmp">${cmp("Ontem", f.ant)}${cmp("1 semana", f.sem)}${cmp("1 mês", f.mes)}${cmp("1 ano", f.ano)}</div></div>`; }
+  const medidor = (f, tit, sub, erro) => {
+    if (!f || f.s == null) return `<div class="fgone"><div class="fgtit"><b>${tit}</b><span class="note">${sub}</span></div><p class="note">${erro ? "Não consegui carregar agora." : "Carregando…"}</p></div>`;
+    const fx = fgFaixa(f.s), cmp = (lbl, v) => v != null ? `<div><span>${lbl}</span><b style="color:${FG_COR[fgFaixa(v)]}">${Math.round(v)}</b><small>${FG_PT[fgFaixa(v)]}</small></div>` : "";
+    return `<div class="fgone"><div class="fgtit"><b>${tit}</b><span class="note">${sub}</span></div><div class="fgwrap"><div class="fgmain">${fgGauge(f.s)}<div class="fgval" style="color:${FG_COR[fx]}">${Math.round(f.s)}</div><div class="fgrot" style="color:${FG_COR[fx]}">${FG_PT[fx]}</div></div><div class="fgcmp">${cmp("Ontem", f.ant)}${cmp("1 semana", f.sem)}${cmp("1 mês", f.mes)}${cmp("1 ano", f.ano)}</div></div></div>`;
+  };
+  const fg = `<div class="fgduo">${medidor(D.fg, "Ações americanas", "CNN", MERC.erro.fg)}${medidor(D.fgbtc, "Bitcoin", "alternative.me", MERC.erro.fgbtc)}</div>`;
   const quando = D.t ? new Date(D.t).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}) : "";
   return `<div class="mkgrid">
-    <section class="panel mkbox mkfg"><div class="mkhead"><h2>Fear &amp; Greed</h2><span class="note">CNN · bolsa americana</span></div>${fg}<p class="note mkexp">De 0 (medo extremo) a 100 (ganância extrema): mostra o humor dos investidores.</p></section>
+    <section class="panel mkbox mkfg"><div class="mkhead"><h2>Fear &amp; Greed</h2><span class="note">Índice de medo e ganância</span></div>${fg}<p class="note mkexp">De 0 (medo extremo) a 100 (ganância extrema): mostra o humor dos investidores.</p></section>
     ${bloco("Bolsa brasileira", "B3 · entre as 100 ações mais negociadas", D.br, "R$", true, MERC.erro.br)}
     ${bloco("Bolsa americana", D.us && D.us.quando ? "EUA · fechamento de " + esc(D.us.quando.slice(8, 10) + "/" + D.us.quando.slice(5, 7)) : "EUA", D.us, "US$", false, MERC.erro.us)}
-  </div><p class="note mkfoot">${quando ? "Atualizado às " + quando + " · " : ""}<button class="docmore" type="button" id="mkAtualiza">Atualizar</button> · Fontes: brapi (B3), Alpha Vantage (EUA), CNN. Cotações com atraso; não é recomendação de investimento.</p>`;
+  </div><p class="note mkfoot">${quando ? "Atualizado às " + quando + " · " : ""}<button class="docmore" type="button" id="mkAtualiza">Atualizar</button> · Fontes: brapi (B3), Alpha Vantage (EUA), CNN e alternative.me (Fear &amp; Greed). Cotações com atraso; não é recomendação de investimento.</p>`;
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#mkAtualiza")) { carregaMercado(true); toast("Atualizando o mercado…"); } });
 
