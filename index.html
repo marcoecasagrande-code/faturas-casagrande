@@ -3653,12 +3653,12 @@ async function ctInbox() {
 setInterval(() => { if (document.visibilityState === "visible") ctInbox(); }, 30 * 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ctInbox(); });
 /* contas da casa: internet, energia, água, escola... */
-const CT_CATS = [["internet", "Internet"], ["energia", "Energia"], ["agua", "Água"], ["escola", "Escola"], ["telefone", "Telefone"], ["condominio", "Condomínio"], ["gas", "Gás"], ["outros", "Outros"]];
+const CT_CATS = [["internet", "Internet"], ["energia", "Energia"], ["agua", "Água"], ["escola", "Escola"], ["saude", "Plano de saúde"], ["telefone", "Telefone"], ["condominio", "Condomínio"], ["gas", "Gás"], ["outros", "Outros"]];
 const CT_FORMAS = [["boleto", "Boleto"], ["debito", "Débito automático"], ["pix", "PIX"], ["cartao", "Cartão de crédito"]];
 const CT_SUGEST = [{nome: "Blink", cat: "internet", dia: 10, forma: "boleto", variavel: false, valor: 179}, {nome: "Cemig", cat: "energia"}, {nome: "Copasa", cat: "agua"}, {nome: "Escola Cecília Meireles", cat: "escola", dia: 10, forma: "boleto", variavel: false, valor: 2262}];
-const ctCat = p => (CT_CATS.find(c => c[0] === p.cat) || CT_CATS[7])[1], ctForma = p => (CT_FORMAS.find(c => c[0] === p.forma) || CT_FORMAS[0])[1];
+const ctCat = p => (CT_CATS.find(c => c[0] === p.cat) || CT_CATS[CT_CATS.length - 1])[1], ctForma = p => (CT_FORMAS.find(c => c[0] === p.forma) || CT_FORMAS[0])[1];
 const ctValor = (p, m) => { const r = prestMes(p, m); return r.valor != null && r.valor !== "" ? +r.valor : p.variavel ? null : (+p.valor || null); };
-const CT_ICO = {internet: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/>', energia: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', agua: '<path d="M12 2.7s6 6.6 6 11.3a6 6 0 0 1-12 0c0-4.7 6-11.3 6-11.3z"/>', escola: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>', outros: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
+const CT_ICO = {internet: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/>', energia: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', agua: '<path d="M12 2.7s6 6.6 6 11.3a6 6 0 0 1-12 0c0-4.7 6-11.3 6-11.3z"/>', escola: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>', saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>', outros: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
 function contaCard(p) {
   const mes = curMonth(), r = prestMes(p, mes), v = ctValor(p, mes), ano = String(new Date().getFullYear()), k = "pc:" + p.id, ab = isOpen(k);
   const H = Object.entries((eqDados().pag || {})[p.id] || {}).filter(([m, x]) => m <= mes && ((m < mes && x.valor) || x.pago)).sort((a, b) => b[0].localeCompare(a[0]));
