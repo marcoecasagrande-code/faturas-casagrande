@@ -167,16 +167,16 @@ a.dk:hover{outline:1px solid var(--line)}
 .mklist li:first-child{border-top:0}
 .mkt{grid-area:t;display:flex;align-items:center;gap:6px;min-width:0}.mkt img{width:18px;height:18px;border-radius:4px;flex:none;background:#fff}
 .mkp{grid-area:p;font-size:12px;color:var(--muted)}.mkc{grid-area:c;font-weight:700;text-align:right}
-.fgduo{display:grid;grid-template-columns:1fr 1fr;gap:16px}.fgone{min-width:0;display:flex;flex-direction:column;align-items:center}.fgone+.fgone{border-left:1px solid var(--line);padding-left:16px}.fgtit{display:flex;flex-direction:column;align-items:center;margin-bottom:4px}.fgtit b{font-size:15px}
-@media (max-width:640px){.fgduo{gap:8px}.fgone+.fgone{padding-left:8px}.fgcmp{grid-template-columns:1fr 1fr}.fgval{font-size:24px}}
-.fgwrap{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1}
-.fgmain{position:relative;width:min(100%,240px);color:var(--fg)}.fggauge{width:100%;height:auto;display:block}
-.fgval{text-align:center;font:700 30px/1 var(--f-display,inherit);margin-top:6px}
-.fgrot{text-align:center;font-weight:700;font-size:14px;margin-top:2px}
-.fgcmp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
-.fgcmp div{display:flex;flex-direction:column;align-items:center;background:var(--surface-2);border-radius:10px;padding:6px 4px;min-width:0}
-.fgcmp span{font-size:11px;color:var(--muted)}.fgcmp b{font-size:16px}.fgcmp small{font-size:10.5px;color:var(--muted);text-align:center}
-.mkexp{margin:10px 0 0;text-align:center}.mkfoot{margin:10px 2px 0;font-size:12px}
+.fgduo{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fgone{min-width:0;display:flex;flex-direction:column;align-items:center}.fgone+.fgone{border-left:1px solid var(--line);padding-left:14px}.fgtit{display:flex;gap:6px;align-items:baseline;justify-content:center;margin-bottom:4px}.fgtit b{font-size:14px}
+.fgwrap{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:12px;width:100%}
+.fgmain{width:120px;flex:none;color:var(--fg)}.fggauge{width:100%;height:auto;display:block}
+.fgval{text-align:center;font:700 20px/1 var(--f-display,inherit);margin-top:2px}
+.fgrot{text-align:center;font-weight:700;font-size:11.5px;margin-top:1px}
+.fgcmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0;width:150px}
+.fgcmp div{display:flex;flex-direction:column;align-items:center;background:var(--surface-2);border-radius:8px;padding:3px 2px;min-width:0}
+.fgcmp span{font-size:10px;color:var(--muted)}.fgcmp b{font-size:13px;line-height:1.15}.fgcmp small{font-size:9.5px;color:var(--muted);text-align:center;line-height:1.1}
+@media (max-width:640px){.fgduo{gap:8px}.fgone+.fgone{padding-left:8px}.fgwrap{flex-direction:column;gap:6px}.fgmain{width:110px}.fgcmp{width:100%}.fgtit{flex-direction:column;align-items:center;gap:0}}
+.mkexp{margin:6px 0 0;text-align:center;font-size:11.5px}.mkfoot{margin:10px 2px 0;font-size:12px}
 .eqresumo{margin:0 0 6px}
 .eqrtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.eqrtab td{padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}.eqrtab tr:first-child td{border-top:0}
 .eqrtab td small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.eqrtab td:first-child{white-space:nowrap;color:var(--muted);font-size:12.5px;padding-top:11px}.eqrtab tr.ok{opacity:.6}
@@ -3556,7 +3556,7 @@ function mercadoHome() {
   const fg = `<div class="fgduo">${medidor(D.fg, "Ações americanas", "CNN", MERC.erro.fg)}${medidor(D.fgbtc, "Bitcoin", "alternative.me", MERC.erro.fgbtc)}</div>`;
   const quando = D.t ? new Date(D.t).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}) : "";
   return `<div class="mkgrid">
-    <section class="panel mkbox mkfg"><div class="mkhead"><h2>Fear &amp; Greed</h2><span class="note">Índice de medo e ganância</span></div>${fg}<p class="note mkexp">De 0 (medo extremo) a 100 (ganância extrema): mostra o humor dos investidores.</p></section>
+    <section class="panel mkbox mkfg"><div class="mkhead"><h2>Fear &amp; Greed</h2></div>${fg}<p class="note mkexp">De 0 (medo extremo) a 100 (ganância extrema): mostra o humor dos investidores.</p></section>
     ${bloco("Bolsa brasileira", "B3 · entre as 100 ações mais negociadas", D.br, "R$", true, MERC.erro.br)}
     ${bloco("Bolsa americana", D.us && D.us.quando ? "EUA · fechamento de " + esc(D.us.quando.slice(8, 10) + "/" + D.us.quando.slice(5, 7)) : "EUA", D.us, "US$", false, MERC.erro.us)}
   </div><p class="note mkfoot">${quando ? "Atualizado às " + quando + " · " : ""}<button class="docmore" type="button" id="mkAtualiza">Atualizar</button> · Fontes: brapi (B3), Alpha Vantage (EUA), CNN e alternative.me (Fear &amp; Greed). Cotações com atraso; não é recomendação de investimento.</p>`;
