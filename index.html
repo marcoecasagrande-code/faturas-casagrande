@@ -765,6 +765,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 
 .modsw button{background:color-mix(in srgb,var(--surface) 90%,#fff);border-color:color-mix(in srgb,var(--line) 82%,#fff);color:color-mix(in srgb,var(--muted) 80%,#fff)}
 .modsw button:hover{border-color:var(--accent);color:var(--fg)}
+.empsalh{margin:10px 0 2px;font:700 11px/1.2 var(--f-body,system-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.empbox h3+.empsalh{margin-top:2px}
 </style>
 <script>
 (() => {
@@ -3337,6 +3338,9 @@ function empDados(id) {
     const velho = STATE.settings.empregada, prim = ((STATE.settings.docs || {}).ativas || [])[0];
     eq.dados[id] = velho && Object.keys(velho).length && prim === id ? JSON.parse(JSON.stringify(velho)) : {};
   }
+  const D = eq.dados[id];
+  if (!D.migSal1 && D.pagos && (D.pagos["2026-12"] || {}).sal2 && !(D.pagos["2026-11"] || {}).sal2) { D.pagos = Object.assign({}, D.pagos); D.pagos["2026-11"] = Object.assign({}, D.pagos["2026-11"], {sal2: true}); D.pagos["2026-12"] = Object.assign({}, D.pagos["2026-12"], {sal2: false}); D.migSal1 = 1; setTimeout(() => Store.saveSettings(), 0); }
+  else if (!D.migSal1) D.migSal1 = 1;
   return eq.dados[id];
 }
 function empSalva() { Store.saveSettings(); render(); }
@@ -3377,7 +3381,7 @@ function empregadaPanel(e) {
   const anoAtual = String(hoje.getFullYear()), totAno = afs.filter(a => a.ini.startsWith(anoAtual)).reduce((t, a) => t + diasAf(a), 0);
   const afast = `${afs.length ? `<ul class="emplist">${afs.map(a => `<li><b>${esc(a.motivo || "Afastamento")}</b> · ${dmy(new Date(a.ini + "T12:00:00"))}${a.fim ? " a " + dmy(new Date(a.fim + "T12:00:00")) : " · em andamento"} · ${diasAf(a)} dia${diasAf(a) > 1 ? "s" : ""} <button class="docmore" type="button" data-empafdel="${esc(a.ini + "|" + (a.motivo || ""))}">tirar</button></li>`).join("")}</ul><p class="note">${totAno} dia${totAno === 1 ? "" : "s"} de afastamento em ${anoAtual}. Acima de 15 dias seguidos por doença, o INSS paga a partir do 16º dia.</p>` : '<p class="note">Nenhum afastamento registrado.</p>'}
       <div class="emprow"><label>Motivo<select data-empaf="afMotivo">${["Atestado médico", "Licença INSS", "Licença-maternidade", "Falta", "Outro"].map(m => `<option${U.afMotivo === m ? " selected" : ""}>${m}</option>`).join("")}</select></label><label>Início<input type="date" data-empaf="afIni" value="${esc(U.afIni)}"></label><label>Fim<input type="date" data-empaf="afFim" value="${esc(U.afFim)}"></label><button class="btn small" type="button" data-empafadd="1">Registrar</button></div>`;
-  const linhaChk = (chave, txt, sub) => `<label class="empchk"><input type="checkbox" data-empchk="${chave}" ${pg[chave] ? "checked" : ""}><span><b>${txt}</b><small>${sub}</small></span></label>`;
+  const linhaChk = (chave, txt, sub, mm) => `<label class="empchk"><input type="checkbox" data-empchk="${chave}"${mm ? ` data-empchkm="${esc(mm)}"` : ""} ${((mm ? (E.pagos || {})[mm] : pg) || {})[chave] ? "checked" : ""}><span><b>${txt}</b><small>${sub}</small></span></label>`;
   let ferias = '<p class="note">Informe a data de admissão para calcular as férias.</p>';
   if (E.admissao) {
     const ps = empPeriodos(E.admissao, E.ferias, E.feriasOk), pend = ps.filter(p => p.completo && p.gozados < 30), atual = ps.find(p => !p.completo);
@@ -3398,8 +3402,10 @@ function empregadaPanel(e) {
     ${sal ? "" : '<p class="note" style="margin:-4px 0 10px">Coloque o salário mensal acima; o app divide em duas metades: adiantamento no dia 15 e o restante no dia 1º do mês seguinte.</p>'}${pendAnt}
     <div class="empgrid">
       <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
-        ${(() => { const ad = adiantMes(E, mes), vi = vtInfo(E, mes), dv = vi ? vi.desc : 0, partes = [ad ? "adiantamento " + BRL.format(ad) : "", dv ? "VT 6% " + BRL.format(dv) : ""].filter(Boolean); return linhaChk("sal1", "Salário de " + monthLong(mesAnt).split(" ")[0] + " · 2ª metade", "dia 1º · quita " + monthLong(mesAnt) + (sal ? " · " + (partes.length ? BRL.format(sal / 2) + " − " + partes.join(" − ") + " = " + BRL.format(Math.max(0, sal / 2 - ad - dv)) : BRL.format(sal / 2)) : "")); })()}
-        ${linhaChk("sal2", "Salário de " + monthLong(mes).split(" ")[0] + " · 1ª metade", "dia 15 · adiantamento" + (sal ? " · " + BRL.format(sal / 2) : ""))}
+        ${(() => { const ad = adiantMes(E, mes), vi = vtInfo(E, mes), dv = vi ? vi.desc : 0, partes = [ad ? "adiantamento " + BRL.format(ad) : "", dv ? "VT 6% " + BRL.format(dv) : ""].filter(Boolean); const nAnt = monthLong(mesAnt).split(" ")[0]; return `<p class="empsalh">Salário de ${esc(nAnt)}</p>` + linhaChk("sal2", "1ª metade · adiantamento", "pago em 15/" + mesAnt.slice(5, 7) + (sal ? " · " + BRL.format(sal / 2) : ""), mesAnt) + linhaChk("sal1", "2ª metade · quita " + nAnt, "pago em 1º/" + mes.slice(5, 7) + (sal ? " · " + (partes.length ? BRL.format(sal / 2) + " − " + partes.join(" − ") + " = " + BRL.format(Math.max(0, sal / 2 - ad - dv)) : BRL.format(sal / 2)) : "")); })()}
+        <p class="empsalh">Salário de ${esc(monthLong(mes).split(" ")[0])}</p>
+        ${linhaChk("sal2", "1ª metade · adiantamento", "dia 15/" + mes.slice(5, 7) + (sal ? " · " + BRL.format(sal / 2) : ""))}
+        <p class="empsalh">Encargos e benefícios</p>
         ${linhaChk("dae", "DAE do eSocial (INSS) pago", "referente a " + monthLong(mesAnt) + " · vence dia 7")}
         ${linhaChk("fgts", "FGTS pago", "referente a " + monthLong(mesAnt) + " · 8% + 3,2% · vence dia 7")}
         ${(() => { const vi = vtInfo(E, mes); return linhaChk("vt", "Vale-transporte" + (vi ? ` · <span class="num">${BRL.format(vi.v)}</span>` : ""), vi ? "dia 1º · " + (vi.fixo ? "valor fixo mensal" : vi.dias + " dias × " + BRL.format(vi.dia)) : "cadastre o valor no quadro Vale-transporte"); })()}</div>
@@ -3680,7 +3686,7 @@ document.addEventListener("change", ev => {
   if (t.dataset.empf) { E[t.dataset.empf] = t.type === "number" ? (t.value === "" ? null : +t.value) : t.dataset.empf === "pix" ? fmtDoc(t.value.trim()) : t.value; return empSalva(); }
   if (t.dataset.vtdias) { E.vtMes = Object.assign({}, E.vtMes); if (t.value === "") delete E.vtMes[t.dataset.vtdias]; else E.vtMes[t.dataset.vtdias] = Math.max(0, +t.value); return empSalva(); }
   if (t.dataset.empvtdesc) { E.vtDesc = t.checked; return empSalva(); }
-  if (t.dataset.empchk) { const k = curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[k] = Object.assign({}, E.pagos[k], {[t.dataset.empchk]: t.checked}); return empSalva(); }
+  if (t.dataset.empchk) { const k = t.dataset.empchkm || curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[k] = Object.assign({}, E.pagos[k], {[t.dataset.empchk]: t.checked}); return empSalva(); }
   if (t.dataset.emp13) { const y = new Date().getFullYear(); E.decimo = Object.assign({}, E.decimo); E.decimo[y] = Object.assign({}, E.decimo[y], {[t.dataset.emp13]: t.checked}); return empSalva(); }
   if (t.dataset.empfer) { U[t.dataset.empfer] = t.dataset.empfer === "feriasDias" ? (+t.value || 30) : t.value; }
   if (t.dataset.empaf) { U[t.dataset.empaf] = t.value; }
