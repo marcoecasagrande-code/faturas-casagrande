@@ -769,6 +769,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .ebtog{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;cursor:pointer;font:inherit;color:inherit}.ebtog .chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .2s}.ebtog[aria-expanded="true"] .chev{transform:rotate(180deg)}.ebtog:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}.empbox.ebfechado>:not(h3){display:none!important}.empbox.ebfechado>h3{margin-bottom:0}
 .docsec{color:var(--orange)!important;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:color-mix(in srgb,var(--orange) 70%,transparent)}
 .ctico{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--orange)}.ctico svg{width:22px;height:22px}.ctlinha{margin:6px 0 0}
+.ctdoc{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:8px 10px;margin:0 0 8px;border:1px solid color-mix(in srgb,var(--orange) 40%,var(--line));border-radius:10px;cursor:pointer}.ctdoc small{color:var(--muted);margin-left:auto}.ikey{word-break:break-all;font-size:12px}
 </style>
 <script>
 (() => {
@@ -1045,8 +1046,8 @@ const Store = {
     this.col.onSnapshot(snap => {
       const sts = [], pats = [], st = {rules: {}, customCats: [], cards: {}};
       snap.docs.forEach(d => { const b = d.data(); if (!b) return; if (b.kind === "statement") sts.push(b); else if (b.kind === "patrimonio") pats.push(b); else if (b.kind === "settings") Object.assign(st, b); });
-      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}};
-      if (!snap.metadata.fromCache) { first = false; clearTimeout(timer); }
+      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}};
+      if (!snap.metadata.fromCache) { first = false; clearTimeout(timer); setTimeout(() => ctInbox(), 1500); }
       STATE.mode = "cloud"; setStatus("ok", this.family ? "Salvo para a família" : "Salvo na sua conta (privado)");
       render();
     }, err => { clearTimeout(timer); setStatus("warn", "Erro ao ler dados salvos (" + err.code + ")"); STATE.mode = "cloud"; render(); });
@@ -1085,7 +1086,7 @@ const Store = {
   },
   saveSettings() {
     if (this.local) return this.persistLocal();
-    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}};
+    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
     this.enqueue("settings", () => this.col.doc("settings").set(body));
   },
 };
@@ -1757,8 +1758,9 @@ function renderStatements(v) {
 /* ---------- regras ---------- */
 function renderRules(v) {
   const rules = Object.entries(STATE.settings.rules).sort((a, b) => a[0].localeCompare(b[0]));
-  const cats = allCats();
+  const cats = allCats(), ik = (STATE.settings.inbox || {}).key;
   v.innerHTML = `<div class="grid">
+  ${ik ? `<div class="panel c12"><h2>Caixa de contas por e-mail</h2><p class="hint">Chave usada pela tarefa que lê os boletos no e-mail e lança no mês certo. Só a família tem acesso a ela.</p><p class="note">Chave: <code class="ikey">${esc(ik)}</code> <button class="docmore" type="button" data-copiar="${esc(ik)}">copiar</button> · ${((STATE.settings.inbox || {}).done || []).length} contas recebidas</p></div>` : ""}
   <div class="panel c8"><h2>Regras por estabelecimento</h2><p class="hint">Criadas quando você muda a categoria de um lançamento e escolhe "aplicar a todos". Valem para faturas antigas e futuras.</p>
   ${rules.length ? `<div class="tablewrap"><table><thead><tr><th>Estabelecimento</th><th>Categoria</th><th></th></tr></thead><tbody>${rules.map(([k, c]) => `<tr><td>${esc(k)}</td><td><select data-rule="${esc(k)}" aria-label="Categoria">${cats.map(x => `<option ${x === c ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></td><td class="r"><button class="btn small" type="button" data-delrule="${esc(k)}">Remover</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="note">Nenhuma regra ainda. A classificação automática usa palavras-chave como IFOOD, UBER, DROGASIL, POSTO e NETFLIX.</p>'}
   </div>
@@ -3315,13 +3317,13 @@ document.addEventListener("click", e => { if (phSegurou && Date.now() - phSeguro
 document.addEventListener("pointerup", () => { if (phSegurou) setTimeout(() => { phSegurou = 0; }, 60); }, true);
 const phHoldFim = () => { if (phHold) { clearTimeout(phHold.t); phHold.b.classList.remove("segurando"); phHold = null; } };
 document.addEventListener("pointerdown", e => {
-  const b = e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold],[data-athold],[data-pmhold]"); if (!b) return;
+  const b = e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold],[data-athold],[data-pmhold],[data-ctahold]"); if (!b) return;
   const c = b.closest("[data-pid],[data-eid]"); if (!c) return;
   phHoldFim(); b.classList.add("segurando");
-  phHold = {b, t: setTimeout(() => { phHold = null; if (b.dataset.pmhold) { EQUI.pmEdit = b.dataset.pmhold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); const i = document.querySelector('[data-pmf="v"]'); if (i) i.focus(); return; } if (b.dataset.athold) { EQUI.atConf = b.dataset.athold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } if (b.dataset.adhold) { EQUI.adEdit = b.dataset.adhold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } phSegurou = Date.now(); EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
+  phHold = {b, t: setTimeout(() => { phHold = null; if (b.dataset.ctahold) { phSegurou = Date.now(); b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} const an = ((((eqDados().pag || {})[c.dataset.pid] || {})[b.dataset.ctahold]) || {}).anexo; if (an && an.id) window.open("https://drive.google.com/file/d/" + encodeURIComponent(an.id) + "/view", "_blank", "noopener"); else toast("Esta conta ainda não tem o boleto anexado."); return; } if (b.dataset.pmhold) { EQUI.pmEdit = b.dataset.pmhold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); const i = document.querySelector('[data-pmf="v"]'); if (i) i.focus(); return; } if (b.dataset.athold) { EQUI.atConf = b.dataset.athold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } if (b.dataset.adhold) { EQUI.adEdit = b.dataset.adhold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } phSegurou = Date.now(); EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (phHold && (ev !== "pointerleave" || e.target === phHold.b)) phHoldFim(); }, true));
-document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold],[data-athold],[data-pmhold]")) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold],[data-athold],[data-pmhold],[data-ctahold]")) e.preventDefault(); });
 let eqHold = null;
 const eqHoldFim = () => { if (eqHold) { clearTimeout(eqHold.t); eqHold.b.classList.remove("segurando"); eqHold = null; } };
 document.addEventListener("pointerdown", e => {
@@ -3623,6 +3625,33 @@ function prestHist(p) {
     <div class="foldbody"${aberto ? "" : " hidden"}>${linhas ? `<ul class="phlist">${linhas}</ul><p class="note" style="margin:4px 0 0;font-size:12px">Toque num mês para ver os pagamentos; segure 3 segundos para editar.</p>` : '<p class="note">Os pagamentos marcados como pagos aparecem aqui.</p>'}
     ${ed && !ed.m ? editor("") : `<button class="docmore" type="button" data-phnovo="1">+ Registrar pagamento anterior</button>`}</div></div>`;
 }
+/* caixa de contas: uma tarefa agendada lê os boletos do e-mail e publica em inbox/contas.json,
+   cifrados com a chave guardada só nas configurações da família (AES-GCM). O app decifra e lança no mês. */
+const b64d = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const b64e = u => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+let ctInboxRodando = false, ctInboxUlt = 0;
+async function ctInbox() {
+  if (ctInboxRodando || Date.now() - ctInboxUlt < 60000 || STATE.mode !== "cloud" || !window.crypto || !crypto.subtle) return;
+  ctInboxRodando = true; ctInboxUlt = Date.now();
+  try {
+    const S = STATE.settings; S.inbox = Object.assign({}, S.inbox);
+    if (!S.inbox.key) { S.inbox.key = b64e(crypto.getRandomValues(new Uint8Array(32))); S.inbox.done = []; Store.saveSettings(); }
+    const r = await fetch("inbox/contas.json", {cache: "no-store"}); if (!r.ok) return;
+    const L = await r.json(), done = new Set(S.inbox.done || []), novos = (Array.isArray(L) ? L : []).filter(x => x && x.id && !done.has(x.id)); if (!novos.length) return;
+    const k = await crypto.subtle.importKey("raw", b64d(S.inbox.key), "AES-GCM", false, ["decrypt"]), eq = eqDados(), lan = [];
+    for (const x of novos) {
+      let o; try { o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b64d(x.iv)}, k, b64d(x.ct)))); } catch (e) { continue; }
+      const nz = t => (t || "").normalize("NFD").replace(/[^\w]/g, "").toLowerCase(), alvo = nz(o.conta);
+      const p = (eq.pessoas || []).find(q => q.tipo === "conta" && q.ativo !== false && (nz(q.nome).startsWith(alvo) || alvo.startsWith(nz(q.nome)))); if (!p || !/^\d{4}-\d{2}$/.test(o.mes || "")) continue;
+      eq.pag = Object.assign({}, eq.pag); eq.pag[p.id] = Object.assign({}, eq.pag[p.id]);
+      eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.pago ? {pago: true} : {});
+      done.add(x.id); lan.push(p.nome + " (" + monthLong(o.mes).split(" ")[0] + ")");
+    }
+    if (lan.length) { S.inbox.done = [...done].slice(-500); empSalva(); toast("Conta recebida por e-mail: " + lan.join(", ") + "."); }
+  } catch (e) {} finally { ctInboxRodando = false; }
+}
+setInterval(() => { if (document.visibilityState === "visible") ctInbox(); }, 30 * 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ctInbox(); });
 /* contas da casa: internet, energia, água, escola... */
 const CT_CATS = [["internet", "Internet"], ["energia", "Energia"], ["agua", "Água"], ["escola", "Escola"], ["telefone", "Telefone"], ["condominio", "Condomínio"], ["gas", "Gás"], ["outros", "Outros"]];
 const CT_FORMAS = [["boleto", "Boleto"], ["debito", "Débito automático"], ["pix", "PIX"], ["cartao", "Cartão de crédito"]];
@@ -3643,11 +3672,12 @@ function contaCard(p) {
     ${p.codigo ? `<p class="note" style="margin:0 0 4px">Nº do cliente / instalação: <b>${esc(p.codigo)}</b> <button class="docmore" type="button" data-copiar="${esc(p.codigo)}">copiar</button></p>` : ""}
     ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix)}</p>` : ""}
     <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
+      ${r.anexo ? `<div class="pmhold ctdoc" data-ctahold="${esc(mes)}" title="Segure 3 segundos para abrir a conta">📄 <b>Conta de ${esc(monthLong(mes).split(" ")[0])}</b>${r.venc ? ` · vence ${esc(r.venc.slice(8, 10) + "/" + r.venc.slice(5, 7))}` : ""}<small>segure 3 s para abrir</small></div>` : ""}
       ${v === 0 ? `<p class="note fechadook">Sem cobrança em ${esc(monthLong(mes))}.</p>` : r.pago ? `<p class="note fechadook">✓ Conta de ${esc(monthLong(mes))} paga${v ? ` · <b class="num">${BRL.format(v)}</b>` : ""} · está no histórico <button class="docmore" type="button" data-prestdesfaz="1">desfazer</button></p>`
       : `<div class="emprow"><label>Valor da conta de ${esc(monthLong(mes).split(" ")[0])} (R$)<input type="text" inputmode="decimal" data-ctval="${esc(mes)}" value="${r.valor != null && r.valor !== "" ? esc(fmtMoeda(r.valor)) : ""}" placeholder="${p.variavel ? (media ? "média " + esc(fmtMoeda(media)) : "valor da fatura") : esc(fmtMoeda(+p.valor || 0))}"></label></div>
       <label class="empchk"><input type="checkbox" data-prestchk="pago"${p.variavel && !v ? " disabled" : ""}><span><b>Paguei a conta de ${esc(monthLong(mes).split(" ")[0])}${v ? ` · <span class="num">${BRL.format(v)}</span>` : ""}</b><small>${esc(venc)}${p.forma === "debito" ? " · confirme o débito no extrato" : ""}${p.variavel && !v ? " · informe o valor primeiro" : ""}</small></span></label>`}
     </div>
-    <div class="empbox"><h3>Histórico</h3>${H.length ? `<ul class="phlist">${H.slice(0, 12).map(([m, x]) => `<li><span class="phm">${esc(monthLabel(m))}</span><span class="num">${ctValor(p, m) ? BRL.format(ctValor(p, m)) : "—"}</span>${ctValor(p, m) === 0 ? '<span class="vtag">sem cobrança</span>' : `<span class="vtag ${x.pago ? "ok" : "warn"}">${x.pago ? "paga" : "em aberto"}</span>`}</li>`).join("")}</ul>` : '<p class="note" style="margin:0">As contas pagas aparecem aqui mês a mês.</p>'}
+    <div class="empbox"><h3>Histórico</h3>${H.length ? `<ul class="phlist">${H.slice(0, 12).map(([m, x]) => `<li${x.anexo ? ` class="pmhold" data-ctahold="${esc(m)}" title="Segure 3 segundos para abrir a conta"` : ""}><span class="phm">${x.anexo ? "📄 " : ""}${esc(monthLabel(m))}</span><span class="num">${ctValor(p, m) ? BRL.format(ctValor(p, m)) : "—"}</span>${ctValor(p, m) === 0 ? '<span class="vtag">sem cobrança</span>' : `<span class="vtag ${x.pago ? "ok" : "warn"}">${x.pago ? "paga" : "em aberto"}</span>`}</li>`).join("")}</ul>` : '<p class="note" style="margin:0">As contas pagas aparecem aqui mês a mês.</p>'}
       <p class="note" style="margin:6px 0 0">Pago em ${ano}: <b class="num">${BRL.format(pagAno)}</b>${media ? ` · média dos últimos meses <b class="num">${BRL.format(media)}</b>` : ""}</p>
       ${EQUI.ctHist === p.id ? `<div class="pheditor"><b>Colar histórico</b><small class="note">Uma conta por linha, com o mês e o valor. Ex.: <code>11/2026 R$ 553,84</code></small><textarea data-cthtxt="1" rows="6" placeholder="11/2026 R$ 553,84&#10;10/2026 R$ 570,74"></textarea><label class="empchk vtdesc"><input type="checkbox" data-cthpago="1" checked><span><b>Já estão pagas</b></span></label><div class="phbtns"><button class="btn small primary" type="button" data-cthsalva="1">Salvar</button><button class="btn small" type="button" data-cthcancel="1">Cancelar</button></div></div>` : `<button class="docmore" type="button" data-cthist="1">+ Colar histórico de contas</button>`}</div>
     <p class="note" style="margin:6px 0 0"><button class="docmore" type="button" data-prestedit="1">Editar</button> · ${EQUI.encConf === p.id ? `<span class="eqdesconf">Encerrar a conta ${esc(p.nome)}?<button class="btn small primary" type="button" data-eqativo="0">Sim</button><button class="btn small" type="button" data-eqdesno="1">Não</button></span>` : `<button class="docmore enchold" type="button" data-encerra="${esc(p.id)}" title="Segure 3 segundos para encerrar">Encerrar conta</button>`}</p>
