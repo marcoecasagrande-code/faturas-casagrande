@@ -3341,6 +3341,7 @@ function empDados(id) {
   const D = eq.dados[id];
   if (!D.migSal1 && D.pagos && (D.pagos["2026-12"] || {}).sal2 && !(D.pagos["2026-11"] || {}).sal2) { D.pagos = Object.assign({}, D.pagos); D.pagos["2026-11"] = Object.assign({}, D.pagos["2026-11"], {sal2: true}); D.pagos["2026-12"] = Object.assign({}, D.pagos["2026-12"], {sal2: false}); D.migSal1 = 1; setTimeout(() => Store.saveSettings(), 0); }
   else if (!D.migSal1) D.migSal1 = 1;
+  { const c = addMonth(curMonth(), -1); if (D.pagos && !(D.hist || {})[c] && typeof vtInfo === "function") { empHistSync(D, c); if ((D.hist || {})[c]) setTimeout(() => Store.saveSettings(), 0); } }
   return eq.dados[id];
 }
 function empSalva() { Store.saveSettings(); render(); }
@@ -3401,14 +3402,16 @@ function empregadaPanel(e) {
     ${(() => { const livre = !!(EQUI.livre || {})[e.id]; return `<div class="emprow emptrava${livre ? " livre" : ""}"${livre ? "" : ` data-travahold="${esc(e.id)}" title="Segure 3 segundos para editar"`}><label>Admissão<input type="date" data-empf="admissao" value="${esc(E.admissao || "")}"${livre ? "" : " readonly tabindex=\"-1\""}></label><label>Salário mensal (R$)<input type="text" inputmode="decimal" data-moeda="1" data-empf="salario" value="${E.salario ? esc(fmtMoeda(E.salario)) : ""}" placeholder="Valor que ${esc(nome)} recebe por mês"${livre ? "" : " readonly tabindex=\"-1\""}></label><label>Chave PIX<input type="text" data-empf="pix" value="${esc(fmtDoc(E.pix || ""))}" placeholder="para o resumo de pagamentos" autocomplete="off"${livre ? "" : " readonly tabindex=\"-1\""}></label></div><p class="note travanota">${livre ? `✎ Editando · <button class="docmore" type="button" data-travafim="${esc(e.id)}">concluir</button>` : "🔒 Segure os campos por 3 segundos para editar"}</p>`; })()}
     ${sal ? "" : '<p class="note" style="margin:-4px 0 10px">Coloque o salário mensal acima; o app divide em duas metades: adiantamento no dia 15 e o restante no dia 1º do mês seguinte.</p>'}${pendAnt}
     <div class="empgrid">
-      <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
-        ${(() => { const ad = adiantMes(E, mes), vi = vtInfo(E, mes), dv = vi ? vi.desc : 0, partes = [ad ? "adiantamento " + BRL.format(ad) : "", dv ? "VT 6% " + BRL.format(dv) : ""].filter(Boolean); const nAnt = monthLong(mesAnt).split(" ")[0]; return `<p class="empsalh">Salário de ${esc(nAnt)}</p>` + linhaChk("sal2", "1ª metade · adiantamento", "pago em 15/" + mesAnt.slice(5, 7) + (sal ? " · " + BRL.format(sal / 2) : ""), mesAnt) + linhaChk("sal1", "2ª metade · quita " + nAnt, "pago em 1º/" + mes.slice(5, 7) + (sal ? " · " + (partes.length ? BRL.format(sal / 2) + " − " + partes.join(" − ") + " = " + BRL.format(Math.max(0, sal / 2 - ad - dv)) : BRL.format(sal / 2)) : "")); })()}
-        <p class="empsalh">Salário de ${esc(monthLong(mes).split(" ")[0])}</p>
-        ${linhaChk("sal2", "1ª metade · adiantamento", "dia 15/" + mes.slice(5, 7) + (sal ? " · " + BRL.format(sal / 2) : ""))}
-        <p class="empsalh">Encargos e benefícios</p>
-        ${linhaChk("dae", "DAE do eSocial (INSS) pago", "referente a " + monthLong(mesAnt) + " · vence dia 7")}
-        ${linhaChk("fgts", "FGTS pago", "referente a " + monthLong(mesAnt) + " · 8% + 3,2% · vence dia 7")}
-        ${(() => { const vi = vtInfo(E, mes); return linhaChk("vt", "Vale-transporte" + (vi ? ` · <span class="num">${BRL.format(vi.v)}</span>` : ""), vi ? "dia 1º · " + (vi.fixo ? "valor fixo mensal" : vi.dias + " dias × " + BRL.format(vi.dia)) : "cadastre o valor no quadro Vale-transporte"); })()}</div>
+      ${(() => { const mostra = !!EQUI.ui["pgver:" + e.id], pgm = mm => ((mm ? (E.pagos || {})[mm] : pg) || {});
+        const L = (chave, txt, sub, mm) => !mostra && pgm(mm)[chave] ? null : linhaChk(chave, txt, sub, mm);
+        const ad = adiantMes(E, mes), vi = vtInfo(E, mes), dv = vi ? vi.desc : 0, partes = [ad ? "adiantamento " + BRL.format(ad) : "", dv ? "VT 6% " + BRL.format(dv) : ""].filter(Boolean), nAnt = monthLong(mesAnt).split(" ")[0];
+        const secs = [
+          ["Salário de " + nAnt, [L("sal2", "1ª metade · adiantamento", "dia 15/" + mesAnt.slice(5, 7) + (sal ? " · " + BRL.format(sal / 2) : ""), mesAnt), L("sal1", "2ª metade · quita " + nAnt, "dia 1º/" + mes.slice(5, 7) + (sal ? " · " + (partes.length ? BRL.format(sal / 2) + " − " + partes.join(" − ") + " = " + BRL.format(Math.max(0, sal / 2 - ad - dv)) : BRL.format(sal / 2)) : ""))]],
+          ["Salário de " + monthLong(mes).split(" ")[0], [L("sal2", "1ª metade · adiantamento", "dia 15/" + mes.slice(5, 7) + (sal ? " · " + BRL.format(sal / 2) : ""))]],
+          ["Encargos e benefícios", [L("dae", "DAE do eSocial (INSS)", "referente a " + monthLong(mesAnt) + " · vence dia 7"), L("fgts", "FGTS", "referente a " + monthLong(mesAnt) + " · 8% + 3,2% · vence dia 7"), L("vt", "Vale-transporte" + (vi ? ` · <span class="num">${BRL.format(vi.v)}</span>` : ""), vi ? "dia 1º · " + (vi.fixo ? "valor fixo mensal" : vi.dias + " dias × " + BRL.format(vi.dia)) : "cadastre o valor no quadro Vale-transporte")]]];
+        const todos = [[mesAnt, "sal2"], [mes, "sal1"], [mes, "sal2"], [mes, "dae"], [mes, "fgts"], [mes, "vt"]], nPago = todos.filter(([mm, c]) => pgm(mm)[c]).length;
+        const corpo = secs.map(([t, ls]) => { ls = ls.filter(Boolean); return ls.length ? `<p class="empsalh">${esc(t)}</p>` + ls.join("") : ""; }).join("");
+        return `<div class="empbox"><h3>Pagamentos</h3>${corpo || '<p class="note" style="margin:4px 0 6px">✓ Tudo em dia. Os pagamentos ficam no histórico abaixo.</p>'}${nPago ? `<p class="note" style="margin:8px 0 0;font-size:12px">${nPago} pago${nPago > 1 ? "s" : ""}${mostra ? "" : nPago > 1 ? " (foram para o histórico)" : " (foi para o histórico)"} · <button class="docmore" type="button" data-pgver="${esc(e.id)}">${mostra ? "esconder pagos" : "mostrar pagos"}</button></p>` : ""}`; })()}</div>
       <div class="empbox"><h3>Férias</h3>${ferias}</div>
       <div class="empbox"><h3>Afastamentos</h3>${afast}</div>
       ${adiantBox(e, E)}
@@ -3461,6 +3464,14 @@ function adiantBox(e, E) {
 }
 /* histórico mês a mês da funcionária (importado do eSocial, editável segurando 3 s) */
 const mesHist = m => m.endsWith("-13") ? "13º salário " + m.slice(0, 4) : mesCap(m);
+/* quando as duas metades do salário de um mês estão pagas, registra o mês no histórico */
+function empHistSync(E, c) {
+  if (!c) return; const P = E.pagos || {}, sal = +E.salario || 0, prox = addMonth(c, 1);
+  if (!(P[c] || {}).sal2 || !(P[prox] || {}).sal1 || !sal) return;
+  E.hist = Object.assign({}, E.hist); if (E.hist[c]) return;
+  const vi = vtInfo(E, prox), desc = Math.round((adiantMes(E, prox) + (vi ? vi.desc : 0)) * 100) / 100;
+  E.hist[c] = {venc: sal, desc, liq: Math.round((sal - desc) * 100) / 100, pg: prox + "-01", obs: "registrado pelo app"};
+}
 function empHist(e, E) {
   const H = E.hist || {}, k = "eh:" + e.id, ed = EQUI.hEdit && EQUI.hEdit.eid === e.id ? EQUI.hEdit : null, aberto = isOpen(k) || !!ed;
   const meses = Object.keys(H).sort().reverse(), anoAtual = String(new Date().getFullYear());
@@ -3686,7 +3697,7 @@ document.addEventListener("change", ev => {
   if (t.dataset.empf) { E[t.dataset.empf] = t.type === "number" ? (t.value === "" ? null : +t.value) : t.dataset.empf === "pix" ? fmtDoc(t.value.trim()) : t.value; return empSalva(); }
   if (t.dataset.vtdias) { E.vtMes = Object.assign({}, E.vtMes); if (t.value === "") delete E.vtMes[t.dataset.vtdias]; else E.vtMes[t.dataset.vtdias] = Math.max(0, +t.value); return empSalva(); }
   if (t.dataset.empvtdesc) { E.vtDesc = t.checked; return empSalva(); }
-  if (t.dataset.empchk) { const k = t.dataset.empchkm || curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[k] = Object.assign({}, E.pagos[k], {[t.dataset.empchk]: t.checked}); return empSalva(); }
+  if (t.dataset.empchk) { const k = t.dataset.empchkm || curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[k] = Object.assign({}, E.pagos[k], {[t.dataset.empchk]: t.checked}); if (t.checked) { empHistSync(E, t.dataset.empchk === "sal1" ? addMonth(k, -1) : t.dataset.empchk === "sal2" ? k : null); toast("Pago. Foi para o histórico."); } return empSalva(); }
   if (t.dataset.emp13) { const y = new Date().getFullYear(); E.decimo = Object.assign({}, E.decimo); E.decimo[y] = Object.assign({}, E.decimo[y], {[t.dataset.emp13]: t.checked}); return empSalva(); }
   if (t.dataset.empfer) { U[t.dataset.empfer] = t.dataset.empfer === "feriasDias" ? (+t.value || 30) : t.value; }
   if (t.dataset.empaf) { U[t.dataset.empaf] = t.value; }
@@ -3764,6 +3775,7 @@ document.addEventListener("click", ev => {
     if (ds.adsalva !== "novo") { E.adiant = (E.adiant || []).map(x => x.id === ds.adsalva ? Object.assign({}, x, novo) : x); EQUI.adEdit = null; toast("Adiantamento atualizado."); return empSalva(); }
     E.adiant = (E.adiant || []).concat(Object.assign({id: "a" + uid()}, novo)); EQUI.adForm = null; toast("Adiantamento registrado."); return empSalva();
   }
+  if (ds.pgver) { EQUI.ui["pgver:" + ds.pgver] = !EQUI.ui["pgver:" + ds.pgver]; return render(); }
   if (ds.ehano) { EQUI.ui["ehano:" + a.id] = ds.ehano; return render(); }
   if (ds.ehnovo) { EQUI.hEdit = {eid: a.id, m: ""}; return render(); }
   if (ds.ehdel) { E.hist = Object.assign({}, E.hist); delete E.hist[ds.ehdel]; EQUI.hEdit = null; toast("Mês excluído do histórico."); return empSalva(); }
