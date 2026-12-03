@@ -204,8 +204,10 @@ a.dk:hover{outline:1px solid var(--line)}
 .phist{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.phist .foldhead h2{font-size:14.5px}.phist .foldhead .note{font-size:12px}
 .phlist{list-style:none;margin:4px 0 0;padding:0}
 .phlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"m v" "n r";gap:2px 10px;align-items:center;padding:8px 6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:13.5px;border-radius:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;background-image:linear-gradient(90deg,color-mix(in srgb,var(--orange) 20%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}
-.phlist li:first-child{border-top:0}.phlist li.segurando{background-size:100% 100%;transition:background-size 3s linear}
-.phlist small{display:block;font-size:11px;color:var(--muted);font-weight:400}.phm{grid-area:m;font-weight:600}.phn{grid-area:n;font-size:12.5px;color:var(--muted)}.phv{grid-area:v;text-align:right;font-weight:700}.phr{grid-area:r;text-align:right}.phr .vtag{margin:0;font-size:10.5px}
+.phlist li:first-child{border-top:0}
+.ehanos{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.ehanos button{border:1.5px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.ehanos button[aria-pressed="true"]{border-color:#F6A06A;color:#5A2A0C;background:#FFE3CC}
+.phlist li.segurando{background-size:100% 100%;transition:background-size 3s linear}
+.phlist small{display:block;font-size:11px;color:var(--muted);font-weight:400}.phm{grid-area:m;font-weight:600}.phn{grid-area:n;font-size:12.5px;color:var(--muted)}.phv{grid-area:v;text-align:right;font-weight:700}.phr{grid-area:r;display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}.phr .vtag{margin:0;font-size:10.5px}
 .phlist li.phedit{display:block;background:none;-webkit-user-select:auto;user-select:auto}
 .pheditor{display:flex;flex-direction:column;gap:8px;background:var(--surface-2);border-radius:10px;padding:10px 12px;margin:6px 0}
 .pheditor label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0;flex:1}
@@ -1804,10 +1806,11 @@ async function importBackup(file) {
         if (Array.isArray(J.notas)) { const ids = new Set(ir.notas.map(c => c.id)); ir.notas = ir.notas.concat(J.notas.filter(c => c && c.id && !ids.has(c.id))); }
         ["historico", "decl", "done", "items", "hide", "prazos", "recibos"].forEach(k => { if (J[k] && typeof J[k] === "object") ir[k] = Object.assign({}, ir[k], J[k]); });
         irImportado = (J.comprovantes || []).length + Object.keys(J.historico || {}).length; }
+      if (j.settings.equipe && j.settings.equipe.dados) { Object.entries(j.settings.equipe.dados).forEach(([id, d]) => { if (!d || !d.hist) return; const cur = empDados(id), h = Object.assign({}, cur.hist); Object.entries(d.hist).forEach(([m, r]) => { if (!(h[m] && h[m].ed)) h[m] = r; }); cur.hist = h; ["admissao", "salario"].forEach(k => { if (d[k]) cur[k] = d[k]; }); if (d.pagos) { cur.pagos = Object.assign({}, cur.pagos); Object.entries(d.pagos).forEach(([m, x]) => { cur.pagos[m] = Object.assign({}, x, cur.pagos[m]); }); } }); irImportado = -2; }
       if (j.settings.docs && Array.isArray(j.settings.docs.ents)) { const st = (STATE.settings.docs || {}).st || {}; const oc0 = (STATE.settings.docs || {}).oc || []; STATE.settings.docs = Object.assign({}, j.settings.docs, {st: Object.assign({}, j.settings.docs.st || {}, st), oc: [...new Set(oc0.concat(j.settings.docs.oc || []))], rm: [...new Set(((STATE.settings.docs || {}).rm || []).concat(j.settings.docs.rm || []))], placas: Object.assign({}, j.settings.docs.placas || {}, (STATE.settings.docs || {}).placas || {}), ativas: (STATE.settings.docs || {}).ativas || j.settings.docs.ativas || []}); irImportado = -1; }
       Store.saveSettings();
     }
-    render(); toast(irImportado === -1 ? "Catálogo de documentos importado." : irImportado && !sts.length ? "Dados do imposto de renda importados." : sts.length + " fatura" + (sts.length === 1 ? "" : "s") + " importada" + (sts.length === 1 ? "" : "s") + ".");
+    render(); toast(irImportado === -2 ? "Histórico do eSocial importado." : irImportado === -1 ? "Catálogo de documentos importado." : irImportado && !sts.length ? "Dados do imposto de renda importados." : sts.length + " fatura" + (sts.length === 1 ? "" : "s") + " importada" + (sts.length === 1 ? "" : "s") + ".");
   } catch (e) { console.error(e); if (msgEl) msgEl.textContent = "Arquivo de backup inválido."; else toast("Arquivo inválido."); }
 }
 
@@ -3270,13 +3273,13 @@ document.addEventListener("input", e => {
 let phHold = null;
 const phHoldFim = () => { if (phHold) { clearTimeout(phHold.t); phHold.b.classList.remove("segurando"); phHold = null; } };
 document.addEventListener("pointerdown", e => {
-  const b = e.target.closest && e.target.closest("[data-phold]"); if (!b) return;
-  const c = b.closest("[data-pid]"); if (!c) return;
+  const b = e.target.closest && e.target.closest("[data-phold],[data-ehold]"); if (!b) return;
+  const c = b.closest("[data-pid],[data-eid]"); if (!c) return;
   phHoldFim(); b.classList.add("segurando");
-  phHold = {b, t: setTimeout(() => { phHold = null; EQUI.hEdit = {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
+  phHold = {b, t: setTimeout(() => { phHold = null; EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (phHold && (ev !== "pointerleave" || e.target === phHold.b)) phHoldFim(); }, true));
-document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-phold]")) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-phold],[data-ehold]")) e.preventDefault(); });
 let eqHold = null;
 const eqHoldFim = () => { if (eqHold) { clearTimeout(eqHold.t); eqHold.b.classList.remove("segurando"); eqHold = null; } };
 document.addEventListener("pointerdown", e => {
@@ -3367,7 +3370,32 @@ function empregadaPanel(e) {
         <label class="empchk"><input type="checkbox" data-emp13="p1" ${d13.p1 ? "checked" : ""}><span><b>1ª parcela${!d13.p1 && hoje > new Date(ano, 10, 30, 23) ? ' <span class="vtag bad">atrasada</span>' : ""}</b><small>até 30/11${sal ? " · " + BRL.format(sal / 2) : ""}</small></span></label>
         <label class="empchk"><input type="checkbox" data-emp13="p2" ${d13.p2 ? "checked" : ""}><span><b>2ª parcela${!d13.p2 && hoje > new Date(ano, 11, 20, 23) ? ' <span class="vtag bad">atrasada</span>' : ""}</b><small>até 20/12${sal ? " · " + BRL.format(sal / 2) + " menos INSS" : ""}</small></span></label></div>
     </div>
+    ${empHist(e, E)}
     <p class="note" style="margin:10px 0 0">Valores aproximados; confira os cálculos e as guias no eSocial Doméstico.</p></section>`;
+}
+/* histórico mês a mês da funcionária (importado do eSocial, editável segurando 3 s) */
+const mesHist = m => m.endsWith("-13") ? "13º salário " + m.slice(0, 4) : mesCap(m);
+function empHist(e, E) {
+  const H = E.hist || {}, k = "eh:" + e.id, ed = EQUI.hEdit && EQUI.hEdit.eid === e.id ? EQUI.hEdit : null, aberto = isOpen(k) || !!ed;
+  const meses = Object.keys(H).sort().reverse(), anoAtual = String(new Date().getFullYear());
+  const anos = [...new Set(meses.map(m => m.slice(0, 4)))], ui = EQUI.ui["ehano:" + e.id] || (anos.includes(anoAtual) ? anoAtual : anos[0] || anoAtual);
+  const editor = m => { const r = m ? H[m] || {} : {}, v = x => x != null && x !== "" ? esc(String(x)) : "";
+    return `<div class="pheditor">${m ? `<b>${esc(mesHist(m))}</b>` : `<label>Mês<input type="month" data-ehf="m" value="${esc(addMonth(curMonth(), -1))}"></label>`}
+      <div class="phrow"><label>Salário bruto (R$)<input type="number" step="0.01" inputmode="decimal" data-ehf="venc" value="${v(r.venc)}"></label><label>Descontos (R$)<input type="number" step="0.01" inputmode="decimal" data-ehf="desc" value="${v(r.desc)}"></label></div>
+      <div class="phrow"><label>Líquido pago (R$)<input type="number" step="0.01" inputmode="decimal" data-ehf="liq" value="${v(r.liq)}"></label><label>Guia DAE (R$)<input type="number" step="0.01" inputmode="decimal" data-ehf="dae" value="${v(r.dae)}"></label></div>
+      <label>Observação<input type="text" data-ehf="obs" value="${esc(r.obs || "")}" placeholder="ex.: férias, afastamento, falta"></label>
+      <div class="phbtns"><button class="btn small primary" type="button" data-ehsalva="${esc(m || "")}">Salvar</button><button class="btn small" type="button" data-phcancel="1">Cancelar</button>${m ? `<button class="docmore phdel" type="button" data-ehdel="${esc(m)}">Excluir este mês</button>` : ""}</div></div>`; };
+  const doAno = meses.filter(m => m.startsWith(ui));
+  const linhas = doAno.map(m => {
+    if (ed && ed.m === m) return `<li class="phedit">${editor(m)}</li>`;
+    const r = H[m], tags = [r.afast ? '<span class="vtag warn">afastada</span>' : "", r.obs ? `<span class="vtag">${esc(r.obs)}</span>` : "", r.dae != null && r.daePago === false ? '<span class="vtag bad">DAE não consta pago</span>' : "", r.semGuia ? '<span class="vtag bad">folha não encerrada</span>' : ""].join("");
+    return `<li data-ehold="${esc(m)}" title="Segure 3 segundos para editar"><span class="phm">${esc(mesHist(m))}</span><span class="phv num">${r.liq != null ? BRL.format(+r.liq) : "—"}</span><span class="phn">${r.venc != null ? "bruto " + BRL.format(+r.venc) + (+r.desc ? " · descontos " + BRL.format(+r.desc) : "") : ""}${r.dae != null ? (r.venc != null ? " · " : "") + "DAE " + BRL.format(+r.dae) + (r.daeCasa ? " (guia com outras funcionárias)" : "") : ""}${r.pg ? " · pago em " + esc(r.pg.slice(8, 10) + "/" + r.pg.slice(5, 7)) : ""}</span><span class="phr">${tags}</span></li>`;
+  }).join("");
+  const totAno = doAno.reduce((t, m) => t + (+H[m].liq || 0), 0), daeAno = doAno.reduce((t, m) => t + (+H[m].dae || 0), 0);
+  return `<div class="phist">${foldHead(k, "Histórico de pagamentos", meses.length ? meses.length + " meses · eSocial" : "nenhum ainda").replace(/aria-expanded="(true|false)"/, `aria-expanded="${aberto}"`)}
+    <div class="foldbody"${aberto ? "" : " hidden"}>${anos.length ? `<div class="ehanos">${anos.map(a => `<button type="button" data-ehano="${a}" aria-pressed="${a === ui}">${a}</button>`).join("")}</div>` : ""}
+    ${linhas ? `<ul class="phlist">${linhas}</ul><p class="note" style="margin:6px 0 0;font-size:12.5px">${esc(ui)}: líquido pago <b class="num">${BRL.format(totAno)}</b> · guias DAE <b class="num">${BRL.format(daeAno)}</b><br>Segure um mês por 3 segundos para editar.</p>` : `<p class="note">${meses.length ? "Nada em " + esc(ui) + "." : "Importe o histórico do eSocial ou registre os meses."}</p>`}
+    ${ed && !ed.m ? editor("") : `<button class="docmore" type="button" data-ehnovo="1">+ Registrar mês</button>`}</div></div>`;
 }
 /* prestadores de serviço (terceirizados): terapia, aulas, diarista etc. */
 const prestMes = (p, m) => (((eqDados().pag || {})[p.id] || {})[m]) || {};
@@ -3514,6 +3542,7 @@ document.addEventListener("click", ev => {
     EQUI.form = EQUI.edit = null; toast("Cadastro salvo."); return empSalva();
   }
   if (ds.eqdesno) { EQUI.desConf = null; return render(); }
+  if (ds.phcancel) { EQUI.hEdit = null; return render(); }
   const a = eqAlvo(t); if (!a) return;
   if (ds.eqativo) { EQUI.desConf = null; eqAtivo(a.id, ds.eqativo === "1"); return empSalva(); }
   if (a.prest) {
@@ -3537,6 +3566,17 @@ document.addEventListener("click", ev => {
     return;
   }
   const E = empDados(a.id), U = eqUi(a.id);
+  if (ds.ehano) { EQUI.ui["ehano:" + a.id] = ds.ehano; return render(); }
+  if (ds.ehnovo) { EQUI.hEdit = {eid: a.id, m: ""}; return render(); }
+  if (ds.ehdel) { E.hist = Object.assign({}, E.hist); delete E.hist[ds.ehdel]; EQUI.hEdit = null; toast("Mês excluído do histórico."); return empSalva(); }
+  if (ds.ehsalva != null) {
+    const card = t.closest("[data-eid]"), f = k => { const el = card.querySelector(`[data-ehf="${k}"]`); return el ? el.value.trim() : ""; };
+    const mm = ds.ehsalva || f("m"); if (!/^\d{4}-\d{2}$/.test(mm)) return toast("Escolha o mês.");
+    E.hist = Object.assign({}, E.hist); const r = Object.assign({}, E.hist[mm]);
+    ["venc", "desc", "liq", "dae"].forEach(k => { const v = f(k); if (v === "") delete r[k]; else r[k] = +v.replace(",", "."); });
+    const o = f("obs"); if (o) r.obs = o; else delete r.obs;
+    r.ed = true; E.hist[mm] = r; EQUI.hEdit = null; EQUI.ui["ehano:" + a.id] = mm.slice(0, 4); toast("Mês salvo."); return empSalva();
+  }
   if (ds.empafadd) { if (!U.afIni) return toast("Escolha a data de início do afastamento."); if (U.afFim && U.afFim < U.afIni) return toast("O fim não pode ser antes do início."); E.afast = (E.afast || []).concat({ini: U.afIni, fim: U.afFim || "", motivo: U.afMotivo || "Atestado médico"}); U.afIni = U.afFim = ""; toast("Afastamento registrado."); return empSalva(); }
   if (ds.empafdel) { E.afast = (E.afast || []).filter(x => x.ini + "|" + (x.motivo || "") !== ds.empafdel); return empSalva(); }
   if (ds.empmesant) { const ma = addMonth(curMonth(), -1); E.pagos = Object.assign({}, E.pagos); E.pagos[ma] = Object.assign({}, E.pagos[ma], {sal1: true, sal2: true, dae: true, fgts: true}); return empSalva(); }
