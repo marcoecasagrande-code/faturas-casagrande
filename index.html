@@ -1048,7 +1048,7 @@ const Store = {
       const sts = [], pats = [], st = {rules: {}, customCats: [], cards: {}};
       snap.docs.forEach(d => { const b = d.data(); if (!b) return; if (b.kind === "statement") sts.push(b); else if (b.kind === "patrimonio") pats.push(b); else if (b.kind === "settings") Object.assign(st, b); });
       STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}};
-      if (!snap.metadata.fromCache) { first = false; clearTimeout(timer); setTimeout(() => ctInbox(), 1500); }
+      if (!snap.metadata.fromCache) { first = false; this.servidorOk = true; clearTimeout(timer); setTimeout(() => ctInbox(), 1500); }
       STATE.mode = "cloud"; setStatus("ok", this.family ? "Salvo para a família" : "Salvo na sua conta (privado)");
       render();
     }, err => { clearTimeout(timer); setStatus("warn", "Erro ao ler dados salvos (" + err.code + ")"); STATE.mode = "cloud"; render(); });
@@ -1087,6 +1087,8 @@ const Store = {
   },
   saveSettings() {
     if (this.local) return this.persistLocal();
+    /* nunca grava as configurações antes de receber os dados do servidor: evita que um aparelho com dados velhos apague os novos */
+    if (!this.servidorOk) { toast("Aguardando sincronizar com a nuvem. Tente de novo em instantes."); return; }
     const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
     this.enqueue("settings", () => this.col.doc("settings").set(body));
   },
@@ -3630,12 +3632,18 @@ function prestHist(p) {
 (() => {
   const m = document.querySelector('meta[name="app-ver"]'); if (!m) return;
   const num = t => +((/faturas-v(\d+)/.exec(t || "") || [])[1] || 0), atual = num(m.content); let avisou = false;
-  const atualizar = () => { const rs = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]); rs.then(L => Promise.all(L.map(r => r.update().catch(() => {})))).finally(() => location.replace(location.pathname + "?u=" + Date.now() + location.hash)); };
+  const atualizar = async () => {
+    try { sessionStorage.setItem("appAtualizou", String(Date.now())); } catch (e) {}
+    try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
+    try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+    location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+  };
+  const recente = () => { try { return Date.now() - +(sessionStorage.getItem("appAtualizou") || 0) < 5 * 60000; } catch (e) { return false; } };
   const nova = async () => { try { const t = await fetch("sw.js?t=" + Date.now(), {cache: "no-store"}).then(r => r.text()); return num(t) > atual; } catch (e) { return false; } };
   const aviso = () => { if (avisou) return; avisou = true; const d = document.createElement("div"); d.className = "appnova"; d.innerHTML = '<span>Versão nova do app disponível</span><button type="button" class="btn small primary">Atualizar</button>'; d.querySelector("button").onclick = atualizar; document.body.appendChild(d); };
-  document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && await nova()) atualizar(); });
-  setInterval(async () => { if (document.visibilityState === "visible" && await nova()) aviso(); }, 10 * 60000);
-  setTimeout(async () => { if (await nova()) aviso(); }, 8000);
+  document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && !recente() && await nova()) atualizar(); });
+  setInterval(async () => { if (document.visibilityState === "visible" && !recente() && await nova()) aviso(); }, 10 * 60000);
+  setTimeout(async () => { if (!recente() && await nova()) aviso(); }, 8000);
 })();
 /* caixa de contas: uma tarefa agendada lê os boletos do e-mail e publica em inbox/contas.json,
    cifrados com a chave guardada só nas configurações da família (AES-GCM). O app decifra e lança no mês. */
