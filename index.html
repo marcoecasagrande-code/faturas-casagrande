@@ -220,6 +220,9 @@ a.dk:hover{outline:1px solid var(--line)}
 .phlist li[data-phtoggle]{cursor:pointer}.phlist li.phaberto{background-color:color-mix(in srgb,var(--fg) 4%,transparent)}
 .phdet{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;margin:6px 0 2px;padding:6px 8px;border-left:3px solid var(--orange);background:var(--surface);border-radius:6px}
 .phdl{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.phdl .vtag{margin:0;font-size:10.5px}.phdl a.anexo{color:var(--orange);text-decoration:none}.emptrava:not(.livre){position:relative;border-radius:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background-image:linear-gradient(90deg,color-mix(in srgb,var(--orange) 14%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.emptrava:not(.livre) input{pointer-events:none;opacity:.75;cursor:default}.emptrava.segurando{background-size:100% 100%;transition:background-size 3s linear}.emptrava.livre input{border-color:var(--orange)}.travanota{margin:-4px 0 10px;font-size:12px}
+.pgbanner{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-top:14px;padding:12px 16px;border:1.5px solid #F6A06A;font:inherit;color:var(--fg);cursor:pointer;text-align:left}.pgbanner b.num{color:var(--orange)}
+.pghoje{border:1.5px solid #F6A06A;margin-bottom:14px}.pghoje.esperando{border-style:dashed}.pghead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pghead h2{margin:0;font-size:17px}.pgtot{font-size:18px;color:var(--orange)}
+.pglist{list-style:none;margin:8px 0 10px;padding:0}.pglist li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.pglist li:first-child{border-top:0}.pgn{display:flex;flex-direction:column;gap:3px;min-width:0}.pgn small{color:var(--muted);font-size:12px}.pgv{font-weight:700;white-space:nowrap}.semPix{color:#D14343!important}
 .enchold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:6px;background-image:linear-gradient(90deg,color-mix(in srgb,#D14343 30%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%;padding:2px 4px}.enchold.segurando{background-size:100% 100%;transition:background-size 3s linear}
 .pmhold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:8px;background-image:linear-gradient(90deg,color-mix(in srgb,var(--orange) 20%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.pmhold.segurando{background-size:100% 100%;transition:background-size 3s linear}
 .semlist .athold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:8px;background-image:linear-gradient(90deg,color-mix(in srgb,#D14343 18%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.semlist .athold.segurando{background-size:100% 100%;transition:background-size 3s linear}
@@ -1250,7 +1253,7 @@ function render() {
   document.querySelector(".modsw").hidden = !home; $("#voltarBar").hidden = home;
   if (home) {
     $("#tabs").hidden = true; $("#filters").hidden = true; $("#bannerArea").innerHTML = ""; document.querySelector(".improw").hidden = true;
-    $("#view").innerHTML = typeof mercadoHome === "function" ? mercadoHome() : "";
+    $("#view").innerHTML = (typeof pagarHojeBanner === "function" ? pagarHojeBanner() : "") + (typeof mercadoHome === "function" ? mercadoHome() : "");
     return;
   }
   { const mb = document.querySelector(`.modsw [data-mod="${STATE.module}"]`); if (mb) { const c = mb.cloneNode(true); c.querySelectorAll(".modhint").forEach(x => x.remove()); $("#modAtual").innerHTML = c.innerHTML; } }
@@ -3477,6 +3480,7 @@ async function fotoSalva(id, file) {
     const eq = eqDados(); eq.fotos = Object.assign({}, eq.fotos, {[id]: c.toDataURL("image/jpeg", 0.82)}); Store.saveSettings(); render(); toast("Foto salva.");
   } catch (e) { toast("Não consegui abrir essa imagem."); }
 }
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-irequipe]")) { const b = document.querySelector('.modsw [data-mod="equipe"]'); if (b) b.click(); } });
 document.addEventListener("dragover", e => { const b = e.target.closest && e.target.closest(".eqfoto"); if (!b) return; e.preventDefault(); b.classList.add("sobre"); });
 document.addEventListener("dragleave", e => { const b = e.target.closest && e.target.closest(".eqfoto"); if (b) b.classList.remove("sobre"); });
 document.addEventListener("drop", e => { const b = e.target.closest && e.target.closest(".eqfoto"); if (!b) return; e.preventDefault(); b.classList.remove("sobre"); fotoSalva(b.dataset.fotoid, e.dataTransfer.files[0]); });
@@ -3504,14 +3508,15 @@ function copiar(txt, ok) {
 function eqResumo(clt, prest) {
   const m = curMonth(), ma = addMonth(m, -1), itens = [];
   clt.forEach(p => { const E = empDados(p.id), sal = +E.salario || 0, pg = (E.pagos || {})[m] || {}, nm = p.nome.split(" ")[0];
-    itens.push({dia: 1, nome: nm, o: "Salário · 1ª metade", v: sal / 2, pago: !!pg.sal1, pix: E.pix});
+    itens.push({dia: 1, nome: nm, o: "Salário · 1ª metade", v: sal / 2, pago: !!pg.sal1, pix: E.pix, ref: {eid: p.id, k: "sal1"}, pend: sal ? "" : "falta o salário"});
     itens.push({dia: 7, nome: nm, o: "DAE + FGTS do eSocial (" + monthLong(ma) + ")", v: null, pago: !!(pg.dae && pg.fgts), pix: ""});
-    const vi = vtInfo(E, m); if (vi) itens.push({dia: 1, nome: nm, o: "Vale-transporte · " + vi.dias + " dias", v: vi.v, pago: !!pg.vt, pix: E.pix});
-    const ad = adiantMes(E, m) + (vi ? vi.desc : 0); itens.push({dia: 15, nome: nm, o: "Salário · 2ª metade" + (ad ? " (já com descontos de " + BRL_RAW.format(ad) + ")" : ""), v: Math.max(0, sal / 2 - ad), pago: !!pg.sal2, pix: E.pix}); });
+    const vi = vtInfo(E, m); if (vi) itens.push({dia: 1, nome: nm, o: "Vale-transporte · " + vi.dias + " dias", v: vi.v, pago: !!pg.vt, pix: E.pix, ref: {eid: p.id, k: "vt"}});
+    const ad = adiantMes(E, m) + (vi ? vi.desc : 0); itens.push({dia: 15, nome: nm, o: "Salário · 2ª metade" + (ad ? " (já com descontos de " + BRL_RAW.format(ad) + ")" : ""), v: Math.max(0, sal / 2 - ad), pago: !!pg.sal2, pix: E.pix, ref: {eid: p.id, k: "sal2"}}); });
   prest.forEach(p => { const r = prestMes(p, m), ref = prestRef(p, m), n = +prestMes(p, ref).n || 0;
     if (prestCada(p)) { prestAt(p, m).forEach(x => itens.push({dia: +x.d.slice(8, 10), nome: p.nome, o: (p.servico || "Serviço") + " · atendimento de " + x.d.slice(8, 10) + "/" + x.d.slice(5, 7), v: +x.v || 0, pago: !!x.pago, pix: p.pix})); return; }
     if (p.cobranca === "semanal") { prestSemanas(p, m).forEach(d => itens.push({dia: +d.slice(8, 10), nome: p.nome, o: (p.servico || "Serviço") + " · semana de " + d.slice(8, 10) + "/" + d.slice(5, 7), v: +p.valor || 0, pago: !!(r.sem || {})[d], pix: p.pix})); return; }
-    itens.push({dia: +p.dia || 10, nome: p.nome, o: (p.servico || "Serviço") + (p.cobranca === "sessao" ? " · " + n + " atendimento" + (n === 1 ? "" : "s") + " de " + monthLong(ref) + (ref !== m && !prestFechado(p, ref) && !r.pago ? " (falta fechar o mês)" : "") : " · mensal"), v: prestValorMes(p, m), pago: !!r.pago, pix: p.pix}); });
+    itens.push({dia: +p.dia || 10, nome: p.nome, o: (p.servico || "Serviço") + (p.cobranca === "sessao" ? " · " + n + " atendimento" + (n === 1 ? "" : "s") + " de " + monthLong(ref) + (ref !== m && !prestFechado(p, ref) && !r.pago ? " (falta fechar o mês)" : "") : " · mensal"), v: prestValorMes(p, m), pago: !!r.pago, pix: p.pix, ref: {pid: p.id}, pend: p.cobranca === "sessao" && ref !== m && !prestFechado(p, ref) && !r.pago ? "fechar " + monthLong(ref).split(" ")[0] : ""}); });
+  EQUI.itens = itens;
   if (!itens.length) return "";
   itens.sort((a, b) => a.dia - b.dia || a.nome.localeCompare(b.nome));
   const tot = itens.reduce((t, i) => t + (i.v || 0), 0), falta = itens.filter(i => !i.pago).reduce((t, i) => t + (i.v || 0), 0);
@@ -3521,6 +3526,26 @@ function eqResumo(clt, prest) {
     <div class="tablewrap"><table class="eqrtab"><tbody>${itens.map(i => `<tr class="${i.pago ? "ok" : ""}"><td class="num">dia ${diaTxt(i.dia)}</td><td><b>${esc(i.nome)}</b><small>${esc(i.o)}</small>${i.pix ? `<small>${pixBtn(i.pix)}</small>` : ""}</td><td class="r num">${i.v ? BRL.format(i.v) : i.v === null ? "ver eSocial" : "sem valor"}</td><td class="r">${i.pago ? '<span class="vtag ok">pago</span>' : '<span class="vtag warn">a pagar</span>'}</td></tr>`).join("")}</tbody></table></div>
     <div class="eqrtot"><span>Total do mês <b class="num">${BRL.format(tot)}</b></span><span>Falta pagar <b class="num">${BRL.format(falta)}</b></span><button class="btn small" type="button" data-copiaresumo="1">Copiar resumo</button></div>
     <p class="note" style="margin:6px 0 0">Para marcar como pago, use as caixas nos cartões abaixo. "Copiar resumo" leva a lista com os PIX para colar no WhatsApp ou no banco.</p></div></section>`;
+}
+function pagarHojeBanner() {
+  try { const ps = eqPessoas(); eqResumo(ps.filter(p => p.tipo === "clt" && p.ativo), ps.filter(p => p.tipo === "terceiro" && p.ativo !== false)); } catch (e) { return ""; }
+  const {it, pend} = pagarHojeInfo(); if (!it.length) return "";
+  const tot = it.reduce((t, i) => t + (i.v || 0), 0);
+  return `<button type="button" class="panel pgbanner" data-irequipe="1"><span>💸 <b>Pagamentos de hoje</b> · ${it.length} ${it.length === 1 ? "pagamento" : "pagamentos"}${pend.length ? " · falta preencher " + pend.length : ""}</span><b class="num">${BRL.format(tot)}</b></button>`;
+}
+function pagarHojeInfo() {
+  const hoje = new Date().getDate(), it = (EQUI.itens || []).filter(i => !i.pago && i.ref && i.dia <= hoje && (i.v || i.pend));
+  return {hoje, it, pend: it.filter(i => i.pend), prontos: it.filter(i => !i.pend)};
+}
+function pagarHojePanel() {
+  const {hoje, it, pend} = pagarHojeInfo(); if (!it.length) return "";
+  const m = curMonth(), titulo = "Pagamentos de hoje · " + diaTxt(hoje) + " de " + monthLong(m).split(" ")[0];
+  if (pend.length) return `<section class="panel pghoje esperando"><h2>${esc(titulo)}</h2><p class="note" style="margin:4px 0 8px">O resumo fica pronto assim que estes itens forem preenchidos:</p><ul class="emplist">${pend.map(i => `<li><b>${esc(i.nome)}</b> · ${esc(i.pend)}</li>`).join("")}</ul></section>`;
+  const tot = it.reduce((t, i) => t + (i.v || 0), 0), atras = i => i.dia < hoje;
+  EQUI.hojeTxt = titulo + "\n" + it.map(i => `${i.nome} · ${i.o} · ${BRL_RAW.format(i.v || 0)}${i.pix ? " · PIX " + fmtDoc(i.pix) : " · sem PIX"}${atras(i) ? " (atrasado, era dia " + diaTxt(i.dia) + ")" : ""}`).join("\n") + "\nTotal: " + BRL_RAW.format(tot);
+  return `<section class="panel pghoje"><div class="pghead"><h2>${esc(titulo)}</h2><b class="num pgtot">${BRL.format(tot)}</b></div>
+    <ul class="pglist">${it.map(i => `<li><span class="pgn"><b>${esc(i.nome)}</b><small>${esc(i.o)}${atras(i) ? ` · <span class="vtag bad">atrasado</span>` : ""}</small>${i.pix ? `<small>${pixBtn(i.pix)}</small>` : '<small class="semPix">sem chave PIX cadastrada</small>'}</span><span class="num pgv">${BRL.format(i.v || 0)}</span></li>`).join("")}</ul>
+    <div class="phbtns"><button class="btn small primary" type="button" data-copiahoje="1">Copiar resumo</button><button class="btn small" type="button" data-pagahoje="1">Marcar tudo como pago</button></div></section>`;
 }
 function prestDet(p, m) {
   const r = prestMes(p, m), linha = (d, txt, v, ok) => `<div class="phdl"><span>${d}</span><span>${txt}</span><span class="num">${BRL.format(v)}</span><span class="vtag ${ok ? "ok" : "warn"}">${ok ? "pago" : "a pagar"}</span></div>`;
@@ -3617,7 +3642,8 @@ function renderEquipe(v) {
   const secClt = clt.length ? `<div class="docsec">Funcionárias ativas</div>${clt.map(empregadaPanel).join("")}` : `<div class="docsec">Funcionárias ativas</div><div class="panel empty">Nenhuma funcionária ativa. Reative uma abaixo ou cadastre uma nova.</div>`;
   const secPrest = `<div class="docsec">Prestadores de serviço</div>${prest.length ? `<div class="docgrid g2">${prest.map(prestCard).join("")}</div>` : '<div class="panel empty">Nenhum prestador cadastrado. Use "+ Prestador de serviço" para incluir terapias, aulas, diaristas e outros.</div>'}`;
   const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : esc(p.servico || "prestador")}</small></span><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>`).join("")}</div></div>` : "";
-  v.innerHTML = head + eqForm() + resumo + eqResumo(clt, prest) + secClt + secPrest + secInat;
+  const resMes = eqResumo(clt, prest);
+  v.innerHTML = head + pagarHojePanel() + eqForm() + resumo + resMes + secClt + secPrest + secInat;
 }
 function eqAlvo(t) { const s = t.closest("[data-eid],[data-pid]"); return s ? {id: s.dataset.eid || s.dataset.pid, prest: !!s.dataset.pid} : null; }
 document.addEventListener("change", ev => {
@@ -3647,6 +3673,8 @@ document.addEventListener("click", ev => {
   const ds = t.dataset;
   if (ds.copiar) return copiar(ds.copiar, "Chave PIX copiada.");
   if (ds.copiaresumo) return copiar(EQUI.resumoTxt || "", "Resumo copiado.");
+  if (ds.copiahoje) return copiar(EQUI.hojeTxt || "", "Resumo de hoje copiado.");
+  if (ds.pagahoje) { const m = curMonth(), eq = eqDados(); pagarHojeInfo().prontos.forEach(i => { if (i.ref.eid) { const E = empDados(i.ref.eid); E.pagos = Object.assign({}, E.pagos); E.pagos[m] = Object.assign({}, E.pagos[m], {[i.ref.k]: true}); } else { eq.pag = Object.assign({}, eq.pag); eq.pag[i.ref.pid] = Object.assign({}, eq.pag[i.ref.pid]); eq.pag[i.ref.pid][m] = Object.assign({}, eq.pag[i.ref.pid][m], {pago: true}); } }); toast("Pagamentos de hoje marcados."); return empSalva(); }
   if (ds.eqnovo) { EQUI.form = ds.eqnovo; EQUI.edit = null; render(); const i = document.querySelector('[data-eqf="nome"]'); if (i) i.focus(); return; }
   if (ds.eqcancel) { EQUI.form = EQUI.edit = null; return render(); }
   if (ds.eqsalvar) {
