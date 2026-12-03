@@ -3629,9 +3629,9 @@ function prestHist(p) {
 /* versão nova do app: ao voltar para o app, recarrega sozinho; em uso, mostra um aviso para atualizar */
 (() => {
   const m = document.querySelector('meta[name="app-ver"]'); if (!m) return;
-  const atual = m.content; let avisou = false;
-  const atualizar = () => { const rs = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]); rs.then(L => Promise.all(L.map(r => r.update().catch(() => {})))).finally(() => location.reload()); };
-  const nova = async () => { try { const t = await fetch("sw.js", {cache: "no-store"}).then(r => r.text()); const v = (t.match(/faturas-v\d+/) || [])[0]; return v && v !== atual; } catch (e) { return false; } };
+  const num = t => +((/faturas-v(\d+)/.exec(t || "") || [])[1] || 0), atual = num(m.content); let avisou = false;
+  const atualizar = () => { const rs = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]); rs.then(L => Promise.all(L.map(r => r.update().catch(() => {})))).finally(() => location.replace(location.pathname + "?u=" + Date.now() + location.hash)); };
+  const nova = async () => { try { const t = await fetch("sw.js?t=" + Date.now(), {cache: "no-store"}).then(r => r.text()); return num(t) > atual; } catch (e) { return false; } };
   const aviso = () => { if (avisou) return; avisou = true; const d = document.createElement("div"); d.className = "appnova"; d.innerHTML = '<span>Versão nova do app disponível</span><button type="button" class="btn small primary">Atualizar</button>'; d.querySelector("button").onclick = atualizar; document.body.appendChild(d); };
   document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && await nova()) atualizar(); });
   setInterval(async () => { if (document.visibilityState === "visible" && await nova()) aviso(); }, 10 * 60000);
