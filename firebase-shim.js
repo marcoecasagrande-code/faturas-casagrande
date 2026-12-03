@@ -45,7 +45,16 @@
   #fb-login .box{background:#fff;border:1px solid #DCE1EA;border-radius:22px;padding:28px 24px;max-width:360px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(20,28,43,.16)}
   #fb-login img{width:88px;height:88px;border-radius:20px}#fb-login h1{font:700 28px "Bricolage Grotesque",Inter,sans-serif;margin:12px 0 4px;color:#141C2B;letter-spacing:-.02em}#fb-login h1 span{color:#C2410C}
   #fb-login p{color:#5A6577;font-size:14px;margin:0 0 18px}#fb-login button{width:100%;border:0;border-radius:14px;padding:14px;font:600 16px Inter,sans-serif;background:#2341C9;color:#fff;cursor:pointer}
-  #fb-login .sec{background:#ECEFF4;color:#141C2B;margin-top:10px}#fb-login #fb-gis{display:flex;justify-content:center;min-height:44px}#fb-login .err{color:#B42318;font-size:13px;margin-top:12px;min-height:1em}`;
+  #fb-login .sec{background:#ECEFF4;color:#141C2B;margin-top:10px}#fb-login #fb-gis{display:flex;justify-content:center;min-height:44px}#fb-login .err{color:#B42318;font-size:13px;margin-top:12px;min-height:1em}
+  #fb-pin,#fb-login{background:#0B1019!important;background-image:radial-gradient(circle,#222C3D 1.1px,transparent 1.5px)!important;color:#E8ECF4!important;color-scheme:dark}
+  #fb-pin .box,#fb-login .box{background:#1D2636;border-color:#323E54;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  #fb-pin h2,#fb-login h1{color:#E8ECF4}#fb-login h1 span{color:#FF9A4D}#fb-pin p,#fb-login p{color:#A3ADBF}
+  #fb-pin .dots i{border-color:#FF9A4D}#fb-pin .dots i.on{background:#FF9A4D}
+  #fb-pin .err,#fb-login .err{color:#FF8A80}
+  #fb-pin .pad button{background:#273144;border-color:#323E54;color:#E8ECF4}#fb-pin .pad button:active{background:#3A2010}
+  #fb-pin .pad button.txt{color:#FF9A4D;background:none;border-color:transparent}
+  #fb-pin .ok,#fb-login button{background:linear-gradient(140deg,#FFD3AE 0%,#FDBA87 55%,#F6A06A 100%);color:#5A2A0C}
+  #fb-pin .bio{background:#273144;color:#E8ECF4}#fb-pin .sec,#fb-login .sec{background:#273144;color:#E8ECF4}`;
   let tela = null;
   function mostrarLogin(msg, sair) {
     if (!tela) { const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); tela = document.createElement("div"); tela.id = "fb-login"; document.body.appendChild(tela); }
@@ -138,7 +147,16 @@
   #fb-pin .pad button:active{background:#E6EBFC}#fb-pin .pad button.txt{font-size:13px;font-weight:600;color:#2341C9;background:none;border-color:transparent}
   #fb-pin .ok{width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;font:600 16px Inter,sans-serif;background:#2341C9;color:#fff;cursor:pointer}#fb-pin .ok:disabled{opacity:.4}
   #fb-pin .ok[hidden]{display:none}#fb-pin .bio{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;background:#141C2B}
-  #fb-pin .sec{background:#ECEFF4;color:#141C2B}`;
+  #fb-pin .sec{background:#ECEFF4;color:#141C2B}
+  #fb-pin,#fb-login{background:#0B1019!important;background-image:radial-gradient(circle,#222C3D 1.1px,transparent 1.5px)!important;color:#E8ECF4!important;color-scheme:dark}
+  #fb-pin .box,#fb-login .box{background:#1D2636;border-color:#323E54;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  #fb-pin h2,#fb-login h1{color:#E8ECF4}#fb-login h1 span{color:#FF9A4D}#fb-pin p,#fb-login p{color:#A3ADBF}
+  #fb-pin .dots i{border-color:#FF9A4D}#fb-pin .dots i.on{background:#FF9A4D}
+  #fb-pin .err,#fb-login .err{color:#FF8A80}
+  #fb-pin .pad button{background:#273144;border-color:#323E54;color:#E8ECF4}#fb-pin .pad button:active{background:#3A2010}
+  #fb-pin .pad button.txt{color:#FF9A4D;background:none;border-color:transparent}
+  #fb-pin .ok,#fb-login button{background:linear-gradient(140deg,#FFD3AE 0%,#FDBA87 55%,#F6A06A 100%);color:#5A2A0C}
+  #fb-pin .bio{background:#273144;color:#E8ECF4}#fb-pin .sec,#fb-login .sec{background:#273144;color:#E8ECF4}`;
   const ICONE_BIO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.2 4.2M8.5 8.8A4 4 0 0 1 16 11v1.5M7.8 20A11 11 0 0 0 8 11a4 4 0 0 1 .2-1.3M16 15.5a15 15 0 0 1-.9 4.5M4.5 15.5A12 12 0 0 0 5 11a7 7 0 0 1 12.6-4.2M19 10.5c.2 2 .1 4-.3 6"/></svg>`;
   function escolha(titulo, texto, sim, nao) {
     return new Promise(resolve => {
