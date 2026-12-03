@@ -208,7 +208,9 @@ a.dk:hover{outline:1px solid var(--line)}
 .phist{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.phist .foldhead h2{font-size:14.5px}.phist .foldhead .note{font-size:12px}
 .phlist{list-style:none;margin:4px 0 0;padding:0}
 .phlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"m v" "n r";gap:2px 10px;align-items:center;padding:8px 6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:13.5px;border-radius:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;background-image:linear-gradient(90deg,color-mix(in srgb,var(--orange) 20%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}
-.phlist li:first-child{border-top:0}.phlist li.docrmconf{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:color-mix(in srgb,#D14343 10%,transparent);padding:8px}
+.phlist li:first-child{border-top:0}.semlist .athold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:8px;background-image:linear-gradient(90deg,color-mix(in srgb,#D14343 18%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.semlist .athold.segurando{background-size:100% 100%;transition:background-size 3s linear}
+.atconf{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:color-mix(in srgb,#D14343 10%,transparent);border-radius:8px;padding:8px;margin:4px 0;font-size:13.5px}
+.phlist li.docrmconf{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:color-mix(in srgb,#D14343 10%,transparent);padding:8px}
 .ehanos{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.ehanos button{border:1.5px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.ehanos button[aria-pressed="true"]{border-color:#F6A06A;color:#5A2A0C;background:#FFE3CC}
 .phlist li.segurando{background-size:100% 100%;transition:background-size 3s linear}
 .phlist small{display:block;font-size:11px;color:var(--muted);font-weight:400}.phm{grid-area:m;font-weight:600}.phn{grid-area:n;font-size:12.5px;color:var(--muted)}.phv{grid-area:v;text-align:right;font-weight:700}a.vtag.anexo{text-decoration:none;cursor:pointer}a.vtag.anexo:hover{outline:1px solid currentColor}
@@ -3277,16 +3279,18 @@ document.addEventListener("input", e => {
 });
 
 /* ---------- Funcionários e Fornecedores ---------- */
-let phHold = null;
+let phHold = null, phSegurou = 0;
+document.addEventListener("click", e => { if (phSegurou && Date.now() - phSegurou < 1500) { phSegurou = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener("pointerup", () => { if (phSegurou) setTimeout(() => { phSegurou = 0; }, 60); }, true);
 const phHoldFim = () => { if (phHold) { clearTimeout(phHold.t); phHold.b.classList.remove("segurando"); phHold = null; } };
 document.addEventListener("pointerdown", e => {
-  const b = e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold]"); if (!b) return;
+  const b = e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold],[data-athold]"); if (!b) return;
   const c = b.closest("[data-pid],[data-eid]"); if (!c) return;
   phHoldFim(); b.classList.add("segurando");
-  phHold = {b, t: setTimeout(() => { phHold = null; if (b.dataset.adhold) { EQUI.adConf = b.dataset.adhold; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
+  phHold = {b, t: setTimeout(() => { phHold = null; if (b.dataset.athold) { EQUI.atConf = b.dataset.athold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } if (b.dataset.adhold) { EQUI.adConf = b.dataset.adhold; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (phHold && (ev !== "pointerleave" || e.target === phHold.b)) phHoldFim(); }, true));
-document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold]")) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold],[data-athold]")) e.preventDefault(); });
 let eqHold = null;
 const eqHoldFim = () => { if (eqHold) { clearTimeout(eqHold.t); eqHold.b.classList.remove("segurando"); eqHold = null; } };
 document.addEventListener("pointerdown", e => {
@@ -3507,7 +3511,7 @@ function prestCard(p) {
     ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix)}</p>` : '<p class="note" style="margin:0 0 8px">Sem chave PIX · <button class="docmore" type="button" data-prestedit="1">adicionar</button></p>'}
     ${atrasoAnt ? `<p class="emppend"><span class="vtag bad">${esc(monthLong(mesAnt))}</span> sem marcar como pago. <button class="docmore" type="button" data-prestant="1">Marcar como pago</button></p>` : ""}
     <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
-      ${cada ? `${prestAt(p, mes).length ? `<div class="semlist">${prestAt(p, mes).map(a => `<label class="empchk"><input type="checkbox" data-prestat="${esc(a.id)}" ${a.pago ? "checked" : ""}><span><b>${esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7))} · <span class="num">${BRL.format(+a.v || 0)}</span>${a.obs ? ` <span class="note">${esc(a.obs)}</span>` : ""}</b><small>${a.pago ? "pago" : "a pagar"} · <button class="docmore" type="button" data-prestatdel="${esc(a.id)}">tirar</button></small></span></label>`).join("")}</div>` : '<p class="note" style="margin:0 0 6px">Nenhum atendimento neste mês.</p>'}
+      ${cada ? `${prestAt(p, mes).length ? `<div class="semlist">${prestAt(p, mes).map(a => EQUI.atConf === a.id ? `<div class="docrmconf atconf"><span>Tirar o atendimento de <b>${esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7))}</b>?</span><button class="btn small primary" type="button" data-prestatdel="${esc(a.id)}">Sim</button><button class="btn small" type="button" data-atno="1">Não</button></div>` : `<label class="empchk athold" data-athold="${esc(a.id)}" title="Segure 3 segundos para tirar"><input type="checkbox" data-prestat="${esc(a.id)}" ${a.pago ? "checked" : ""}><span><b>${esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7))} · <span class="num">${BRL.format(+a.v || 0)}</span>${a.obs ? ` <span class="note">${esc(a.obs)}</span>` : ""}</b><small>${a.pago ? "pago" : "a pagar"}</small></span></label>`).join("")}</div><p class="note" style="margin:2px 0 6px;font-size:12px">Segure um atendimento por 3 segundos para tirar.</p><div hidden></div>` : '<p class="note" style="margin:0 0 6px">Nenhum atendimento neste mês.</p>'}
       ${EQUI.atForm === p.id ? `<div class="pheditor"><div class="phrow"><label>Data<input type="date" data-atf="d" value="${esc(isoD(new Date()))}"></label><label>Valor (R$)<input type="number" step="0.01" min="0" inputmode="decimal" data-atf="v" value="${p.valor || ""}"></label></div><label>Observação<input type="text" data-atf="obs" placeholder="opcional"></label><label class="empchk vtdesc"><input type="checkbox" data-atf="pago" checked><span><b>Já paguei</b></span></label><div class="phbtns"><button class="btn small primary" type="button" data-atsalva="1">Salvar</button><button class="btn small" type="button" data-atcancel="1">Cancelar</button></div></div>` : `<button class="docmore" type="button" data-atnovo="1">+ Registrar atendimento</button>`}
       <p class="note" style="margin:6px 0 6px">${prestAt(p, mes).length} atendimento${prestAt(p, mes).length === 1 ? "" : "s"} · pago <b class="num">${BRL.format(prestPago(p, mes))}</b> de <b class="num">${BRL.format(valMes)}</b></p>` : ""}
       ${sessao && !cada ? `<div class="sessoes"><span>Atendimentos em ${esc(monthLong(mes))}</span><button class="btn small" type="button" data-prestn="-1" aria-label="Menos um atendimento">−</button><input class="sessn" type="number" min="0" max="99" inputmode="numeric" data-prestnum="1" value="${+r.n || 0}" aria-label="Número de atendimentos em ${esc(monthLong(mes))}"><button class="btn small" type="button" data-prestn="1" aria-label="Mais uma sessão">+</button></div>
@@ -3609,8 +3613,9 @@ document.addEventListener("click", ev => {
     if (ds.prestedit) { const p = (eq.pessoas || []).find(x => x.id === a.id); EQUI.form = "terceiro"; EQUI.edit = a.id; render(); scrollTo({top: 0, behavior: "smooth"}); return; }
     if (ds.prestn) { eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); const r = Object.assign({}, eq.pag[a.id][m]); r.n = Math.max(0, (+r.n || 0) + +ds.prestn); eq.pag[a.id][m] = r; return empSalva(); }
     if (ds.atnovo) { EQUI.atForm = a.id; return render(); }
+    if (ds.atno) { EQUI.atConf = null; return render(); }
     if (ds.atcancel) { EQUI.atForm = null; return render(); }
-    if (ds.prestatdel) { ev.preventDefault(); eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); for (const [m, r0] of Object.entries(eq.pag[a.id])) { if (!(r0.at || []).some(x => x.id === ds.prestatdel)) continue; const r = Object.assign({}, r0); r.at = r.at.filter(x => x.id !== ds.prestatdel); r.pago = r.at.length > 0 && r.at.every(x => x.pago); eq.pag[a.id][m] = r; } toast("Atendimento retirado."); return empSalva(); }
+    if (ds.prestatdel) { ev.preventDefault(); eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); for (const [m, r0] of Object.entries(eq.pag[a.id])) { if (!(r0.at || []).some(x => x.id === ds.prestatdel)) continue; const r = Object.assign({}, r0); r.at = r.at.filter(x => x.id !== ds.prestatdel); r.pago = r.at.length > 0 && r.at.every(x => x.pago); eq.pag[a.id][m] = r; } EQUI.atConf = null; toast("Atendimento retirado."); return empSalva(); }
     if (ds.atsalva) {
       const card = t.closest("[data-pid]"), f = k => card.querySelector(`[data-atf="${k}"]`);
       const d = f("d").value, v = +String(f("v").value).replace(",", "."); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast("Escolha a data do atendimento.");
