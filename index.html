@@ -208,7 +208,10 @@ a.dk:hover{outline:1px solid var(--line)}
 .phist{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.phist .foldhead h2{font-size:14.5px}.phist .foldhead .note{font-size:12px}
 .phlist{list-style:none;margin:4px 0 0;padding:0}
 .phlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"m v" "n r";gap:2px 10px;align-items:center;padding:8px 6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:13.5px;border-radius:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;background-image:linear-gradient(90deg,color-mix(in srgb,var(--orange) 20%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}
-.phlist li:first-child{border-top:0}.semlist .athold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:8px;background-image:linear-gradient(90deg,color-mix(in srgb,#D14343 18%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.semlist .athold.segurando{background-size:100% 100%;transition:background-size 3s linear}
+.phlist li:first-child{border-top:0}
+.phlist li[data-phtoggle]{cursor:pointer}.phlist li.phaberto{background-color:color-mix(in srgb,var(--fg) 4%,transparent)}
+.phdet{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;margin:6px 0 2px;padding:6px 8px;border-left:3px solid var(--orange);background:var(--surface);border-radius:6px}
+.phdl{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.phdl .vtag{margin:0;font-size:10.5px}.phdl a.anexo{color:var(--orange);text-decoration:none}.semlist .athold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:8px;background-image:linear-gradient(90deg,color-mix(in srgb,#D14343 18%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.semlist .athold.segurando{background-size:100% 100%;transition:background-size 3s linear}
 .atconf{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:color-mix(in srgb,#D14343 10%,transparent);border-radius:8px;padding:8px;margin:4px 0;font-size:13.5px}
 .phlist li.docrmconf{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:color-mix(in srgb,#D14343 10%,transparent);padding:8px}
 .ehanos{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.ehanos button{border:1.5px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.ehanos button[aria-pressed="true"]{border-color:#F6A06A;color:#5A2A0C;background:#FFE3CC}
@@ -3280,6 +3283,12 @@ document.addEventListener("input", e => {
 
 /* ---------- Funcionários e Fornecedores ---------- */
 let phHold = null, phSegurou = 0;
+document.addEventListener("click", e => {
+  if (STATE.module !== "equipe" || !e.target.closest) return;
+  const li = e.target.closest("[data-phtoggle]"); if (!li || e.target.closest("a,button,input")) return;
+  const c = li.closest("[data-pid]"); if (!c) return;
+  const k = c.dataset.pid + "|" + li.dataset.phtoggle; EQUI.hOpen = Object.assign({}, EQUI.hOpen, {[k]: !(EQUI.hOpen || {})[k]}); render();
+});
 document.addEventListener("click", e => { if (phSegurou && Date.now() - phSegurou < 1500) { phSegurou = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener("pointerup", () => { if (phSegurou) setTimeout(() => { phSegurou = 0; }, 60); }, true);
 const phHoldFim = () => { if (phHold) { clearTimeout(phHold.t); phHold.b.classList.remove("segurando"); phHold = null; } };
@@ -3287,7 +3296,7 @@ document.addEventListener("pointerdown", e => {
   const b = e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold],[data-athold]"); if (!b) return;
   const c = b.closest("[data-pid],[data-eid]"); if (!c) return;
   phHoldFim(); b.classList.add("segurando");
-  phHold = {b, t: setTimeout(() => { phHold = null; if (b.dataset.athold) { EQUI.atConf = b.dataset.athold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } if (b.dataset.adhold) { EQUI.adConf = b.dataset.adhold; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
+  phHold = {b, t: setTimeout(() => { phHold = null; if (b.dataset.athold) { EQUI.atConf = b.dataset.athold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } if (b.dataset.adhold) { EQUI.adConf = b.dataset.adhold; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } phSegurou = Date.now(); EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (phHold && (ev !== "pointerleave" || e.target === phHold.b)) phHoldFim(); }, true));
 document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold],[data-athold]")) e.preventDefault(); });
@@ -3479,6 +3488,14 @@ function eqResumo(clt, prest) {
     <div class="eqrtot"><span>Total do mês <b class="num">${BRL.format(tot)}</b></span><span>Falta pagar <b class="num">${BRL.format(falta)}</b></span><button class="btn small" type="button" data-copiaresumo="1">Copiar resumo</button></div>
     <p class="note" style="margin:6px 0 0">Para marcar como pago, use as caixas nos cartões abaixo. "Copiar resumo" leva a lista com os PIX para colar no WhatsApp ou no banco.</p></div></section>`;
 }
+function prestDet(p, m) {
+  const r = prestMes(p, m), linha = (d, txt, v, ok) => `<div class="phdl"><span>${d}</span><span>${txt}</span><span class="num">${BRL.format(v)}</span><span class="vtag ${ok ? "ok" : "warn"}">${ok ? "pago" : "a pagar"}</span></div>`;
+  let h = "";
+  if (prestCada(p)) h = prestAt(p, m).map(a => linha(esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7)), "atendimento" + (a.obs ? " · " + esc(a.obs) : ""), +a.v || 0, a.pago)).join("");
+  else if (p.cobranca === "semanal") h = prestSemanas(p, m).map(d => linha(esc(d.slice(8, 10) + "/" + d.slice(5, 7)), "semana", +p.valor || 0, !!(r.sem || {})[d])).join("");
+  else { const ref = prestRef(p, m), n = +prestMes(p, ref).n || 0; h = linha(p.dia ? pad(p.dia) + "/" + m.slice(5, 7) : esc(monthLabel(m)), p.cobranca === "sessao" ? n + (n === 1 ? " atendimento" : " atendimentos") + " de " + esc(monthLong(ref)) + (p.valor ? " × " + BRL.format(+p.valor) : "") : "mensalidade", prestValorMes(p, m), !!r.pago); }
+  return `<div class="phdet">${h || '<span class="note">Nenhum pagamento registrado.</span>'}${r.anexo ? `<div class="phdl"><span></span><span><a class="anexo" href="https://drive.google.com/file/d/${esc(r.anexo.id)}/view" target="_blank" rel="noopener">${esc(r.anexo.n || "Recibo")} ↗</a></span></div>` : ""}</div>`;
+}
 function prestHist(p) {
   const pag = (eqDados().pag || {})[p.id] || {}, sessao = p.cobranca === "sessao", ed = EQUI.hEdit && EQUI.hEdit.pid === p.id ? EQUI.hEdit : null;
   const meses = Object.keys(pag).filter(m => pag[m].pago || ((p.cobranca === "semanal" || prestCada(p)) && prestPago(p, m) > 0)).sort().reverse();
@@ -3491,11 +3508,12 @@ function prestHist(p) {
   const linhas = meses.map(m => {
     if (ed && ed.m === m) return `<li class="phedit">${editor(m)}</li>`;
     const ref = prestRef(p, m), n = +prestMes(p, ref).n || 0, v = p.cobranca === "semanal" || prestCada(p) ? prestPago(p, m) : prestValorMes(p, m), manual = pag[m].valor != null && pag[m].valor !== "";
-    return `<li data-phold="${esc(m)}" title="Segure 3 segundos para editar"><span class="phm">${esc(mesCap(m))}</span><span class="phn">${prestCada(p) ? (() => { const k = prestAt(p, m).filter(x => x.pago).length; return k + (k === 1 ? " atendimento pago" : " atendimentos pagos"); })() : sessao ? n + (n === 1 ? " atendimento" : " atendimentos") + (ref !== m ? " de " + esc(monthLong(ref).split(" ")[0]) : "") : p.cobranca === "semanal" ? (() => { const ws = prestSemanas(p, m), pg = ws.filter(d => (pag[m].sem || {})[d]).length; return pg + " de " + ws.length + " semanas"; })() : "mensalidade"}</span><span class="phv num">${BRL.format(v)}</span><span class="phr">${pag[m].anexo ? `<a class="vtag ok anexo" href="https://drive.google.com/file/d/${esc(pag[m].anexo.id)}/view" target="_blank" rel="noopener" title="${esc(pag[m].anexo.n || "Recibo")}">recibo ↗</a>` : pag[m].recibo ? '<span class="vtag ok">recibo</span>' : '<span class="vtag">sem recibo</span>'}</span></li>`;
+    const aberto = !!(EQUI.hOpen || {})[p.id + "|" + m];
+    return `<li data-phold="${esc(m)}" data-phtoggle="${esc(m)}" class="${aberto ? "phaberto" : ""}" title="Toque para ver os pagamentos · segure 3 segundos para editar"><span class="phm">${esc(mesCap(m))}</span><span class="phn">${prestCada(p) ? (() => { const k = prestAt(p, m).filter(x => x.pago).length; return k + (k === 1 ? " atendimento pago" : " atendimentos pagos"); })() : sessao ? n + (n === 1 ? " atendimento" : " atendimentos") + (ref !== m ? " de " + esc(monthLong(ref).split(" ")[0]) : "") : p.cobranca === "semanal" ? (() => { const ws = prestSemanas(p, m), pg = ws.filter(d => (pag[m].sem || {})[d]).length; return pg + " de " + ws.length + " semanas"; })() : "mensalidade"}</span><span class="phv num">${BRL.format(v)}</span><span class="phr">${pag[m].anexo ? `<a class="vtag ok anexo" href="https://drive.google.com/file/d/${esc(pag[m].anexo.id)}/view" target="_blank" rel="noopener" title="${esc(pag[m].anexo.n || "Recibo")}">recibo ↗</a>` : pag[m].recibo ? '<span class="vtag ok">recibo</span>' : '<span class="vtag">sem recibo</span>'}</span>${aberto ? prestDet(p, m) : ""}</li>`;
   }).join("");
   const total = meses.reduce((t, m) => t + (p.cobranca === "semanal" || prestCada(p) ? prestPago(p, m) : prestValorMes(p, m)), 0);
   return `<div class="phist">${foldHead(k, "Histórico de pagamentos", meses.length ? meses.length + (meses.length === 1 ? " pagamento" : " pagamentos") + " · " + BRL.format(total) : "nenhum ainda").replace(/aria-expanded="(true|false)"/, `aria-expanded="${aberto}"`)}
-    <div class="foldbody"${aberto ? "" : " hidden"}>${linhas ? `<ul class="phlist">${linhas}</ul><p class="note" style="margin:4px 0 0;font-size:12px">Segure um pagamento por 3 segundos para editar.</p>` : '<p class="note">Os pagamentos marcados como pagos aparecem aqui.</p>'}
+    <div class="foldbody"${aberto ? "" : " hidden"}>${linhas ? `<ul class="phlist">${linhas}</ul><p class="note" style="margin:4px 0 0;font-size:12px">Toque num mês para ver os pagamentos; segure 3 segundos para editar.</p>` : '<p class="note">Os pagamentos marcados como pagos aparecem aqui.</p>'}
     ${ed && !ed.m ? editor("") : `<button class="docmore" type="button" data-phnovo="1">+ Registrar pagamento anterior</button>`}</div></div>`;
 }
 function prestCard(p) {
