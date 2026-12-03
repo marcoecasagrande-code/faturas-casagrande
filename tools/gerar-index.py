@@ -2,7 +2,13 @@
 # Uso: python3 tools/gerar-index.py caminho/para/faturas.html
 import sys, pathlib
 
+import re
 src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+# cada geração vira uma versão nova: sobe o número do cache do sw.js e marca a página com ele
+sw = pathlib.Path("sw.js"); swt = sw.read_text(encoding="utf-8")
+n = int(re.search(r"faturas-v(\d+)", swt).group(1)) + 1
+ver = "faturas-v%d" % n
+sw.write_text(re.sub(r"faturas-v\d+", ver, swt, count=1), encoding="utf-8")
 title = "<title>Financeiro Casagrande</title>"
 src = src.replace(title, "", 1).replace('<meta name="claude:viewport-fit-sides" content="cover">', "", 1)
 head = """<!doctype html>
@@ -11,7 +17,7 @@ head = """<!doctype html>
 <meta charset="utf-8">
 """ + title + """
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="""" + ver + """"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -22,4 +28,4 @@ head = """<!doctype html>
 """
 out = head + src + "\n</body>\n</html>\n"
 pathlib.Path("index.html").write_text(out, encoding="utf-8")
-print("index.html gerado:", len(out), "bytes")
+print("index.html gerado:", len(out), "bytes ·", ver)
