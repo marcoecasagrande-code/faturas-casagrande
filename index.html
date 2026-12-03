@@ -217,6 +217,7 @@ a.dk:hover{outline:1px solid var(--line)}
 .pheditor label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0;flex:1}
 .pheditor input{font:inherit;font-size:15px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0;width:100%}
 .phrow{display:flex;gap:10px;flex-wrap:wrap}.phbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.phdel{color:#D14343;margin-left:auto;padding:0}
+.emprow label.vtdesc{flex-direction:row;align-items:center;gap:10px;align-self:end;border:0;padding:6px 0}.vtdesc span{display:flex;flex-direction:column}
 .eqhold{border:0;font:inherit;font-size:12px;font-weight:700;padding:3px 12px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;background-image:linear-gradient(90deg,color-mix(in srgb,#D14343 35%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}
 .eqhold.segurando{background-size:100% 100%;transition:background-size 3s linear}
 .eqdesconf{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;font-weight:600;background:color-mix(in srgb,#D14343 10%,transparent);border-radius:10px;padding:6px 10px}
@@ -3366,13 +3367,14 @@ function empregadaPanel(e) {
     <div class="empgrid">
       <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
         ${linhaChk("sal1", "Salário · 1ª metade", "dia 1" + (sal ? " · " + BRL.format(sal / 2) : ""))}
-        ${linhaChk("sal2", "Salário · 2ª metade", "dia 15" + (sal ? " · " + (adiantMes(E, mes) ? BRL.format(sal / 2) + " − adiantamento " + BRL.format(adiantMes(E, mes)) + " = " + BRL.format(Math.max(0, sal / 2 - adiantMes(E, mes))) : BRL.format(sal / 2)) : ""))}
+        ${(() => { const ad = adiantMes(E, mes), vi = vtInfo(E, mes), dv = vi ? vi.desc : 0, partes = [ad ? "adiantamento " + BRL.format(ad) : "", dv ? "VT 6% " + BRL.format(dv) : ""].filter(Boolean); return linhaChk("sal2", "Salário · 2ª metade", "dia 15" + (sal ? " · " + (partes.length ? BRL.format(sal / 2) + " − " + partes.join(" − ") + " = " + BRL.format(Math.max(0, sal / 2 - ad - dv)) : BRL.format(sal / 2)) : "")); })()}
         ${linhaChk("dae", "DAE do eSocial (INSS) pago", "referente a " + monthLong(mesAnt) + " · vence dia 7")}
         ${linhaChk("fgts", "FGTS pago", "referente a " + monthLong(mesAnt) + " · 8% + 3,2% · vence dia 7")}
-        ${linhaChk("vt", "Vale-transporte", "se houver")}</div>
+        ${(() => { const vi = vtInfo(E, mes); return linhaChk("vt", "Vale-transporte" + (vi ? ` · <span class="num">${BRL.format(vi.v)}</span>` : ""), vi ? "dia 1 · " + vi.dias + " dias × " + BRL.format(vi.dia) : "cadastre o valor no quadro Vale-transporte"); })()}</div>
       <div class="empbox"><h3>Férias</h3>${ferias}</div>
       <div class="empbox"><h3>Afastamentos</h3>${afast}</div>
       ${adiantBox(e, E)}
+      ${vtBox(e, E)}
       <div class="empbox"><h3>13º salário ${ano}</h3>
         <label class="empchk"><input type="checkbox" data-emp13="p1" ${d13.p1 ? "checked" : ""}><span><b>1ª parcela${!d13.p1 && hoje > new Date(ano, 10, 30, 23) ? ' <span class="vtag bad">atrasada</span>' : ""}</b><small>até 30/11${sal ? " · " + BRL.format(sal / 2) : ""}</small></span></label>
         <label class="empchk"><input type="checkbox" data-emp13="p2" ${d13.p2 ? "checked" : ""}><span><b>2ª parcela${!d13.p2 && hoje > new Date(ano, 11, 20, 23) ? ' <span class="vtag bad">atrasada</span>' : ""}</b><small>até 20/12${sal ? " · " + BRL.format(sal / 2) + " menos INSS" : ""}</small></span></label></div>
@@ -3380,9 +3382,19 @@ function empregadaPanel(e) {
     ${empHist(e, E)}
     <p class="note" style="margin:10px 0 0">Valores aproximados; confira os cálculos e as guias no eSocial Doméstico.</p></div></section>`;
 }
+/* vale-transporte: valor por dia × dias de trabalho no mês; o empregador pode descontar até 6% do salário */
+const vtDiasUteis = (m, porSemana) => { const [y, mm] = m.split("-").map(Number), n = new Date(y, mm, 0).getDate(); let c = 0; for (let d = 1; d <= n; d++) { const w = new Date(y, mm - 1, d).getDay(); if (w >= 1 && w <= (+porSemana === 6 ? 6 : 5)) c++; } return c; };
+const vtInfo = (E, m) => { const dia = +E.vtDia || 0; if (!dia) return null; const auto = vtDiasUteis(m, E.vtSemana || 5), dias = (E.vtMes || {})[m] != null ? +E.vtMes[m] : auto, v = dia * dias, desc = E.vtDesc === false ? 0 : Math.min(v, (+E.salario || 0) * 0.06); return {dia, dias, auto, v, desc}; };
 /* adiantamentos: valor emprestado/antecipado, descontado do salário em 1 ou mais parcelas (na 2ª metade, dia 15) */
 const adiantParc = (a, m) => { const n = Math.max(1, +a.parc || 1), i = a.ini ? (+m.slice(0, 4) * 12 + +m.slice(5, 7)) - (+a.ini.slice(0, 4) * 12 + +a.ini.slice(5, 7)) : -1; return i >= 0 && i < n ? {v: (+a.valor || 0) / n, i: i + 1, n} : null; };
 const adiantMes = (E, m) => (E.adiant || []).reduce((t, a) => { const p = adiantParc(a, m); return t + (p ? p.v : 0); }, 0);
+function vtBox(e, E) {
+  const m = curMonth(), vi = vtInfo(E, m), auto = vtDiasUteis(m, E.vtSemana || 5);
+  return `<div class="empbox"><h3>Vale-transporte</h3>
+    <div class="emprow"><label>Valor por dia (R$)<input type="number" step="0.01" min="0" inputmode="decimal" data-empf="vtDia" value="${E.vtDia || ""}" placeholder="ida + volta"></label><label>Trabalha<select data-empf="vtSemana"><option value="5"${+(E.vtSemana || 5) === 5 ? " selected" : ""}>seg a sex</option><option value="6"${+E.vtSemana === 6 ? " selected" : ""}>seg a sáb</option></select></label></div>
+    <div class="emprow"><label>Dias em ${esc(monthLong(m))}<input type="number" min="0" max="31" inputmode="numeric" data-vtdias="${esc(m)}" value="${vi ? vi.dias : auto}"></label><label class="empchk vtdesc"><input type="checkbox" data-empvtdesc="1" ${E.vtDesc === false ? "" : "checked"}><span><b>Descontar 6%</b><small>do salário (limite da lei)</small></span></label></div>
+    ${vi ? `<p class="note" style="margin:4px 0 0">${vi.dias} dias × ${BRL.format(vi.dia)} = <b class="num">${BRL.format(vi.v)}</b>, pago no dia 1${vi.desc ? `. Desconto de <b class="num">${BRL.format(vi.desc)}</b> no salário do dia 15; você paga de fato <b class="num">${BRL.format(vi.v - vi.desc)}</b>` : ""}.${vi.dias !== vi.auto ? ` <button class="docmore" type="button" data-vtauto="${esc(m)}">voltar para ${vi.auto} dias</button>` : ""}</p>` : '<p class="note" style="margin:4px 0 0">Informe quanto ela gasta de condução por dia (ida e volta). O app conta os dias de trabalho do mês; ajuste se houver feriado, férias ou falta.</p>'}</div>`;
+}
 function adiantBox(e, E) {
   const L = (E.adiant || []).slice().sort((a, b) => (b.data || "").localeCompare(a.data || "")), m = curMonth(), conf = EQUI.adConf;
   const hoje = new Date(), iniPad = hoje.getDate() < 15 ? m : addMonth(m, 1);
@@ -3437,7 +3449,8 @@ function eqResumo(clt, prest) {
   clt.forEach(p => { const E = empDados(p.id), sal = +E.salario || 0, pg = (E.pagos || {})[m] || {}, nm = p.nome.split(" ")[0];
     itens.push({dia: 1, nome: nm, o: "Salário · 1ª metade", v: sal / 2, pago: !!pg.sal1, pix: E.pix});
     itens.push({dia: 7, nome: nm, o: "DAE + FGTS do eSocial (" + monthLong(ma) + ")", v: null, pago: !!(pg.dae && pg.fgts), pix: ""});
-    const ad = adiantMes(E, m); itens.push({dia: 15, nome: nm, o: "Salário · 2ª metade" + (ad ? " (já descontado adiantamento de " + BRL_RAW.format(ad) + ")" : ""), v: Math.max(0, sal / 2 - ad), pago: !!pg.sal2, pix: E.pix}); });
+    const vi = vtInfo(E, m); if (vi) itens.push({dia: 1, nome: nm, o: "Vale-transporte · " + vi.dias + " dias", v: vi.v, pago: !!pg.vt, pix: E.pix});
+    const ad = adiantMes(E, m) + (vi ? vi.desc : 0); itens.push({dia: 15, nome: nm, o: "Salário · 2ª metade" + (ad ? " (já com descontos de " + BRL_RAW.format(ad) + ")" : ""), v: Math.max(0, sal / 2 - ad), pago: !!pg.sal2, pix: E.pix}); });
   prest.forEach(p => { const r = prestMes(p, m), ref = prestRef(p, m), n = +prestMes(p, ref).n || 0;
     itens.push({dia: +p.dia || 10, nome: p.nome, o: (p.servico || "Serviço") + (p.cobranca === "sessao" ? " · " + n + " sess" + (n === 1 ? "ão" : "ões") + " de " + monthLong(ref) : " · mensal"), v: prestValorMes(p, m), pago: !!r.pago, pix: p.pix}); });
   if (!itens.length) return "";
@@ -3543,6 +3556,8 @@ document.addEventListener("change", ev => {
   }
   const E = empDados(a.id), U = eqUi(a.id);
   if (t.dataset.empf) { E[t.dataset.empf] = t.type === "number" ? (t.value === "" ? null : +t.value) : t.value; return empSalva(); }
+  if (t.dataset.vtdias) { E.vtMes = Object.assign({}, E.vtMes); if (t.value === "") delete E.vtMes[t.dataset.vtdias]; else E.vtMes[t.dataset.vtdias] = Math.max(0, +t.value); return empSalva(); }
+  if (t.dataset.empvtdesc) { E.vtDesc = t.checked; return empSalva(); }
   if (t.dataset.empchk) { const k = curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[k] = Object.assign({}, E.pagos[k], {[t.dataset.empchk]: t.checked}); return empSalva(); }
   if (t.dataset.emp13) { const y = new Date().getFullYear(); E.decimo = Object.assign({}, E.decimo); E.decimo[y] = Object.assign({}, E.decimo[y], {[t.dataset.emp13]: t.checked}); return empSalva(); }
   if (t.dataset.empfer) { U[t.dataset.empfer] = t.dataset.empfer === "feriasDias" ? (+t.value || 30) : t.value; }
@@ -3590,6 +3605,7 @@ document.addEventListener("click", ev => {
     return;
   }
   const E = empDados(a.id), U = eqUi(a.id);
+  if (ds.vtauto) { E.vtMes = Object.assign({}, E.vtMes); delete E.vtMes[ds.vtauto]; return empSalva(); }
   if (ds.adnovo) { EQUI.adForm = a.id; return render(); }
   if (ds.adcancel) { EQUI.adForm = null; return render(); }
   if (ds.adno) { EQUI.adConf = null; return render(); }
