@@ -219,7 +219,8 @@ a.dk:hover{outline:1px solid var(--line)}
 .empchk input:disabled+span{opacity:.55}
 .phlist li[data-phtoggle]{cursor:pointer}.phlist li.phaberto{background-color:color-mix(in srgb,var(--fg) 4%,transparent)}
 .phdet{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;margin:6px 0 2px;padding:6px 8px;border-left:3px solid var(--orange);background:var(--surface);border-radius:6px}
-.phdl{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.phdl .vtag{margin:0;font-size:10.5px}.phdl a.anexo{color:var(--orange);text-decoration:none}.enchold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:6px;background-image:linear-gradient(90deg,color-mix(in srgb,#D14343 30%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%;padding:2px 4px}.enchold.segurando{background-size:100% 100%;transition:background-size 3s linear}
+.phdl{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.phdl .vtag{margin:0;font-size:10.5px}.phdl a.anexo{color:var(--orange);text-decoration:none}.emptrava:not(.livre){position:relative;border-radius:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background-image:linear-gradient(90deg,color-mix(in srgb,var(--orange) 14%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.emptrava:not(.livre) input{pointer-events:none;opacity:.75;cursor:default}.emptrava.segurando{background-size:100% 100%;transition:background-size 3s linear}.emptrava.livre input{border-color:var(--orange)}.travanota{margin:-4px 0 10px;font-size:12px}
+.enchold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:6px;background-image:linear-gradient(90deg,color-mix(in srgb,#D14343 30%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%;padding:2px 4px}.enchold.segurando{background-size:100% 100%;transition:background-size 3s linear}
 .pmhold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:8px;background-image:linear-gradient(90deg,color-mix(in srgb,var(--orange) 20%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.pmhold.segurando{background-size:100% 100%;transition:background-size 3s linear}
 .semlist .athold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:8px;background-image:linear-gradient(90deg,color-mix(in srgb,#D14343 18%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.semlist .athold.segurando{background-size:100% 100%;transition:background-size 3s linear}
 .atconf{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:color-mix(in srgb,#D14343 10%,transparent);border-radius:8px;padding:8px;margin:4px 0;font-size:13.5px}
@@ -3314,12 +3315,12 @@ document.addEventListener("contextmenu", e => { if (e.target.closest && e.target
 let eqHold = null;
 const eqHoldFim = () => { if (eqHold) { clearTimeout(eqHold.t); eqHold.b.classList.remove("segurando"); eqHold = null; } };
 document.addEventListener("pointerdown", e => {
-  const b = e.target.closest && e.target.closest("[data-eqhold],[data-encerra]"); if (!b) return;
+  const b = e.target.closest && e.target.closest("[data-eqhold],[data-encerra],[data-travahold]"); if (!b) return;
   eqHoldFim(); b.classList.add("segurando");
-  eqHold = {b, t: setTimeout(() => { eqHold = null; if (b.dataset.encerra) EQUI.encConf = b.dataset.encerra; else EQUI.desConf = b.dataset.eqhold; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
+  eqHold = {b, t: setTimeout(() => { eqHold = null; if (b.dataset.travahold) { EQUI.livre = Object.assign({}, EQUI.livre, {[b.dataset.travahold]: true}); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); return; } if (b.dataset.encerra) EQUI.encConf = b.dataset.encerra; else EQUI.desConf = b.dataset.eqhold; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (eqHold && (ev !== "pointerleave" || e.target === eqHold.b)) eqHoldFim(); }, true));
-document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-eqhold],[data-encerra]")) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-eqhold],[data-encerra],[data-travahold]")) e.preventDefault(); });
 const EQUI = {form: null, edit: null, ui: {}};
 const eqUi = id => (EQUI.ui[id] = EQUI.ui[id] || {feriasIni: "", feriasDias: 30, afIni: "", afFim: "", afMotivo: "Atestado médico"});
 const eqDados = () => (STATE.settings.equipe = STATE.settings.equipe || {});
@@ -3387,7 +3388,7 @@ function empregadaPanel(e) {
   return `<section class="panel emppanel" data-eid="${esc(e.id)}">
     <div class="emphead">${fotoBox(e.id, e.nome)}<button type="button" class="empnome" data-fold="emp:${esc(e.id)}" aria-expanded="${isOpen("emp:" + e.id)}"><h2>${esc(e.nome)}</h2></button>${EQUI.desConf === e.id ? `<span class="eqdesconf">Marcar como desligada?<button class="btn small primary" type="button" data-eqativo="0">Sim</button><button class="btn small" type="button" data-eqdesno="1">Não</button></span>` : `<button class="vtag ok eqhold" type="button" data-eqhold="${esc(e.id)}" title="Segure 3 segundos para marcar como desligada">Ativa</button>`}<button type="button" class="empchev" data-fold="emp:${esc(e.id)}" aria-expanded="${isOpen("emp:" + e.id)}" aria-label="Abrir ou fechar os dados"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="empcorpo"${isOpen("emp:" + e.id) ? "" : " hidden"}>
-    <div class="emprow"><label>Admissão<input type="date" data-empf="admissao" value="${esc(E.admissao || "")}"></label><label>Salário mensal (R$)<input type="number" step="0.01" min="0" inputmode="decimal" data-empf="salario" value="${E.salario || ""}" placeholder="Valor que ${esc(nome)} recebe por mês"></label><label>Chave PIX<input type="text" data-empf="pix" value="${esc(fmtDoc(E.pix || ""))}" placeholder="para o resumo de pagamentos" autocomplete="off"></label></div>
+    ${(() => { const livre = !!(EQUI.livre || {})[e.id]; return `<div class="emprow emptrava${livre ? " livre" : ""}"${livre ? "" : ` data-travahold="${esc(e.id)}" title="Segure 3 segundos para editar"`}><label>Admissão<input type="date" data-empf="admissao" value="${esc(E.admissao || "")}"${livre ? "" : " readonly tabindex=\"-1\""}></label><label>Salário mensal (R$)<input type="number" step="0.01" min="0" inputmode="decimal" data-empf="salario" value="${E.salario || ""}" placeholder="Valor que ${esc(nome)} recebe por mês"${livre ? "" : " readonly tabindex=\"-1\""}></label><label>Chave PIX<input type="text" data-empf="pix" value="${esc(fmtDoc(E.pix || ""))}" placeholder="para o resumo de pagamentos" autocomplete="off"${livre ? "" : " readonly tabindex=\"-1\""}></label></div><p class="note travanota">${livre ? `✎ Editando · <button class="docmore" type="button" data-travafim="${esc(e.id)}">concluir</button>` : "🔒 Segure os campos por 3 segundos para editar"}</p>`; })()}
     ${sal ? "" : '<p class="note" style="margin:-4px 0 10px">Coloque o salário mensal acima; o app divide em duas metades (dia 1º e dia 15).</p>'}${pendAnt}
     <div class="empgrid">
       <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
@@ -3658,6 +3659,7 @@ document.addEventListener("click", ev => {
     EQUI.form = EQUI.edit = null; toast("Cadastro salvo."); return empSalva();
   }
   if (ds.eqdesno) { EQUI.desConf = EQUI.encConf = null; return render(); }
+  if (ds.travafim) { EQUI.livre = Object.assign({}, EQUI.livre, {[ds.travafim]: false}); return render(); }
   if (ds.phcancel) { EQUI.hEdit = null; return render(); }
   const a = eqAlvo(t); if (!a) return;
   if (ds.eqativo) { EQUI.desConf = EQUI.encConf = null; eqAtivo(a.id, ds.eqativo === "1"); return empSalva(); }
