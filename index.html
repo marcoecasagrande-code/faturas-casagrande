@@ -186,6 +186,8 @@ a.dk:hover{outline:1px solid var(--line)}
 .emprow input[type=text]{font:inherit;font-size:14px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-width:0;width:100%}
 
 .emphead{display:flex;align-items:center;gap:10px;margin-bottom:10px}.emphead h2{margin:0}
+.empnome{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}.empchev{margin-left:auto;background:var(--surface-2);border:0;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;color:var(--muted);cursor:pointer;flex:none}.empchev .chev{width:18px;height:18px;transition:transform .2s}.empchev[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.emppanel:has(.empcorpo[hidden]) .emphead{margin-bottom:0}
 .emprow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:6px 0 12px}
 .emprow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600;flex:1 1 150px;min-width:0}
 .emprow select{font:inherit;font-size:14px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-width:0;width:100%}
@@ -204,7 +206,7 @@ a.dk:hover{outline:1px solid var(--line)}
 .phist{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.phist .foldhead h2{font-size:14.5px}.phist .foldhead .note{font-size:12px}
 .phlist{list-style:none;margin:4px 0 0;padding:0}
 .phlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"m v" "n r";gap:2px 10px;align-items:center;padding:8px 6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:13.5px;border-radius:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;background-image:linear-gradient(90deg,color-mix(in srgb,var(--orange) 20%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}
-.phlist li:first-child{border-top:0}
+.phlist li:first-child{border-top:0}.phlist li.docrmconf{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:color-mix(in srgb,#D14343 10%,transparent);padding:8px}
 .ehanos{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.ehanos button{border:1.5px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.ehanos button[aria-pressed="true"]{border-color:#F6A06A;color:#5A2A0C;background:#FFE3CC}
 .phlist li.segurando{background-size:100% 100%;transition:background-size 3s linear}
 .phlist small{display:block;font-size:11px;color:var(--muted);font-weight:400}.phm{grid-area:m;font-weight:600}.phn{grid-area:n;font-size:12.5px;color:var(--muted)}.phv{grid-area:v;text-align:right;font-weight:700}.phr{grid-area:r;display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}.phr .vtag{margin:0;font-size:10.5px}
@@ -3273,13 +3275,13 @@ document.addEventListener("input", e => {
 let phHold = null;
 const phHoldFim = () => { if (phHold) { clearTimeout(phHold.t); phHold.b.classList.remove("segurando"); phHold = null; } };
 document.addEventListener("pointerdown", e => {
-  const b = e.target.closest && e.target.closest("[data-phold],[data-ehold]"); if (!b) return;
+  const b = e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold]"); if (!b) return;
   const c = b.closest("[data-pid],[data-eid]"); if (!c) return;
   phHoldFim(); b.classList.add("segurando");
-  phHold = {b, t: setTimeout(() => { phHold = null; EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
+  phHold = {b, t: setTimeout(() => { phHold = null; if (b.dataset.adhold) { EQUI.adConf = b.dataset.adhold; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (phHold && (ev !== "pointerleave" || e.target === phHold.b)) phHoldFim(); }, true));
-document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-phold],[data-ehold]")) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-phold],[data-ehold],[data-adhold]")) e.preventDefault(); });
 let eqHold = null;
 const eqHoldFim = () => { if (eqHold) { clearTimeout(eqHold.t); eqHold.b.classList.remove("segurando"); eqHold = null; } };
 document.addEventListener("pointerdown", e => {
@@ -3354,24 +3356,42 @@ function empregadaPanel(e) {
   }
   const ano = hoje.getFullYear(), d13 = ((E.decimo || {})[ano]) || {};
   return `<section class="panel emppanel" data-eid="${esc(e.id)}">
-    <div class="emphead"><h2>${esc(e.nome)}</h2>${EQUI.desConf === e.id ? `<span class="eqdesconf">Marcar como desligada?<button class="btn small primary" type="button" data-eqativo="0">Sim</button><button class="btn small" type="button" data-eqdesno="1">Não</button></span>` : `<button class="vtag ok eqhold" type="button" data-eqhold="${esc(e.id)}" title="Segure 3 segundos para marcar como desligada">Ativa</button>`}</div>
+    <div class="emphead"><button type="button" class="empnome" data-fold="emp:${esc(e.id)}" aria-expanded="${isOpen("emp:" + e.id)}"><h2>${esc(e.nome)}</h2></button>${EQUI.desConf === e.id ? `<span class="eqdesconf">Marcar como desligada?<button class="btn small primary" type="button" data-eqativo="0">Sim</button><button class="btn small" type="button" data-eqdesno="1">Não</button></span>` : `<button class="vtag ok eqhold" type="button" data-eqhold="${esc(e.id)}" title="Segure 3 segundos para marcar como desligada">Ativa</button>`}<button type="button" class="empchev" data-fold="emp:${esc(e.id)}" aria-expanded="${isOpen("emp:" + e.id)}" aria-label="Abrir ou fechar os dados"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    <div class="empcorpo"${isOpen("emp:" + e.id) ? "" : " hidden"}>
     <div class="emprow"><label>Admissão<input type="date" data-empf="admissao" value="${esc(E.admissao || "")}"></label><label>Salário mensal (R$)<input type="number" step="0.01" min="0" inputmode="decimal" data-empf="salario" value="${E.salario || ""}" placeholder="Valor que ${esc(nome)} recebe por mês"></label><label>Chave PIX<input type="text" data-empf="pix" value="${esc(E.pix || "")}" placeholder="para o resumo de pagamentos" autocomplete="off"></label></div>
     ${sal ? "" : '<p class="note" style="margin:-4px 0 10px">Coloque o salário mensal acima; o app divide em duas metades (dia 1 e dia 15).</p>'}${pendAnt}
     <div class="empgrid">
       <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
         ${linhaChk("sal1", "Salário · 1ª metade", "dia 1" + (sal ? " · " + BRL.format(sal / 2) : ""))}
-        ${linhaChk("sal2", "Salário · 2ª metade", "dia 15" + (sal ? " · " + BRL.format(sal / 2) : ""))}
+        ${linhaChk("sal2", "Salário · 2ª metade", "dia 15" + (sal ? " · " + (adiantMes(E, mes) ? BRL.format(sal / 2) + " − adiantamento " + BRL.format(adiantMes(E, mes)) + " = " + BRL.format(Math.max(0, sal / 2 - adiantMes(E, mes))) : BRL.format(sal / 2)) : ""))}
         ${linhaChk("dae", "DAE do eSocial (INSS) pago", "referente a " + monthLong(mesAnt) + " · vence dia 7")}
         ${linhaChk("fgts", "FGTS pago", "referente a " + monthLong(mesAnt) + " · 8% + 3,2% · vence dia 7")}
         ${linhaChk("vt", "Vale-transporte", "se houver")}</div>
       <div class="empbox"><h3>Férias</h3>${ferias}</div>
       <div class="empbox"><h3>Afastamentos</h3>${afast}</div>
+      ${adiantBox(e, E)}
       <div class="empbox"><h3>13º salário ${ano}</h3>
         <label class="empchk"><input type="checkbox" data-emp13="p1" ${d13.p1 ? "checked" : ""}><span><b>1ª parcela${!d13.p1 && hoje > new Date(ano, 10, 30, 23) ? ' <span class="vtag bad">atrasada</span>' : ""}</b><small>até 30/11${sal ? " · " + BRL.format(sal / 2) : ""}</small></span></label>
         <label class="empchk"><input type="checkbox" data-emp13="p2" ${d13.p2 ? "checked" : ""}><span><b>2ª parcela${!d13.p2 && hoje > new Date(ano, 11, 20, 23) ? ' <span class="vtag bad">atrasada</span>' : ""}</b><small>até 20/12${sal ? " · " + BRL.format(sal / 2) + " menos INSS" : ""}</small></span></label></div>
     </div>
     ${empHist(e, E)}
-    <p class="note" style="margin:10px 0 0">Valores aproximados; confira os cálculos e as guias no eSocial Doméstico.</p></section>`;
+    <p class="note" style="margin:10px 0 0">Valores aproximados; confira os cálculos e as guias no eSocial Doméstico.</p></div></section>`;
+}
+/* adiantamentos: valor emprestado/antecipado, descontado do salário em 1 ou mais parcelas (na 2ª metade, dia 15) */
+const adiantParc = (a, m) => { const n = Math.max(1, +a.parc || 1), i = a.ini ? (+m.slice(0, 4) * 12 + +m.slice(5, 7)) - (+a.ini.slice(0, 4) * 12 + +a.ini.slice(5, 7)) : -1; return i >= 0 && i < n ? {v: (+a.valor || 0) / n, i: i + 1, n} : null; };
+const adiantMes = (E, m) => (E.adiant || []).reduce((t, a) => { const p = adiantParc(a, m); return t + (p ? p.v : 0); }, 0);
+function adiantBox(e, E) {
+  const L = (E.adiant || []).slice().sort((a, b) => (b.data || "").localeCompare(a.data || "")), m = curMonth(), conf = EQUI.adConf;
+  const hoje = new Date(), iniPad = hoje.getDate() < 15 ? m : addMonth(m, 1);
+  const lin = L.map(a => { const n = Math.max(1, +a.parc || 1), fim = addMonth(a.ini, n - 1), st = fim < m ? "descontado" : a.ini > m ? "a descontar" : "descontando";
+    if (conf === a.id) return `<li class="docrmconf"><span>Excluir o adiantamento de <b>${BRL.format(+a.valor || 0)}</b>?</span><button class="btn small primary" type="button" data-addel="${esc(a.id)}">Sim</button><button class="btn small" type="button" data-adno="1">Não</button></li>`;
+    return `<li data-adhold="${esc(a.id)}" title="Segure 3 segundos para excluir"><span class="phm">${a.data ? esc(a.data.slice(8, 10) + "/" + a.data.slice(5, 7) + "/" + a.data.slice(2, 4)) : ""} · ${BRL.format(+a.valor || 0)}</span><span class="phv"><span class="vtag ${st === "descontado" ? "ok" : "warn"}">${st}</span></span><span class="phn">${n > 1 ? n + "× de " + BRL.format((+a.valor || 0) / n) + " de " + esc(monthLabel(a.ini)) + " a " + esc(monthLabel(fim)) : "desconta em " + esc(monthLong(a.ini))}${a.obs ? " · " + esc(a.obs) : ""}</span></li>`; }).join("");
+  const form = EQUI.adForm === e.id ? `<div class="pheditor"><div class="phrow"><label>Data<input type="date" data-adf="data" value="${esc(isoD(hoje))}"></label><label>Valor (R$)<input type="number" step="0.01" min="0" inputmode="decimal" data-adf="valor"></label></div>
+    <div class="phrow"><label>Descontar a partir de<input type="month" data-adf="ini" value="${esc(iniPad)}"></label><label>Parcelas<select data-adf="parc">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => `<option value="${n}">${n === 1 ? "1 (de uma vez)" : n + "×"}</option>`).join("")}</select></label></div>
+    <label>Motivo<input type="text" data-adf="obs" placeholder="ex.: vale, empréstimo, compra"></label>
+    <div class="phbtns"><button class="btn small primary" type="button" data-adsalva="1">Salvar</button><button class="btn small" type="button" data-adcancel="1">Cancelar</button></div></div>` : `<button class="docmore" type="button" data-adnovo="1">+ Registrar adiantamento</button>`;
+  const desc = adiantMes(E, m);
+  return `<div class="empbox"><h3>Adiantamentos</h3>${desc ? `<p class="note" style="margin:0 0 6px">Em ${esc(monthLong(m))}: desconta <b class="num">${BRL.format(desc)}</b> no dia 15.</p>` : ""}${lin ? `<ul class="phlist">${lin}</ul><p class="note" style="margin:4px 0 6px;font-size:12px">Segure um adiantamento por 3 segundos para excluir.</p>` : '<p class="note" style="margin:0 0 6px">Nenhum adiantamento.</p>'}${form}</div>`;
 }
 /* histórico mês a mês da funcionária (importado do eSocial, editável segurando 3 s) */
 const mesHist = m => m.endsWith("-13") ? "13º salário " + m.slice(0, 4) : mesCap(m);
@@ -3414,7 +3434,7 @@ function eqResumo(clt, prest) {
   clt.forEach(p => { const E = empDados(p.id), sal = +E.salario || 0, pg = (E.pagos || {})[m] || {}, nm = p.nome.split(" ")[0];
     itens.push({dia: 1, nome: nm, o: "Salário · 1ª metade", v: sal / 2, pago: !!pg.sal1, pix: E.pix});
     itens.push({dia: 7, nome: nm, o: "DAE + FGTS do eSocial (" + monthLong(ma) + ")", v: null, pago: !!(pg.dae && pg.fgts), pix: ""});
-    itens.push({dia: 15, nome: nm, o: "Salário · 2ª metade", v: sal / 2, pago: !!pg.sal2, pix: E.pix}); });
+    const ad = adiantMes(E, m); itens.push({dia: 15, nome: nm, o: "Salário · 2ª metade" + (ad ? " (já descontado adiantamento de " + BRL_RAW.format(ad) + ")" : ""), v: Math.max(0, sal / 2 - ad), pago: !!pg.sal2, pix: E.pix}); });
   prest.forEach(p => { const r = prestMes(p, m), ref = prestRef(p, m), n = +prestMes(p, ref).n || 0;
     itens.push({dia: +p.dia || 10, nome: p.nome, o: (p.servico || "Serviço") + (p.cobranca === "sessao" ? " · " + n + " sess" + (n === 1 ? "ão" : "ões") + " de " + monthLong(ref) : " · mensal"), v: prestValorMes(p, m), pago: !!r.pago, pix: p.pix}); });
   if (!itens.length) return "";
@@ -3566,6 +3586,16 @@ document.addEventListener("click", ev => {
     return;
   }
   const E = empDados(a.id), U = eqUi(a.id);
+  if (ds.adnovo) { EQUI.adForm = a.id; return render(); }
+  if (ds.adcancel) { EQUI.adForm = null; return render(); }
+  if (ds.adno) { EQUI.adConf = null; return render(); }
+  if (ds.addel) { E.adiant = (E.adiant || []).filter(x => x.id !== ds.addel); EQUI.adConf = null; toast("Adiantamento excluído."); return empSalva(); }
+  if (ds.adsalva) {
+    const card = t.closest("[data-eid]"), f = k => { const el = card.querySelector(`[data-adf="${k}"]`); return el ? el.value.trim() : ""; };
+    const valor = +f("valor").replace(",", "."); if (!(valor > 0)) return toast("Informe o valor do adiantamento.");
+    const ini = f("ini"); if (!/^\d{4}-\d{2}$/.test(ini)) return toast("Escolha o mês do desconto.");
+    E.adiant = (E.adiant || []).concat({id: "a" + uid(), data: f("data"), valor, ini, parc: +f("parc") || 1, obs: f("obs")}); EQUI.adForm = null; toast("Adiantamento registrado."); return empSalva();
+  }
   if (ds.ehano) { EQUI.ui["ehano:" + a.id] = ds.ehano; return render(); }
   if (ds.ehnovo) { EQUI.hEdit = {eid: a.id, m: ""}; return render(); }
   if (ds.ehdel) { E.hist = Object.assign({}, E.hist); delete E.hist[ds.ehdel]; EQUI.hEdit = null; toast("Mês excluído do histórico."); return empSalva(); }
