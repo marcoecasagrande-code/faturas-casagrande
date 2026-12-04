@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v148"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v149"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3661,6 +3661,8 @@ function prestHist(p) {
 const b64d = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 const b64e = u => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 let ctInboxRodando = false, ctInboxUlt = 0;
+/* IPTU da casa: o nome leva o endereço */
+function ctRenIptu() { let ren = 0; (eqDados().pessoas || []).forEach(q => { if (q.tipo === "conta" && q.nome === "IPTU" && q.codigo === "983003 021 001-1") { q.nome = "IPTU · Rua Olga Fratezzi, 501"; ren = 1; } }); if (ren) empSalva(); return ren; }
 async function ctInbox() {
   if (ctInboxRodando || Date.now() - ctInboxUlt < 60000 || STATE.mode !== "cloud" || !window.crypto || !crypto.subtle) return;
   ctInboxRodando = true; ctInboxUlt = Date.now();
@@ -3668,20 +3670,21 @@ async function ctInbox() {
     const S = STATE.settings; S.inbox = Object.assign({}, S.inbox);
     if (!S.inbox.key) { S.inbox.key = b64e(crypto.getRandomValues(new Uint8Array(32))); S.inbox.done = []; Store.saveSettings(); }
     const r = await fetch("inbox/contas.json", {cache: "no-store"}); if (!r.ok) return;
-    const L = await r.json(), done = new Set(S.inbox.done || []), novos = (Array.isArray(L) ? L : []).filter(x => x && x.id && !done.has(x.id)); if (!novos.length) return;
+    const L = await r.json(), done = new Set(S.inbox.done || []), novos = (Array.isArray(L) ? L : []).filter(x => x && x.id && !done.has(x.id)); if (!novos.length) { ctRenIptu(); return; }
     const k = await crypto.subtle.importKey("raw", b64d(S.inbox.key), "AES-GCM", false, ["decrypt"]), eq = eqDados(), lan = [];
     for (const x of novos) {
       let o; try { o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b64d(x.iv)}, k, b64d(x.ct)))); } catch (e) { continue; }
       const nz = t => (t || "").normalize("NFD").replace(/[^\w]/g, "").toLowerCase(), alvo = nz(o.conta);
       let p = (eq.pessoas || []).find(q => q.tipo === "conta" && q.ativo !== false && (nz(q.nome).startsWith(alvo) || alvo.startsWith(nz(q.nome))));
       /* conta nova vinda do e-mail (ex.: IPTU): cadastra sozinha */
-      if (!p && o.nova && o.conta) { p = Object.assign({id: "q" + uid(), nome: o.conta, tipo: "conta", ativo: true, criado: o.mes, forma: "boleto", variavel: true}, o.nova); eq.pessoas = [...(eq.pessoas || []), p]; }
+      if (!p && o.nova && o.conta) { p = Object.assign({id: "q" + uid(), nome: o.nomeConta || o.conta, tipo: "conta", ativo: true, criado: o.mes, forma: "boleto", variavel: true}, o.nova); eq.pessoas = [...(eq.pessoas || []), p]; }
       if (!p || !/^\d{4}-\d{2}$/.test(o.mes || "")) continue;
       eq.pag = Object.assign({}, eq.pag); eq.pag[p.id] = Object.assign({}, eq.pag[p.id]);
       eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.obs ? {obs: o.obs} : {}, o.pago ? {pago: true} : {});
       done.add(x.id); lan.push(p.nome + " (" + monthLong(o.mes).split(" ")[0] + ")");
     }
     if (lan.length) { S.inbox.done = [...done].slice(-500); empSalva(); toast("Conta recebida por e-mail: " + lan.join(", ") + "."); }
+    ctRenIptu();
   } catch (e) {} finally { ctInboxRodando = false; }
 }
 setInterval(() => { if (document.visibilityState === "visible") ctInbox(); }, 30 * 60000);
