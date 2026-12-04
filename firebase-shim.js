@@ -29,6 +29,10 @@
     get: async () => { try { return snap(await ref.get()); } catch (e) { throw erro(e); } },
     set: async d => { try { await ref.set(enc(d)); } catch (e) { throw erro(e); } },
     update: async d => { try { await ref.set(enc(d), { merge: true }); } catch (e) { throw erro(e); } },
+    // grava só os campos enviados e só se ninguém gravou antes (rev); evita que um aparelho com dados velhos apague os novos
+    setRev: async (d, rev) => { try { return await fs.runTransaction(async tx => { const s = await tx.get(ref); const cur = s.exists ? (s.data().rev || 0) : 0;
+      if (cur !== rev) { const x = new Error("conflito"); x.code = "conflict"; x.rev = cur; throw x; }
+      const body = Object.assign({}, d, { rev: rev + 1 }); tx.set(ref, enc(body), { mergeFields: Object.keys(body) }); return rev + 1; }); } catch (e) { if (e && e.code === "conflict") throw e; throw erro(e); } },
     delete: async () => { try { await ref.delete(); } catch (e) { throw erro(e); } },
     onSnapshot: (fn, err) => ref.onSnapshot({ includeMetadataChanges: true }, s => fn(snap(s)), e => err && err(erro(e))) });
   const queryApi = (q, col) => ({
