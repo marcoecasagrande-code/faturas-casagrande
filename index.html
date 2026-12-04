@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v156"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v157"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3709,12 +3709,13 @@ async function ctInbox() {
 setInterval(() => { if (document.visibilityState === "visible") ctInbox(); }, 30 * 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ctInbox(); });
 /* contas da casa: internet, energia, água, escola... */
-const CT_CATS = [["internet", "Internet"], ["energia", "Energia"], ["agua", "Água"], ["escola", "Escola"], ["saude", "Plano de saúde"], ["imposto", "Imposto (IPTU…)"], ["telefone", "Telefone"], ["condominio", "Condomínio"], ["gas", "Gás"], ["outros", "Outros"]];
+const CT_CATS = [["internet", "Internet"], ["energia", "Energia"], ["agua", "Água"], ["escola", "Escola"], ["saude", "Plano de saúde"], ["imposto", "Imposto (IPTU…)"], ["financiamento", "Financiamento"], ["telefone", "Telefone"], ["condominio", "Condomínio"], ["gas", "Gás"], ["outros", "Outros"]];
 const CT_FORMAS = [["boleto", "Boleto"], ["debito", "Débito automático"], ["pix", "PIX"], ["cartao", "Cartão de crédito"]];
 const CT_SUGEST = [{nome: "Blink", cat: "internet", dia: 10, forma: "boleto", variavel: false, valor: 179}, {nome: "Cemig", cat: "energia"}, {nome: "Copasa", cat: "agua"}, {nome: "Escola Cecília Meireles", cat: "escola", dia: 10, forma: "boleto", variavel: false, valor: 2262}, {nome: "IPTU", cat: "imposto", forma: "boleto", avulsa: true}];
 const ctCat = p => (CT_CATS.find(c => c[0] === p.cat) || CT_CATS[CT_CATS.length - 1])[1], ctForma = p => (CT_FORMAS.find(c => c[0] === p.forma) || CT_FORMAS[0])[1];
-const ctValor = (p, m) => { const r = prestMes(p, m); return r.valor != null && r.valor !== "" ? +r.valor : p.avulsa ? (r.anexo || r.venc ? null : 0) : p.variavel ? null : (+p.valor || null); };
-const CT_ICO = {internet: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/>', energia: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', agua: '<path d="M12 2.7s6 6.6 6 11.3a6 6 0 0 1-12 0c0-4.7 6-11.3 6-11.3z"/>', escola: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>', saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>', imposto: '<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/>', outros: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
+const finFim = p => p.fIni && p.fN ? addMonth(p.fIni, +p.fN - 1) : null;
+const ctValor = (p, m) => { const r = prestMes(p, m); if (p.cat === "financiamento" && p.fIni && p.fN && (m < p.fIni || m > finFim(p)) && !(r.valor != null && r.valor !== "")) return 0; return r.valor != null && r.valor !== "" ? +r.valor : p.avulsa ? (r.anexo || r.venc ? null : 0) : p.variavel ? null : (+p.valor || null); };
+const CT_ICO = {internet: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/>', energia: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', agua: '<path d="M12 2.7s6 6.6 6 11.3a6 6 0 0 1-12 0c0-4.7 6-11.3 6-11.3z"/>', escola: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>', saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>', financiamento: '<path d="M5 17h14l-1.5-5.5a2 2 0 0 0-1.9-1.5H8.4a2 2 0 0 0-1.9 1.5z"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/><path d="M12 3v4M10 5h4"/>', imposto: '<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/>', outros: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
 /* análise da conta de energia: o que a casa comprou da rede x o que injetou (geração própria) */
 function ctAnaliseBox(p) {
   const P = (eqDados().pag || {})[p.id] || {}, L = Object.entries(P).filter(([m, x]) => x.energia && x.energia.cons != null).sort((a, b) => a[0].localeCompare(b[0]));
@@ -3756,6 +3757,7 @@ function contaCard(p) {
   const venc = p.dia ? "vence dia " + diaTxt(p.dia) : "sem vencimento";
   return `<section class="panel prestcard contacard" data-pid="${esc(p.id)}">
     <div class="emphead"><span class="ctico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${CT_ICO[p.cat] || CT_ICO.outros}</svg></span><div class="emptit"><button type="button" class="empnome" data-fold="${esc(k)}" aria-expanded="${ab}"><h2>${esc(p.nome)}</h2></button><div class="emptags"><span class="vtag">${esc(ctCat(p))}</span>${r.pago ? '<span class="vtag ok">paga</span>' : ""}</div></div><button type="button" class="empchev" data-fold="${esc(k)}" aria-expanded="${ab}" aria-label="Abrir ou fechar os dados"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    ${p.cat === "financiamento" && p.fIni && p.fN ? (() => { const n = +p.fN, k2 = mesesEntre(p.fIni, mes) + 1, atual = Math.max(0, Math.min(n, k2)); const rest = k2 < 1 ? n : k2 > n ? 0 : n - k2 + (r.pago ? 0 : 1); return `<p class="note ctlinha">${p.credor ? esc(p.credor) + " · " : ""}${k2 < 1 ? `começa em ${esc(monthLong(p.fIni))}` : `parcela <b>${atual}</b> de ${n}`} · ${rest ? `faltam ${rest} · a pagar ≈ <b class="num">${BRL.format(rest * (+p.valor || 0))}</b> · última em ${esc(monthLong(finFim(p)))}` : "quitado"}</p>`; })() : ""}
     <p class="note ctlinha">${esc(venc)} · ${esc(ctForma(p))}${v ? ` · <b class="num">${BRL.format(v)}</b>` : p.variavel ? " · valor muda todo mês" : ""}</p>
     <div class="empcorpo"${ab ? "" : " hidden"}>
     ${p.codigo ? `<p class="note" style="margin:0 0 4px">Nº do cliente / instalação: <b>${esc(p.codigo)}</b> <button class="docmore" type="button" data-copiar="${esc(p.codigo)}">copiar</button></p>` : ""}
@@ -3824,6 +3826,11 @@ function eqForm() {
       <label>Nº do cliente / instalação<input type="text" data-eqf="codigo" value="${esc(P.codigo || "")}" placeholder="opcional" autocomplete="off"></label>
       <label>Chave PIX<input type="text" data-eqf="pix" value="${esc(fmtDoc(P.pix || ""))}" placeholder="opcional" autocomplete="off"></label>
     </div>
+    <div class="emprow" data-sofin${P.cat === "financiamento" ? "" : " hidden"}>
+      <label>Banco / credor<input type="text" data-eqf="credor" value="${esc(P.credor || "")}" placeholder="Ex.: Santander"></label>
+      <label>Nº de parcelas<input type="number" min="1" max="120" data-eqf="fN" value="${P.fN || ""}"></label>
+      <label>1ª parcela (mês)<input type="month" data-eqf="fIni" value="${esc(P.fIni || "")}"></label>
+    </div>
     <div class="emprow"><button class="btn small primary" type="button" data-eqsalvar="conta">Salvar</button><button class="btn small" type="button" data-eqcancel="1">Cancelar</button></div></section>`; }
   if (EQUI.form === "clt") return `<section class="panel eqform"><h3>Nova funcionária (carteira assinada)</h3>
     <div class="emprow"><label>Nome<input type="text" data-eqf="nome" value="${esc(p.nome || "")}" placeholder="Nome completo"></label></div>
@@ -3868,6 +3875,7 @@ function renderEquipe(v) {
 function eqAlvo(t) { const s = t.closest("[data-eid],[data-pid]"); return s ? {id: s.dataset.eid || s.dataset.pid, prest: !!s.dataset.pid} : null; }
 document.addEventListener("change", ev => {
   const t = ev.target; if (STATE.module !== "equipe" || !t.dataset) return;
+  if (t.dataset.eqf === "cat") { const f = t.closest(".eqform"); const d = f && f.querySelector("[data-sofin]"); if (d) d.hidden = t.value !== "financiamento"; }
   if (t.dataset.eqf === "cobranca") { const f = t.closest(".eqform"); if (f) f.querySelectorAll("[data-so]").forEach(l => { l.hidden = (l.dataset.so === "sem") !== (t.value === "semanal"); }); }
   if (t.dataset.eqf) return;
   const a = eqAlvo(t); if (!a) return;
@@ -3904,7 +3912,7 @@ document.addEventListener("click", ev => {
     const val = k => { const el = document.querySelector(`[data-eqf="${k}"]`); return el ? el.value.trim() : ""; };
     const nome = val("nome"); if (!nome) return toast("Informe o nome.");
     const eq = eqDados(); eq.pessoas = (eq.pessoas || []).slice();
-    const dados = ds.eqsalvar === "clt" ? {nome, tipo: "clt"} : ds.eqsalvar === "conta" ? {nome, tipo: "conta", cat: val("cat") || "outros", dia: val("dia") ? +val("dia") : null, forma: val("forma") || "boleto", variavel: val("variavel") !== "0", avulsa: val("variavel") === "a", valor: parseMoeda(val("valor")), codigo: val("codigo"), pix: fmtDoc(val("pix"))} : {nome, tipo: "terceiro", servico: val("servico"), cobranca: val("cobranca") || "sessao", valor: val("valor") ? +val("valor") : null, dia: val("dia") ? +val("dia") : null, diaSem: val("diaSem") !== "" ? +val("diaSem") : 5, para: val("para"), doc: fmtDoc(val("doc")), pix: fmtDoc(val("pix")), ref: val("ref") || "anterior"};
+    const dados = ds.eqsalvar === "clt" ? {nome, tipo: "clt"} : ds.eqsalvar === "conta" ? {nome, tipo: "conta", cat: val("cat") || "outros", dia: val("dia") ? +val("dia") : null, forma: val("forma") || "boleto", variavel: val("variavel") !== "0", avulsa: val("variavel") === "a", valor: parseMoeda(val("valor")), codigo: val("codigo"), pix: fmtDoc(val("pix")), credor: val("credor") || "", fN: val("fN") ? +val("fN") : null, fIni: val("fIni") || ""} : {nome, tipo: "terceiro", servico: val("servico"), cobranca: val("cobranca") || "sessao", valor: val("valor") ? +val("valor") : null, dia: val("dia") ? +val("dia") : null, diaSem: val("diaSem") !== "" ? +val("diaSem") : 5, para: val("para"), doc: fmtDoc(val("doc")), pix: fmtDoc(val("pix")), ref: val("ref") || "anterior"};
     if (EQUI.edit) { const i = eq.pessoas.findIndex(x => x.id === EQUI.edit); if (i >= 0) eq.pessoas[i] = Object.assign({}, eq.pessoas[i], dados); }
     else eq.pessoas.push(Object.assign({id: "q" + uid(), ativo: true, criado: curMonth()}, dados));
     EQUI.form = EQUI.edit = EQUI.ctPre = null; toast("Cadastro salvo."); return empSalva();
