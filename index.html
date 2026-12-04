@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v145"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v146"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -771,6 +771,10 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .ctico{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--orange)}.ctico svg{width:22px;height:22px}.ctlinha{margin:6px 0 0}
 .ctdoc{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:8px 10px;margin:0 0 8px;border:1px solid color-mix(in srgb,var(--orange) 40%,var(--line));border-radius:10px;cursor:pointer}.ctdoc small{color:var(--muted);margin-left:auto}.ikey{word-break:break-all;font-size:12px}
 .appnova{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);border-radius:14px;background:var(--surface);border:1px solid var(--orange);box-shadow:0 8px 30px rgba(0,0,0,.35);color:var(--fg)}
+.ctanalbtn{margin:0 0 10px}.enabox h3{margin-bottom:8px}.enakpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.enakpi>div{background:color-mix(in srgb,var(--fg) 5%,transparent);border-radius:10px;padding:8px 10px;min-width:0}.enakpi .lbl{display:block;font-size:11px;color:var(--muted)}.enakpi b{display:block;font-size:16px;margin:2px 0}.enakpi small{color:var(--muted);font-size:11px}
+.enachart svg{width:100%;height:140px;display:block}.ena-c{fill:#7c9cff}.ena-i{fill:#f5a524}.enalabs{display:grid;font-size:10px;color:var(--muted);text-align:center;margin-top:4px}.enaleg{font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.enaleg i{display:inline-block;width:10px;height:10px;border-radius:2px}.enaleg i.ena-c{background:#7c9cff}.enaleg i.ena-i{background:#f5a524}
+.tablewrap{overflow-x:auto;margin:10px 0}.enatab{width:100%;border-collapse:collapse;font-size:12px}.enatab th,.enatab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.enatab th:first-child,.enatab td:first-child{text-align:left}.enatab th{color:var(--muted);font-weight:600}.enatot td{font-weight:700;border-bottom:0}.enanotas{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5}.enanotas li{margin:4px 0}
+@media (max-width:640px){.enakpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script>
 (() => {
@@ -3670,7 +3674,7 @@ async function ctInbox() {
       const nz = t => (t || "").normalize("NFD").replace(/[^\w]/g, "").toLowerCase(), alvo = nz(o.conta);
       const p = (eq.pessoas || []).find(q => q.tipo === "conta" && q.ativo !== false && (nz(q.nome).startsWith(alvo) || alvo.startsWith(nz(q.nome)))); if (!p || !/^\d{4}-\d{2}$/.test(o.mes || "")) continue;
       eq.pag = Object.assign({}, eq.pag); eq.pag[p.id] = Object.assign({}, eq.pag[p.id]);
-      eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.pago ? {pago: true} : {});
+      eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.pago ? {pago: true} : {});
       done.add(x.id); lan.push(p.nome + " (" + monthLong(o.mes).split(" ")[0] + ")");
     }
     if (lan.length) { S.inbox.done = [...done].slice(-500); empSalva(); toast("Conta recebida por e-mail: " + lan.join(", ") + "."); }
@@ -3685,6 +3689,39 @@ const CT_SUGEST = [{nome: "Blink", cat: "internet", dia: 10, forma: "boleto", va
 const ctCat = p => (CT_CATS.find(c => c[0] === p.cat) || CT_CATS[CT_CATS.length - 1])[1], ctForma = p => (CT_FORMAS.find(c => c[0] === p.forma) || CT_FORMAS[0])[1];
 const ctValor = (p, m) => { const r = prestMes(p, m); return r.valor != null && r.valor !== "" ? +r.valor : p.variavel ? null : (+p.valor || null); };
 const CT_ICO = {internet: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/>', energia: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', agua: '<path d="M12 2.7s6 6.6 6 11.3a6 6 0 0 1-12 0c0-4.7 6-11.3 6-11.3z"/>', escola: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>', saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>', outros: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
+/* análise da conta de energia: o que a casa comprou da rede x o que injetou (geração própria) */
+function ctAnaliseBox(p) {
+  const P = (eqDados().pag || {})[p.id] || {}, L = Object.entries(P).filter(([m, x]) => x.energia && x.energia.cons != null).sort((a, b) => a[0].localeCompare(b[0]));
+  if (!L.length) return "";
+  const aberto = EQUI.ctAnal === p.id;
+  if (!aberto) return `<button class="btn small ctanalbtn" type="button" data-ctanal="1">⚡ Análise de conta</button>`;
+  const E = L.map(([m, x]) => Object.assign({m}, x.energia, {total: x.energia.total ?? x.valor}));
+  const soma = k => E.reduce((t, e) => t + (+e[k] || 0), 0), n = E.length;
+  const cons = soma("cons"), inj = soma("inj"), comp = soma("comp"), fat = soma("fat"), compR = soma("compR"), tot = soma("total");
+  const tarifaMed = E.reduce((t, e) => t + (+e.tarifa || 0), 0) / n, econ = comp * tarifaMed, cob = cons ? comp / cons : 0, ult = E[E.length - 1];
+  const kwh = v => Math.round(v).toLocaleString("pt-BR") + " kWh", pct = v => Math.round(v * 100) + "%";
+  const max = Math.max(...E.map(e => Math.max(+e.cons || 0, +e.inj || 0)), 1), bw = 100 / n;
+  const bars = E.map((e, i) => { const x = i * bw, h1 = (e.cons / max) * 100, h2 = (e.inj / max) * 100;
+    return `<g><rect x="${(x + bw * .12).toFixed(2)}" y="${(100 - h1).toFixed(2)}" width="${(bw * .36).toFixed(2)}" height="${h1.toFixed(2)}" rx="1" class="ena-c"><title>${esc(e.ref || monthLabel(e.m))}: consumo ${kwh(e.cons)}</title></rect><rect x="${(x + bw * .52).toFixed(2)}" y="${(100 - h2).toFixed(2)}" width="${(bw * .36).toFixed(2)}" height="${h2.toFixed(2)}" rx="1" class="ena-i"><title>${esc(e.ref || monthLabel(e.m))}: injetada ${kwh(e.inj)}</title></rect></g>`; }).join("");
+  const labs = E.map(e => `<span>${esc((e.ref || "").slice(0, 3).toLowerCase() || monthLabel(e.m))}</span>`).join("");
+  return `<div class="empbox enabox"><h3>Análise de conta · energia</h3>
+    <div class="enakpi"><div><span class="lbl">Consumido da rede</span><b class="num">${kwh(cons)}</b><small>média ${kwh(cons / n)}/mês</small></div>
+      <div><span class="lbl">Injetado na rede</span><b class="num">${kwh(inj)}</b><small>média ${kwh(inj / n)}/mês</small></div>
+      <div><span class="lbl">Geração cobriu</span><b class="num">${pct(cob)}</b><small>do consumo da rede</small></div>
+      <div><span class="lbl">Economia estimada</span><b class="num">${BRL.format(econ)}</b><small>${kwh(comp)} compensados</small></div></div>
+    <div class="enachart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Consumo e energia injetada por mês">${bars}</svg><div class="enalabs" style="grid-template-columns:repeat(${n},1fr)">${labs}</div>
+      <p class="note enaleg"><i class="ena-c"></i> consumida da rede <i class="ena-i"></i> injetada (geração)</p></div>
+    <div class="tablewrap"><table class="enatab"><thead><tr><th>Consumo de</th><th>Consumido</th><th>Injetado</th><th>Compensado</th><th>Pago na tarifa</th><th>Crédito</th><th>Conta</th></tr></thead><tbody>
+      ${E.slice().reverse().map(e => `<tr><td>${esc(e.ref || monthLabel(e.m))}</td><td class="num">${kwh(e.cons)}</td><td class="num">${kwh(e.inj || 0)}</td><td class="num">${kwh(e.comp || 0)}</td><td class="num">${kwh(e.fat || 0)}</td><td class="num">${BRL.format(e.compR || 0)}</td><td class="num">${BRL.format(e.total || 0)}</td></tr>`).join("")}
+      <tr class="enatot"><td>Total (${n} contas)</td><td class="num">${kwh(cons)}</td><td class="num">${kwh(inj)}</td><td class="num">${kwh(comp)}</td><td class="num">${kwh(fat)}</td><td class="num">${BRL.format(compR)}</td><td class="num">${BRL.format(tot)}</td></tr></tbody></table></div>
+    <ul class="enanotas">
+      <li>Você injetou na rede <b>${pct(cons ? inj / cons : 0)}</b> do que consumiu da rede. Cada kWh injetado abate 1 kWh da conta (compensação de energia, GD I).</li>
+      <li>Sem a geração, as mesmas contas teriam custado cerca de <b class="num">${BRL.format(tot + econ)}</b> (tarifa média de ${BRL.format(tarifaMed)}/kWh com impostos); a economia estimada foi de <b class="num">${BRL.format(econ)}</b>. A conta mostra um crédito menor (${BRL.format(compR)}) porque a Cemig valora a energia compensada sem os impostos.</li>
+      <li>Saldo de créditos de geração na última conta: <b>${kwh(+ult.saldo || 0)}</b>${(+ult.saldo || 0) === 0 ? " — toda a energia injetada está sendo usada no mesmo mês" : ""}.</li>
+      <li>O consumo da conta é só o que veio da rede. A energia que os painéis geram e a casa usa na hora não passa pelo medidor da Cemig, então o consumo real da casa é maior.</li>
+    </ul>
+    <p class="note" style="margin:6px 0 0"><button class="docmore" type="button" data-ctanal="0">fechar análise</button></p></div>`;
+}
 function contaCard(p) {
   const mes = curMonth(), r = prestMes(p, mes), v = ctValor(p, mes), ano = String(new Date().getFullYear()), k = "pc:" + p.id, ab = isOpen(k);
   const H = Object.entries((eqDados().pag || {})[p.id] || {}).filter(([m, x]) => m <= mes && ((m < mes && x.valor) || x.pago)).sort((a, b) => b[0].localeCompare(a[0]));
@@ -3703,6 +3740,7 @@ function contaCard(p) {
       : `<div class="emprow"><label>Valor da conta de ${esc(monthLong(mes).split(" ")[0])} (R$)<input type="text" inputmode="decimal" data-ctval="${esc(mes)}" value="${r.valor != null && r.valor !== "" ? esc(fmtMoeda(r.valor)) : ""}" placeholder="${p.variavel ? (media ? "média " + esc(fmtMoeda(media)) : "valor da fatura") : esc(fmtMoeda(+p.valor || 0))}"></label></div>
       <label class="empchk"><input type="checkbox" data-prestchk="pago"${p.variavel && !v ? " disabled" : ""}><span><b>Paguei a conta de ${esc(monthLong(mes).split(" ")[0])}${v ? ` · <span class="num">${BRL.format(v)}</span>` : ""}</b><small>${esc(venc)}${p.forma === "debito" ? " · confirme o débito no extrato" : ""}${p.variavel && !v ? " · informe o valor primeiro" : ""}</small></span></label>`}
     </div>
+    ${ctAnaliseBox(p)}
     <div class="empbox"><h3>Histórico</h3>${H.length ? `<ul class="phlist">${H.slice(0, 12).map(([m, x]) => `<li${x.anexo ? ` class="pmhold" data-ctahold="${esc(m)}" title="Segure 3 segundos para abrir a conta"` : ""}><span class="phm">${x.anexo ? "📄 " : ""}${esc(monthLabel(m))}</span><span class="num">${ctValor(p, m) ? BRL.format(ctValor(p, m)) : "—"}</span>${ctValor(p, m) === 0 ? '<span class="vtag">sem cobrança</span>' : `<span class="vtag ${x.pago ? "ok" : "warn"}">${x.pago ? "paga" : "em aberto"}</span>`}</li>`).join("")}</ul>` : '<p class="note" style="margin:0">As contas pagas aparecem aqui mês a mês.</p>'}
       <p class="note" style="margin:6px 0 0">Pago em ${ano}: <b class="num">${BRL.format(pagAno)}</b>${media ? ` · média dos últimos meses <b class="num">${BRL.format(media)}</b>` : ""}</p>
       ${EQUI.ctHist === p.id ? `<div class="pheditor"><b>Colar histórico</b><small class="note">Uma conta por linha, com o mês e o valor. Ex.: <code>11/2026 R$ 553,84</code></small><textarea data-cthtxt="1" rows="6" placeholder="11/2026 R$ 553,84&#10;10/2026 R$ 570,74"></textarea><label class="empchk vtdesc"><input type="checkbox" data-cthpago="1" checked><span><b>Já estão pagas</b></span></label><div class="phbtns"><button class="btn small primary" type="button" data-cthsalva="1">Salvar</button><button class="btn small" type="button" data-cthcancel="1">Cancelar</button></div></div>` : `<button class="docmore" type="button" data-cthist="1">+ Colar histórico de contas</button>`}</div>
@@ -3856,6 +3894,7 @@ document.addEventListener("click", ev => {
     if (ds.prestn) { const mm = ds.mes || m; eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); const r = Object.assign({}, eq.pag[a.id][mm]); r.n = Math.max(0, (+r.n || 0) + +ds.prestn); eq.pag[a.id][mm] = r; return empSalva(); }
     if (ds.pmcancel) { EQUI.pmEdit = null; return render(); }
     if (ds.pmsalva) { const el = t.closest("[data-pid]").querySelector('[data-pmf="v"]'), v = el ? el.value.trim() : ""; eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); const r = Object.assign({}, eq.pag[a.id][m]); if (v === "") delete r.valor; else r.valor = +v.replace(",", "."); eq.pag[a.id][m] = r; EQUI.pmEdit = null; toast("Valor do mês salvo."); return empSalva(); }
+    if (ds.ctanal) { EQUI.ctAnal = ds.ctanal === "1" ? a.id : null; return render(); }
     if (ds.cthist) { EQUI.ctHist = a.id; return render(); }
     if (ds.cthcancel) { EQUI.ctHist = null; return render(); }
     if (ds.cthsalva) { const box = t.closest(".pheditor"), txt = box.querySelector("[data-cthtxt]").value, pago = box.querySelector("[data-cthpago]").checked; let n = 0;
