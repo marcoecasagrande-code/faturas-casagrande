@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v146"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v147"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3672,9 +3672,12 @@ async function ctInbox() {
     for (const x of novos) {
       let o; try { o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b64d(x.iv)}, k, b64d(x.ct)))); } catch (e) { continue; }
       const nz = t => (t || "").normalize("NFD").replace(/[^\w]/g, "").toLowerCase(), alvo = nz(o.conta);
-      const p = (eq.pessoas || []).find(q => q.tipo === "conta" && q.ativo !== false && (nz(q.nome).startsWith(alvo) || alvo.startsWith(nz(q.nome)))); if (!p || !/^\d{4}-\d{2}$/.test(o.mes || "")) continue;
+      let p = (eq.pessoas || []).find(q => q.tipo === "conta" && q.ativo !== false && (nz(q.nome).startsWith(alvo) || alvo.startsWith(nz(q.nome))));
+      /* conta nova vinda do e-mail (ex.: IPTU): cadastra sozinha */
+      if (!p && o.nova && o.conta) { p = Object.assign({id: "q" + uid(), nome: o.conta, tipo: "conta", ativo: true, criado: o.mes, forma: "boleto", variavel: true}, o.nova); eq.pessoas = [...(eq.pessoas || []), p]; }
+      if (!p || !/^\d{4}-\d{2}$/.test(o.mes || "")) continue;
       eq.pag = Object.assign({}, eq.pag); eq.pag[p.id] = Object.assign({}, eq.pag[p.id]);
-      eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.pago ? {pago: true} : {});
+      eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.obs ? {obs: o.obs} : {}, o.pago ? {pago: true} : {});
       done.add(x.id); lan.push(p.nome + " (" + monthLong(o.mes).split(" ")[0] + ")");
     }
     if (lan.length) { S.inbox.done = [...done].slice(-500); empSalva(); toast("Conta recebida por e-mail: " + lan.join(", ") + "."); }
@@ -3683,12 +3686,12 @@ async function ctInbox() {
 setInterval(() => { if (document.visibilityState === "visible") ctInbox(); }, 30 * 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ctInbox(); });
 /* contas da casa: internet, energia, água, escola... */
-const CT_CATS = [["internet", "Internet"], ["energia", "Energia"], ["agua", "Água"], ["escola", "Escola"], ["saude", "Plano de saúde"], ["telefone", "Telefone"], ["condominio", "Condomínio"], ["gas", "Gás"], ["outros", "Outros"]];
+const CT_CATS = [["internet", "Internet"], ["energia", "Energia"], ["agua", "Água"], ["escola", "Escola"], ["saude", "Plano de saúde"], ["imposto", "Imposto (IPTU…)"], ["telefone", "Telefone"], ["condominio", "Condomínio"], ["gas", "Gás"], ["outros", "Outros"]];
 const CT_FORMAS = [["boleto", "Boleto"], ["debito", "Débito automático"], ["pix", "PIX"], ["cartao", "Cartão de crédito"]];
-const CT_SUGEST = [{nome: "Blink", cat: "internet", dia: 10, forma: "boleto", variavel: false, valor: 179}, {nome: "Cemig", cat: "energia"}, {nome: "Copasa", cat: "agua"}, {nome: "Escola Cecília Meireles", cat: "escola", dia: 10, forma: "boleto", variavel: false, valor: 2262}];
+const CT_SUGEST = [{nome: "Blink", cat: "internet", dia: 10, forma: "boleto", variavel: false, valor: 179}, {nome: "Cemig", cat: "energia"}, {nome: "Copasa", cat: "agua"}, {nome: "Escola Cecília Meireles", cat: "escola", dia: 10, forma: "boleto", variavel: false, valor: 2262}, {nome: "IPTU", cat: "imposto", forma: "boleto", avulsa: true}];
 const ctCat = p => (CT_CATS.find(c => c[0] === p.cat) || CT_CATS[CT_CATS.length - 1])[1], ctForma = p => (CT_FORMAS.find(c => c[0] === p.forma) || CT_FORMAS[0])[1];
-const ctValor = (p, m) => { const r = prestMes(p, m); return r.valor != null && r.valor !== "" ? +r.valor : p.variavel ? null : (+p.valor || null); };
-const CT_ICO = {internet: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/>', energia: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', agua: '<path d="M12 2.7s6 6.6 6 11.3a6 6 0 0 1-12 0c0-4.7 6-11.3 6-11.3z"/>', escola: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>', saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>', outros: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
+const ctValor = (p, m) => { const r = prestMes(p, m); return r.valor != null && r.valor !== "" ? +r.valor : p.avulsa ? (r.anexo || r.venc ? null : 0) : p.variavel ? null : (+p.valor || null); };
+const CT_ICO = {internet: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/>', energia: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', agua: '<path d="M12 2.7s6 6.6 6 11.3a6 6 0 0 1-12 0c0-4.7 6-11.3 6-11.3z"/>', escola: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>', saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>', imposto: '<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/>', outros: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
 /* análise da conta de energia: o que a casa comprou da rede x o que injetou (geração própria) */
 function ctAnaliseBox(p) {
   const P = (eqDados().pag || {})[p.id] || {}, L = Object.entries(P).filter(([m, x]) => x.energia && x.energia.cons != null).sort((a, b) => a[0].localeCompare(b[0]));
@@ -3791,7 +3794,7 @@ function eqForm() {
       <label>Como paga<select data-eqf="forma">${CT_FORMAS.map(([v, n]) => `<option value="${v}"${(P.forma || "boleto") === v ? " selected" : ""}>${n}</option>`).join("")}</select></label>
     </div>
     <div class="emprow">
-      <label>Valor<select data-eqf="variavel"><option value="1"${P.variavel !== false ? " selected" : ""}>muda todo mês (informo na fatura)</option><option value="0"${P.variavel === false ? " selected" : ""}>fixo todo mês</option></select></label>
+      <label>Valor<select data-eqf="variavel"><option value="1"${P.variavel !== false && !P.avulsa ? " selected" : ""}>muda todo mês (informo na fatura)</option><option value="0"${P.variavel === false && !P.avulsa ? " selected" : ""}>fixo todo mês</option><option value="a"${P.avulsa ? " selected" : ""}>só em alguns meses (IPTU, anuidades)</option></select></label>
       <label>Valor fixo / mensalidade (R$)<input type="text" inputmode="decimal" data-eqf="valor" value="${P.valor ? esc(fmtMoeda(P.valor)) : ""}" placeholder="só se for fixo"></label>
     </div>
     <div class="emprow">
@@ -3878,7 +3881,7 @@ document.addEventListener("click", ev => {
     const val = k => { const el = document.querySelector(`[data-eqf="${k}"]`); return el ? el.value.trim() : ""; };
     const nome = val("nome"); if (!nome) return toast("Informe o nome.");
     const eq = eqDados(); eq.pessoas = (eq.pessoas || []).slice();
-    const dados = ds.eqsalvar === "clt" ? {nome, tipo: "clt"} : ds.eqsalvar === "conta" ? {nome, tipo: "conta", cat: val("cat") || "outros", dia: val("dia") ? +val("dia") : null, forma: val("forma") || "boleto", variavel: val("variavel") !== "0", valor: parseMoeda(val("valor")), codigo: val("codigo"), pix: fmtDoc(val("pix"))} : {nome, tipo: "terceiro", servico: val("servico"), cobranca: val("cobranca") || "sessao", valor: val("valor") ? +val("valor") : null, dia: val("dia") ? +val("dia") : null, diaSem: val("diaSem") !== "" ? +val("diaSem") : 5, para: val("para"), doc: fmtDoc(val("doc")), pix: fmtDoc(val("pix")), ref: val("ref") || "anterior"};
+    const dados = ds.eqsalvar === "clt" ? {nome, tipo: "clt"} : ds.eqsalvar === "conta" ? {nome, tipo: "conta", cat: val("cat") || "outros", dia: val("dia") ? +val("dia") : null, forma: val("forma") || "boleto", variavel: val("variavel") !== "0", avulsa: val("variavel") === "a", valor: parseMoeda(val("valor")), codigo: val("codigo"), pix: fmtDoc(val("pix"))} : {nome, tipo: "terceiro", servico: val("servico"), cobranca: val("cobranca") || "sessao", valor: val("valor") ? +val("valor") : null, dia: val("dia") ? +val("dia") : null, diaSem: val("diaSem") !== "" ? +val("diaSem") : 5, para: val("para"), doc: fmtDoc(val("doc")), pix: fmtDoc(val("pix")), ref: val("ref") || "anterior"};
     if (EQUI.edit) { const i = eq.pessoas.findIndex(x => x.id === EQUI.edit); if (i >= 0) eq.pessoas[i] = Object.assign({}, eq.pessoas[i], dados); }
     else eq.pessoas.push(Object.assign({id: "q" + uid(), ativo: true, criado: curMonth()}, dados));
     EQUI.form = EQUI.edit = EQUI.ctPre = null; toast("Cadastro salvo."); return empSalva();
