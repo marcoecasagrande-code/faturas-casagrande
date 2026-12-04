@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v157"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v158"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3697,12 +3697,14 @@ async function ctInbox() {
       let p = (eq.pessoas || []).find(q => q.tipo === "conta" && q.ativo !== false && (nz(q.nome).startsWith(alvo) || alvo.startsWith(nz(q.nome))));
       /* conta nova vinda do e-mail (ex.: IPTU): cadastra sozinha */
       if (!p && o.nova && o.conta) { p = Object.assign({id: "q" + uid(), nome: o.nomeConta || o.conta, tipo: "conta", ativo: true, criado: o.mes, forma: "boleto", variavel: true}, o.nova); eq.pessoas = [...(eq.pessoas || []), p]; }
+      /* ajuste de cadastro vindo pela caixa (ex.: dados do contrato) */
+      if (p && o.atualiza && typeof o.atualiza === "object") { Object.assign(p, o.atualiza); if (!o.mes) { done.add(x.id); nFoto++; continue; } }
       if (!p || !/^\d{4}-\d{2}$/.test(o.mes || "")) continue;
       eq.pag = Object.assign({}, eq.pag); eq.pag[p.id] = Object.assign({}, eq.pag[p.id]);
       eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.obs ? {obs: o.obs} : {}, o.pago ? {pago: true} : {});
       done.add(x.id); lan.push(p.nome + " (" + monthLong(o.mes).split(" ")[0] + ")");
     }
-    if (lan.length || nFoto) { S.inbox.done = [...done].slice(-500); empSalva(); toast(lan.length ? "Conta recebida por e-mail: " + lan.join(", ") + "." : "Fotos dos veículos atualizadas."); }
+    if (lan.length || nFoto) { S.inbox.done = [...done].slice(-500); empSalva(); toast(lan.length ? "Conta recebida por e-mail: " + lan.join(", ") + "." : "Cadastro atualizado."); }
     ctRenIptu();
   } catch (e) {} finally { ctInboxRodando = false; }
 }
@@ -3760,7 +3762,8 @@ function contaCard(p) {
     ${p.cat === "financiamento" && p.fIni && p.fN ? (() => { const n = +p.fN, k2 = mesesEntre(p.fIni, mes) + 1, atual = Math.max(0, Math.min(n, k2)); const rest = k2 < 1 ? n : k2 > n ? 0 : n - k2 + (r.pago ? 0 : 1); return `<p class="note ctlinha">${p.credor ? esc(p.credor) + " · " : ""}${k2 < 1 ? `começa em ${esc(monthLong(p.fIni))}` : `parcela <b>${atual}</b> de ${n}`} · ${rest ? `faltam ${rest} · a pagar ≈ <b class="num">${BRL.format(rest * (+p.valor || 0))}</b> · última em ${esc(monthLong(finFim(p)))}` : "quitado"}</p>`; })() : ""}
     <p class="note ctlinha">${esc(venc)} · ${esc(ctForma(p))}${v ? ` · <b class="num">${BRL.format(v)}</b>` : p.variavel ? " · valor muda todo mês" : ""}</p>
     <div class="empcorpo"${ab ? "" : " hidden"}>
-    ${p.codigo ? `<p class="note" style="margin:0 0 4px">Nº do cliente / instalação: <b>${esc(p.codigo)}</b> <button class="docmore" type="button" data-copiar="${esc(p.codigo)}">copiar</button></p>` : ""}
+    ${p.contrato ? `<p class="note" style="margin:0 0 4px"><a href="https://drive.google.com/file/d/${encodeURIComponent(p.contrato)}/view" target="_blank" rel="noopener">📄 Abrir contrato</a></p>` : ""}
+    ${p.codigo ? `<p class="note" style="margin:0 0 4px">${p.cat === "financiamento" ? "Contrato" : "Nº do cliente / instalação"}: <b>${esc(p.codigo)}</b> <button class="docmore" type="button" data-copiar="${esc(p.codigo)}">copiar</button></p>` : ""}
     ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix)}</p>` : ""}
     <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
       ${r.anexo ? `<div class="pmhold ctdoc" data-ctahold="${esc(mes)}" title="Segure 3 segundos para abrir a conta">📄 <b>Conta de ${esc(monthLong(mes).split(" ")[0])}</b>${r.venc ? ` · vence ${esc(r.venc.slice(8, 10) + "/" + r.venc.slice(5, 7))}` : ""}<small>segure 3 s para abrir</small></div>` : ""}
