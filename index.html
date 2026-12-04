@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v160"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v161"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -771,7 +771,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .ctico{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--orange)}.ctico svg{width:22px;height:22px}.ctlinha{margin:6px 0 0}
 .ctdoc{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:8px 10px;margin:0 0 8px;border:1px solid color-mix(in srgb,var(--orange) 40%,var(--line));border-radius:10px;cursor:pointer}.ctdoc small{color:var(--muted);margin-left:auto}.ikey{word-break:break-all;font-size:12px}
 .appnova{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);border-radius:14px;background:var(--surface);border:1px solid var(--orange);box-shadow:0 8px 30px rgba(0,0,0,.35);color:var(--fg)}
-.ctanalbtn{margin:0 0 10px}.vhead{display:flex;gap:12px;align-items:flex-start}.vhead>.foldhead{flex:1;min-width:0}.vhead .eqfoto{width:64px;height:48px;border-radius:10px}.vhead .eqfoto.tem img{object-fit:cover}.comfoto.pessoa .vhead .eqfoto{width:48px;height:56px;border-radius:12px}.comfoto.pessoa .vhead .eqfoto.tem img{object-position:50% 30%}.vtbtn{font:inherit;cursor:pointer;border:0;position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}.vtbtn.segurando::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.35);transform-origin:left;animation:holdx 3s linear forwards;pointer-events:none}
+.ctanalbtn{margin:0 0 10px}.vhead{display:flex;gap:12px;align-items:flex-start}.vhead>.foldhead{flex:1;min-width:0}.vhead .eqfoto{width:64px;height:48px;border-radius:10px}.vhead .eqfoto.tem img{object-fit:cover}.comfoto.pessoa .vhead .eqfoto{width:48px;height:56px;border-radius:12px}.comfoto.pessoa .vhead .eqfoto.tem img{object-position:50% 30%}.contacard{position:relative}.contacard.ordsegura::before{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent,#f5a524);transform-origin:left;animation:holdx 5s linear forwards;border-radius:2px}.contacard.movendo{outline:2px solid var(--accent,#f5a524);outline-offset:2px}.ctmovbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.ctmovbar span{font-weight:600;margin-right:auto}.vtbtn{font:inherit;cursor:pointer;border:0;position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}.vtbtn.segurando::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.35);transform-origin:left;animation:holdx 3s linear forwards;pointer-events:none}
 .enabox h3{margin-bottom:8px}.enakpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.enakpi>div{background:color-mix(in srgb,var(--fg) 5%,transparent);border-radius:10px;padding:8px 10px;min-width:0}.enakpi .lbl{display:block;font-size:11px;color:var(--muted)}.enakpi b{display:block;font-size:16px;margin:2px 0}.enakpi small{color:var(--muted);font-size:11px}
 .enachart svg{width:100%;height:140px;display:block}.ena-c{fill:#7c9cff}.ena-i{fill:#f5a524}.enalabs{display:grid;font-size:10px;color:var(--muted);text-align:center;margin-top:4px}.enaleg{font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.enaleg i{display:inline-block;width:10px;height:10px;border-radius:2px}.enaleg i.ena-c{background:#7c9cff}.enaleg i.ena-i{background:#f5a524}
 .tablewrap{overflow-x:auto;margin:10px 0}.enatab{width:100%;border-collapse:collapse;font-size:12px}.enatab th,.enatab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.enatab th:first-child,.enatab td:first-child{text-align:left}.enatab th{color:var(--muted);font-weight:600}.enatot td{font-weight:700;border-bottom:0}.enanotas{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5}.enanotas li{margin:4px 0}
@@ -3345,6 +3345,16 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => { if (phSegurou && Date.now() - phSegurou < 1500) { phSegurou = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener("pointerup", () => { if (phSegurou) setTimeout(() => { phSegurou = 0; }, 60); }, true);
 const phHoldFim = () => { if (phHold) { clearTimeout(phHold.t); phHold.b.classList.remove("segurando"); phHold = null; } };
+let ctOrdHold = null;
+const ctOrdFim = () => { if (ctOrdHold) { clearTimeout(ctOrdHold.t); ctOrdHold.c.classList.remove("ordsegura"); ctOrdHold = null; } };
+document.addEventListener("pointerdown", e => {
+  const c = e.target.closest && e.target.closest("[data-ctord]"); if (!c) return;
+  if (e.target.closest("input,select,textarea,a,[data-ctchold],[data-ctpaghold],[data-ctahold],[data-ctmov],.eqfoto,.empbox,.enabox")) return;
+  ctOrdFim(); c.classList.add("ordsegura");
+  ctOrdHold = {c, x: e.clientX, y: e.clientY, t: setTimeout(() => { ctOrdHold = null; c.classList.remove("ordsegura"); phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (er) {} EQUI.ctMover = c.dataset.pid; render(); toast("Use ▲ e ▼ para mudar a posição."); }, 5000)};
+}, true);
+["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, ctOrdFim, true));
+document.addEventListener("pointermove", e => { if (ctOrdHold && Math.hypot(e.clientX - ctOrdHold.x, e.clientY - ctOrdHold.y) > 12) ctOrdFim(); }, true);
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest && e.target.closest("[data-ctchold],[data-ctpaghold],[data-phold],[data-ehold],[data-adhold],[data-athold],[data-pmhold],[data-ctahold]"); if (!b) return;
   const c = b.closest("[data-pid],[data-eid]"); if (!c) return;
@@ -3751,13 +3761,27 @@ function ctAnaliseBox(p) {
     </ul>
     <p class="note" style="margin:6px 0 0"><button class="docmore" type="button" data-ctanal="0">fechar análise</button></p></div>`;
 }
+/* ordem das contas: padrão (vencimento, financiamentos no fim) ou a escolhida segurando 5 s */
+function ctOrdenadas(contas) {
+  const pad0 = contas.slice().sort((a, b) => ((a.cat === "financiamento") - (b.cat === "financiamento")) || ((+a.dia || 99) - (+b.dia || 99)));
+  return pad0.map((p, i) => [p, p.ordem != null ? +p.ordem : 1000 + i]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+}
+function ctMover(pid, d) {
+  const eq = eqDados(), lst = ctOrdenadas(eqPessoas().filter(p => p.tipo === "conta" && p.ativo !== false)), i = lst.findIndex(p => p.id === pid), j = i + d;
+  if (i < 0 || j < 0 || j >= lst.length) return;
+  [lst[i], lst[j]] = [lst[j], lst[i]];
+  lst.forEach((p, k) => { const q = (eq.pessoas || []).find(x => x.id === p.id); if (q) q.ordem = k; });
+  empSalva();
+}
 function contaCard(p) {
   const mes = curMonth(), r = prestMes(p, mes), v = ctValor(p, mes), ano = String(new Date().getFullYear()), k = "pc:" + p.id, ab = isOpen(k);
   const H = Object.entries((eqDados().pag || {})[p.id] || {}).filter(([m, x]) => m <= mes && ((m < mes && x.valor) || x.pago)).sort((a, b) => b[0].localeCompare(a[0]));
   const pagAno = H.filter(([m, x]) => m.startsWith(ano) && x.pago).reduce((t, [m]) => t + (ctValor(p, m) || 0), 0);
   const media = (() => { const vs = H.slice(0, 6).map(([m]) => ctValor(p, m)).filter(x => x); return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : 0; })();
   const venc = p.dia ? "vence dia " + diaTxt(p.dia) : "sem vencimento";
-  return `<section class="panel prestcard contacard" data-pid="${esc(p.id)}">
+  const mov = EQUI.ctMover === p.id;
+  return `<section class="panel prestcard contacard${mov ? " movendo" : ""}" data-pid="${esc(p.id)}" data-ctord="1">
+    ${mov ? `<div class="ctmovbar"><span>Mover esta conta</span><button class="btn small" type="button" data-ctmov="-1" aria-label="Subir">▲ subir</button><button class="btn small" type="button" data-ctmov="1" aria-label="Descer">▼ descer</button><button class="btn small primary" type="button" data-ctmov="ok">Pronto</button></div>` : ""}
     <div class="emphead"><span class="ctico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${CT_ICO[p.cat] || CT_ICO.outros}</svg></span><div class="emptit"><button type="button" class="empnome" data-fold="${esc(k)}" aria-expanded="${ab}"><h2>${esc(p.nome)}</h2></button><div class="emptags"><span class="vtag">${esc(ctCat(p))}</span>${r.pago ? '<span class="vtag ok">paga</span>' : ""}</div></div><button type="button" class="empchev" data-fold="${esc(k)}" aria-expanded="${ab}" aria-label="Abrir ou fechar os dados"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     ${p.cat === "financiamento" && p.fIni && p.fN ? (() => { const n = +p.fN, k2 = mesesEntre(p.fIni, mes) + 1, atual = Math.max(0, Math.min(n, k2)); const rest = k2 < 1 ? n : k2 > n ? 0 : n - k2 + (r.pago ? 0 : 1); return `<p class="note ctlinha">${p.credor ? esc(p.credor) + " · " : ""}${k2 < 1 ? `começa em ${esc(monthLong(p.fIni))}` : `parcela <b>${atual}</b> de ${n}`} · ${rest ? `faltam ${rest} · a pagar ≈ <b class="num">${BRL.format(rest * (+p.valor || 0))}</b> · última em ${esc(monthLong(finFim(p)))}` : "quitado"}</p>`; })() : ""}
     <p class="note ctlinha">${esc(venc)} · ${esc(ctForma(p))}${v ? ` · <b class="num">${BRL.format(v)}</b>` : p.avulsa ? " · só em alguns meses" : p.variavel ? " · valor muda todo mês" : ""}</p>
@@ -3870,7 +3894,7 @@ function renderEquipe(v) {
   const resumo = `<div class="strip eqstrip"><div><span class="lbl">Funcionárias · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoClt)}</b><small>${clt.length} ativa${clt.length === 1 ? "" : "s"} · salários</small></div><div><span class="lbl">Prestadores · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoPrest)}</b><small>${prest.length} ativo${prest.length === 1 ? "" : "s"}</small></div>${contas.length ? `<div><span class="lbl">Contas · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoCt)}</b><small>${contas.length} conta${contas.length === 1 ? "" : "s"}${contas.some(p => ctValor(p, mes) == null) ? " · falta valor" : ""}</small></div>` : ""}<div><span class="lbl">Total do mês</span><b class="num">${BRL.format(custoClt + custoPrest + custoCt)}</b><small>sem encargos</small></div></div>`;
   const secClt = clt.length ? `<div class="docsec">Funcionárias ativas</div>${clt.map(empregadaPanel).join("")}` : `<div class="docsec">Funcionárias ativas</div><div class="panel empty">Nenhuma funcionária ativa. Reative uma abaixo ou cadastre uma nova.</div>`;
   const secPrest = `<div class="docsec">Prestadores de serviço</div>${prest.length ? `<div class="docgrid g2">${prest.map(prestCard).join("")}</div>` : '<div class="panel empty">Nenhum prestador cadastrado. Use "+ Prestador de serviço" para incluir terapias, aulas, diaristas e outros.</div>'}`;
-  const secContas = `<div class="docsec">Contas da casa</div>${contas.length ? `<div class="docgrid g2">${contas.slice().sort((a, b) => ((a.cat === "financiamento") - (b.cat === "financiamento")) || ((+a.dia || 99) - (+b.dia || 99))).map(contaCard).join("")}</div>` : '<div class="panel empty">Nenhuma conta cadastrada. Use "+ Contas" para incluir internet, energia, água, escola e outras.</div>'}`;
+  const secContas = `<div class="docsec">Contas da casa</div>${contas.length ? `<div class="docgrid g2">${ctOrdenadas(contas).map(contaCard).join("")}</div>` : '<div class="panel empty">Nenhuma conta cadastrada. Use "+ Contas" para incluir internet, energia, água, escola e outras.</div>'}`;
   const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : p.tipo === "conta" ? "conta encerrada" : esc(p.servico || "prestador")}</small></span><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>`).join("")}</div></div>` : "";
   const resMes = eqResumo(clt, prest);
   v.innerHTML = head + pagarHojePanel() + eqForm() + resumo + resMes + secClt + secPrest + secContas + secInat;
@@ -3931,6 +3955,7 @@ document.addEventListener("click", ev => {
     if (ds.prestn) { const mm = ds.mes || m; eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); const r = Object.assign({}, eq.pag[a.id][mm]); r.n = Math.max(0, (+r.n || 0) + +ds.prestn); eq.pag[a.id][mm] = r; return empSalva(); }
     if (ds.pmcancel) { EQUI.pmEdit = null; return render(); }
     if (ds.pmsalva) { const el = t.closest("[data-pid]").querySelector('[data-pmf="v"]'), v = el ? el.value.trim() : ""; eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); const r = Object.assign({}, eq.pag[a.id][m]); if (v === "") delete r.valor; else r.valor = +v.replace(",", "."); eq.pag[a.id][m] = r; EQUI.pmEdit = null; toast("Valor do mês salvo."); return empSalva(); }
+    if (ds.ctmov) { if (ds.ctmov === "ok") EQUI.ctMover = null; else ctMover(a.id, +ds.ctmov); return render(); }
     if (ds.ctanal) { EQUI.ctAnal = ds.ctanal === "1" ? a.id : null; return render(); }
     if (ds.cthist) { EQUI.ctHist = a.id; return render(); }
     if (ds.cthcancel) { EQUI.ctHist = null; return render(); }
