@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v141"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v142"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3631,7 +3631,7 @@ function prestHist(p) {
 /* versão nova do app: ao voltar para o app, recarrega sozinho; em uso, mostra um aviso para atualizar */
 (() => {
   const m = document.querySelector('meta[name="app-ver"]'); if (!m) return;
-  const num = t => +((/faturas-v(\d+)/.exec(t || "") || [])[1] || 0), atual = num(m.content); let avisou = false;
+  const num = t => +((/faturas-v(\d+)/.exec(t || "") || [])[1] || 0), atual = num(m.content); if (!atual) return; let avisou = false;
   const atualizar = async () => {
     try { sessionStorage.setItem("appAtualizou", String(Date.now())); } catch (e) {}
     try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
