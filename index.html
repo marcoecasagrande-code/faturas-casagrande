@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v144"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v145"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -2520,7 +2520,6 @@ function patSVG(recs) {
     if (ends.length && ends[0].y < yMin) ends.forEach((e, i) => e.y = yMin + i * gap);
     const lx = W - R + 18;
     ends.forEach(e => { const a = e.s.a, col = e.s.total ? "var(--fg)" : assetColor(a), px = e.s.pts[e.s.pts.length - 1];
-      g += `<path d="M${(px[0] + 6).toFixed(1)},${px[1].toFixed(1)} C${(lx - 8).toFixed(1)},${px[1].toFixed(1)} ${(lx - 12).toFixed(1)},${e.y.toFixed(1)} ${(lx - 4).toFixed(1)},${e.y.toFixed(1)}" class="evolead" style="stroke:${col}"/>`;
       const nome = esc(a.nome) + (a.sub ? " " + esc(subCurto(a.sub)) : "");
       g += umaLinha
         ? `<text x="${lx}" y="${(e.y + 4).toFixed(1)}" class="evolab"><tspan style="fill:${col}">●</tspan> ${nome}<tspan class="evoval" dx="8">${BRL0.format(e.v)}</tspan></text>`
