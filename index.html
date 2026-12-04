@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v155"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v156"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3221,7 +3221,7 @@ function docCard(e, q) {
   const nCx = e.cx.reduce((a, c) => a + (c.q || 0), 0), resumo = e.f.length ? e.f.length + (e.f.length === 1 ? " documento" : " documentos") : nCx + (nCx === 1 ? " foto" : " fotos");
   const venc = docVencidos(e), alerta = e.k === "e" ? (empAtiva(e) ? '<span class="vtag ok">Ativa</span>' : '<span class="vtag">Desligada</span>') : venc.length ? `<span class="vtag bad" title="${esc(venc.map(x => x.c).join(", "))}">⚠ ${venc.length} vencido${venc.length > 1 ? "s" : ""}</span>` : "";
   const hd = foldHead(k, esc(e.nome), resumo).replace(/aria-expanded="(true|false)"/, `aria-expanded="${aberto}"`);
-  const vf = e.k === "v" ? "v:" + e.nome : e.k === "p" ? docFotoPess(e.nome) : e.k === "e" ? docFotoFunc(e.nome) : "", temF = vf && (eqDados().fotos || {})[vf];
+  const vf = e.k === "v" ? "v:" + e.nome : e.k === "p" ? docFotoPess(e.nome) : e.k === "e" ? docFotoFunc(e.nome, e.id) : "", temF = vf && (eqDados().fotos || {})[vf];
   const hd2 = vf && (temF || aberto) ? `<div class="vhead">${fotoBox(vf, e.nome)}${hd}</div>` : hd;
   return `<section class="panel doccard foldpanel${aberto ? " aberto" : ""}${ativo ? "" : " vendido"}${e.k === "v" || alerta ? " complaca" : ""}${vf && (temF || aberto) ? " comfoto" + (e.k !== "v" ? " pessoa" : "") : ""}">${hd2}${e.k === "v" ? docPlaca(e) : alerta ? `<div class="placatop">${alerta}</div>` : ""}
     <div class="dockeys">${docKeys(e)}${e.k !== "v" ? "" : DOCUI.stConf === e.id ? `<span class="docconf">${ativo ? "Tirar da garagem?" : "Voltar para a garagem?"}<button class="btn small primary" type="button" data-docstok="${esc(e.id)}">Sim</button><button class="btn small" type="button" data-docstno="1">Não</button></span>` : `<button class="docst" type="button" data-docst="${esc(e.id)}" aria-pressed="${ativo}" title="Segure por 3 segundos para mudar">${ativo ? "Na garagem" : "Vendido"}</button>`}</div>
@@ -3250,9 +3250,10 @@ function docFotoPess(nome) {
   return o || k;
 }
 /* funcionária: usa a mesma foto do cadastro da equipe, se houver */
-function docFotoFunc(nome) {
+function docFotoFunc(nome, id) {
   const nz = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\(.*?\)/g, "").trim().split(/\s+/), a = nz(nome), F = eqDados().fotos || {};
   if (F["e:" + nome]) return "e:" + nome;
+  if (id && F[id]) return id;
   const p = (eqDados().pessoas || []).find(q => { const b = nz(q.nome); return b[0] === a[0] && (b.length < 2 || a.includes(b[b.length - 1]) || b.includes(a[a.length - 1])); });
   return p ? p.id : "e:" + nome;
 }
