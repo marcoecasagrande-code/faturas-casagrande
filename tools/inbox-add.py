@@ -14,7 +14,8 @@ def b64e(b): return base64.urlsafe_b64encode(b).decode().rstrip("=")
 def b64d(t): return base64.urlsafe_b64decode(t + "=" * (-len(t) % 4))
 
 key = b64d(os.environ["INBOX_KEY"].strip())
-novos = json.loads(sys.argv[1])
+arg = sys.argv[1]
+novos = json.load(open(arg[1:])) if arg.startswith("@") else json.loads(arg)
 caminho = os.path.join(os.path.dirname(__file__), "..", "inbox", "contas.json")
 lista = json.load(open(caminho)) if os.path.exists(caminho) else []
 ids = {x["id"] for x in lista}
