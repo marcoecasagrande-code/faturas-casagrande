@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v179"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v180"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -365,12 +365,27 @@ a.dk:hover{outline:1px solid var(--line)}
 .irlist label{flex:1;display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:13.5px;min-width:0}
 .irlist input{margin-top:2px;accent-color:#F6A06A;width:16px;height:16px;flex:none}
 .irlist li.ok span{color:var(--muted);text-decoration:line-through}
-.irlist .iranexo{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative}
-.irlist .iranexo:hover{border-color:var(--orange);color:var(--orange)}
-.irlist .iranexo.tem{color:var(--orange);border-color:color-mix(in srgb,var(--orange) 45%,transparent);text-decoration:none}
-.irlist .iranexo.enviando{opacity:.6;pointer-events:none}
-.irlist .iranexo.segurando{background:linear-gradient(90deg,color-mix(in srgb,#E5484D 30%,transparent) 0 0) no-repeat;background-size:0 100%;animation:iraHold 3s linear forwards}
+.iranexo{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative}
+.iranexo:hover{border-color:var(--orange);color:var(--orange)}
+.iranexo.tem{color:var(--orange);border-color:color-mix(in srgb,var(--orange) 45%,transparent);text-decoration:none}
+.iranexo.enviando{opacity:.6;pointer-events:none}
+.iranexo.segurando{background:linear-gradient(90deg,color-mix(in srgb,#E5484D 30%,transparent) 0 0) no-repeat;background-size:0 100%;animation:iraHold 3s linear forwards}
 @keyframes iraHold{to{background-size:100% 100%}}
+.irdarf table{width:100%;border-collapse:collapse;font-size:14px}
+.irdarf th,.irdarf td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.irdarf th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.irdarf td.num{text-align:right;white-space:nowrap}
+.irdarf .dst{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1px solid var(--line);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;overflow:hidden;background:transparent;font-family:inherit;color:var(--muted)}
+.irdarf .dst.ok{color:#30A46C;border-color:color-mix(in srgb,#30A46C 50%,transparent)}
+.irdarf .dst.pend{color:var(--orange);border-color:color-mix(in srgb,var(--orange) 50%,transparent)}
+.irdarf .dst.segurando::after{content:"";position:absolute;inset:0;background:currentColor;opacity:.18;transform-origin:left;animation:holdx 3s linear forwards}
+.irdarf .dsub{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.irdarf tfoot td{font-weight:700;border-bottom:0}
+.irdarf .twrap{overflow-x:auto}
+.irdarf .dst{white-space:nowrap}
+.irdarf .dvm{display:none}
+@media (max-width:560px){.irdarf .dv{display:none}.irdarf .dvm{display:block}.irdarf th,.irdarf td{padding:8px 5px}.irdarf .iranexo{max-width:96px}}
+.irdarf .iranexo{max-width:160px}
 .irview{position:fixed;inset:0;z-index:9000;background:rgba(10,12,16,.88);display:flex;flex-direction:column}
 .irview header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));color:#fff;font-size:14px}
 .irview header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3087,7 +3102,7 @@ $("#newsPer").addEventListener("click", e => { const b = e.target.closest("butto
 document.addEventListener("change", e => { if (e.target.matches && e.target.matches("[data-qsv]")) { STATE.q = Object.assign({who: "all", mode: "sum", semViagem: true}, STATE.q); STATE.q.semViagem = e.target.checked; render(); } });
 /* ======================= IMPOSTO DE RENDA ======================= */
 const IRUI = {ano: null, notaForm: false};
-const irS = () => { const s = STATE.settings; if (!s.ir) s.ir = {}; const ir = s.ir; ["done", "items", "hide", "prazos", "recibos", "decl", "arq"].forEach(k => { if (!ir[k] || typeof ir[k] !== "object") ir[k] = {}; }); if (!Array.isArray(ir.notas)) ir.notas = []; if (!Array.isArray(ir.comprovantes)) ir.comprovantes = []; if (!ir.historico || typeof ir.historico !== "object") ir.historico = {}; return ir; };
+const irS = () => { const s = STATE.settings; if (!s.ir) s.ir = {}; const ir = s.ir; ["done", "items", "hide", "prazos", "recibos", "decl", "arq", "darfs"].forEach(k => { if (!ir[k] || typeof ir[k] !== "object") ir[k] = {}; }); if (!Array.isArray(ir.notas)) ir.notas = []; if (!Array.isArray(ir.comprovantes)) ir.comprovantes = []; if (!ir.historico || typeof ir.historico !== "object") ir.historico = {}; return ir; };
 const irSave = () => { Store.saveSettings(); render(); };
 const anoBasePadrao = () => { const d = new Date(); return d.getMonth() < 5 ? d.getFullYear() - 1 : d.getFullYear(); };
 const iso = (y, m, d) => y + "-" + pad(m) + "-" + pad(d);
@@ -3246,7 +3261,7 @@ function renderIR(v) {
     })()}</div>`;
   v.innerHTML = `<div class="panel c12 irhead"><div><h2>Imposto de renda</h2><p class="hint">Organize a declaração ${P.Y} da família: prazos, documentos, despesas dedutíveis, notas de corretagem e a declaração entregue.</p></div>
     <div class="irbtns"><label class="irano">Ano-base <select data-irano="1">${anos.map(a => `<option value="${a}" ${a === ano ? "selected" : ""}>${a} (declaração ${a + 1}${ir.decl[a] ? " · entregue" : ""})</option>`).join("")}</select></label></div></div>
-    <div class="grid">${irEvolucaoPanel()}${prazos}${check}${irComprovantesPanel(ano)}${desp}${notasP}${declP}</div>`;
+    <div class="grid">${irEvolucaoPanel()}${prazos}${check}${irComprovantesPanel(ano)}${desp}${notasP}${irDarfPanel(ir, ano)}${declP}</div>`;
 }
 
 /* leitor da declaração (PDF gerado pelo programa IRPF) */
@@ -3906,6 +3921,7 @@ async function ctInbox() {
       /* fatura de cartão enviada pela caixa: fica aguardando o "Revisar e importar" */
       if (o.fatura && typeof o.pdf === "string") { if (!FAT_PEND.some(f => f.id === x.id)) FAT_PEND.push({id: x.id, nome: o.nome, pdf: o.pdf}); continue; }
       /* datas da família (aniversários e casamento) para as decorações */
+      if (o.irDarfs && typeof o.irDarfs === "object") { const ir = irS(); const D = Object.assign({}, ir.darfs); Object.entries(o.irDarfs).forEach(([ano, L]) => { if (Array.isArray(L)) { const velho = {}; (D[ano] || []).forEach(d => velho[d.mes] = d); D[ano] = L.map(d => Object.assign({}, d, velho[d.mes] && velho[d.mes].paga ? {paga: true} : {})); } }); ir.darfs = D; done.add(x.id); nFoto++; continue; }
       if (Array.isArray(o.aniversarios)) { eq.aniversarios = o.aniversarios.filter(a => a && a.nome && /^\d{4}-\d{2}-\d{2}$/.test(a.data || "")); done.add(x.id); nFoto++; FESTA.chave = null; setTimeout(festaAplica, 300); continue; }
       /* miniatura de veículo */
       if (o.foto && /^data:image\/(jpeg|png|webp);base64,/.test(o.data || "")) { eq.fotos = Object.assign({}, eq.fotos); if (o.troca || !eq.fotos[o.foto]) eq.fotos[o.foto] = o.data; done.add(x.id); nFoto++; continue; }
@@ -4383,6 +4399,34 @@ document.addEventListener("pointermove", e => { if (IRA.hold && Math.hypot(e.cli
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (IRA.hold && (ev !== "pointerleave" || e.target === IRA.hold.b)) irHoldFim(); }, true));
 document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-iraver]")) e.preventDefault(); });
 
+
+/* ---------- IR: guias DARF de renda variável (apurações mensais da MyCapital) ---------- */
+const MESES_NOME = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function irDarfPanel(ir, ano) {
+  const L = ((ir.darfs || {})[ano] || []).slice().sort((a, b) => a.mes.localeCompare(b.mes));
+  const fmtD = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "—";
+  const pago = L.filter(d => d.valor > 0), tot = pago.reduce((s, d) => s + d.valor, 0), aberto = pago.filter(d => !d.paga).reduce((s, d) => s + d.valor, 0);
+  const linhas = L.map(d => {
+    const m = +d.mes.slice(5, 7), nome = MESES_NOME[m - 1], id = "darf-" + d.mes;
+    const st = d.valor > 0 ? `<button type="button" class="dst ${d.paga ? "ok" : "pend"}" data-irdarfpaga="${esc(d.mes)}" title="Segure 3 segundos para ${d.paga ? "desmarcar" : "marcar como paga"}">${d.paga ? "Paga" : "A confirmar"}</button>` : `<span class="dsub">sem imposto</span>`;
+    return `<tr><td><b>${nome[0].toUpperCase() + nome.slice(1)}</b>${d.venc && d.valor > 0 ? `<span class="dsub dvm">vence ${fmtD(d.venc)}</span>` : ""}${d.obs ? `<span class="dsub">${esc(d.obs)}</span>` : ""}</td><td class="num">${d.valor > 0 ? BRL.format(d.valor) : "—"}</td><td class="dv">${fmtD(d.venc)}</td><td>${st}</td><td>${d.valor > 0 ? irAnexoBtn(id, ir, ano) : ""}</td></tr>`;
+  }).join("");
+  const corpo = L.length ? `<div class="twrap"><table><thead><tr><th>Mês</th><th style="text-align:right">DARF 6015</th><th class="dv">Vencimento</th><th>Situação</th><th>Guia</th></tr></thead><tbody>${linhas}</tbody><tfoot><tr><td>Total ${ano}</td><td class="num">${BRL.format(tot)}</td><td class="dv"></td><td colspan="2">${aberto > 0 ? `<span class="dsub">${BRL.format(aberto)} a confirmar</span>` : pago.length ? `<span class="dsub">todas pagas</span>` : ""}</td></tr></tfoot></table></div>` : `<p class="empty">Nenhuma apuração registrada para ${ano}.</p>`;
+  return `<div class="panel c12 irdarf"><h2>Renda variável · DARFs ${ano}</h2><p class="hint">Apurações mensais da MyCapital (ações, código 6015), Marco. Segure 3 segundos na situação para marcar a guia como paga; toque em <b>📎 Enviar</b> para guardar o comprovante.</p>${corpo}</div>`;
+}
+const IRD = {hold: null, segurou: 0};
+const irdFim = () => { if (IRD.hold) { clearTimeout(IRD.hold.t); IRD.hold.b.classList.remove("segurando"); IRD.hold = null; } };
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest && e.target.closest("[data-irdarfpaga]"); if (!b) return; irdFim(); b.classList.add("segurando");
+  IRD.hold = {b, x: e.clientX, y: e.clientY, t: setTimeout(() => { IRD.hold = null; IRD.segurou = Date.now(); b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {}
+    const ir = irS(), ano = IRUI.ano, L = (ir.darfs[ano] || []).map(d => d.mes === b.dataset.irdarfpaga ? Object.assign({}, d, {paga: !d.paga}) : d);
+    ir.darfs = Object.assign({}, ir.darfs, {[ano]: L}); irSave(); toast("Situação da guia atualizada.");
+  }, 3000)};
+}, true);
+document.addEventListener("pointermove", e => { if (IRD.hold && Math.hypot(e.clientX - IRD.hold.x, e.clientY - IRD.hold.y) > 12) irdFim(); }, true);
+["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (IRD.hold && (ev !== "pointerleave" || e.target === IRD.hold.b)) irdFim(); }, true));
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-irdarfpaga]"); if (b && Date.now() - IRD.segurou > 800) toast("Segure 3 segundos para mudar a situação."); }, true);
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-irdarfpaga]")) e.preventDefault(); });
 /* ---------- Datas festivas: Natal, Réveillon, Carnaval, Páscoa, Festa Junina e aniversários ---------- */
 const FESTA = {chave: null, chuvaFeita: false};
 function festaPascoa(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
