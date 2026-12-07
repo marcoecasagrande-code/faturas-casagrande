@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v185"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v186"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3916,6 +3916,7 @@ const b64d = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")),
 const b64e = u => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 let ctInboxRodando = false, ctInboxUlt = 0;
 /* IPTU da casa: o nome leva o endereço */
+function hojeISO() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function ctRenIptu() { let ren = 0; (eqDados().pessoas || []).forEach(q => { if (q.tipo === "conta" && q.nome === "IPTU" && q.codigo === "983003 021 001-1") { q.nome = "IPTU · Rua Olga Fratezzi, 501"; ren = 1; } }); if (ren) empSalva(); return ren; }
 const FAT_PEND = [];
 function fatPendDone(id) { const S = STATE.settings; S.inbox = Object.assign({}, S.inbox); S.inbox.done = [...new Set([...(S.inbox.done || []), id])].slice(-500); Store.saveSettings(); }
@@ -4025,7 +4026,7 @@ function contaCard(p) {
     <p class="note ctlinha">${esc(venc)} · ${esc(ctForma(p))}${v ? ` · <b class="num">${BRL.format(v)}</b>` : p.avulsa ? " · só em alguns meses" : p.variavel ? " · valor muda todo mês" : ""}</p>
     <div class="empcorpo"${ab ? "" : " hidden"}>
     ${p.contrato ? `<div class="pmhold ctdoc" data-ctchold="${esc(p.contrato)}" title="Segure 3 segundos para abrir o contrato">📄 <b>Contrato do financiamento</b>${p.credor ? ` · ${esc(p.credor)}` : ""}<small>segure 3 s para abrir</small></div>` : ""}
-    ${(Array.isArray(p.docs) ? p.docs : []).filter(d => d && d.id).map(d => `<div class="pmhold ctdoc" data-ctchold="${esc(d.id)}" title="Segure 3 segundos para abrir">📄 <b>${esc(d.nome || "Documento")}</b>${d.sub ? ` · ${esc(d.sub)}` : ""}<small>segure 3 s para abrir</small></div>`).join("")}
+    ${(Array.isArray(p.docs) ? p.docs : []).filter(d => d && d.id && (!d.fim || d.fim >= hojeISO()) && (!d.ini || d.ini <= hojeISO())).map(d => `<div class="pmhold ctdoc" data-ctchold="${esc(d.id)}" title="Segure 3 segundos para abrir">📄 <b>${esc(d.nome || "Documento")}</b>${d.sub ? ` · ${esc(d.sub)}` : ""}<small>segure 3 s para abrir</small></div>`).join("")}
     ${p.codigo ? `<p class="note" style="margin:0 0 4px">${p.cat === "financiamento" ? "Contrato" : "Nº do cliente / instalação"}: <b>${esc(p.codigo)}</b> <button class="docmore" type="button" data-copiar="${esc(p.codigo)}">copiar</button></p>` : ""}
     ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix)}</p>` : ""}
     <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
