@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v181"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v182"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3102,7 +3102,7 @@ $("#newsPer").addEventListener("click", e => { const b = e.target.closest("butto
 document.addEventListener("change", e => { if (e.target.matches && e.target.matches("[data-qsv]")) { STATE.q = Object.assign({who: "all", mode: "sum", semViagem: true}, STATE.q); STATE.q.semViagem = e.target.checked; render(); } });
 /* ======================= IMPOSTO DE RENDA ======================= */
 const IRUI = {ano: null, notaForm: false};
-const irS = () => { const s = STATE.settings; if (!s.ir) s.ir = {}; const ir = s.ir; ["done", "items", "hide", "prazos", "recibos", "decl", "arq", "darfs"].forEach(k => { if (!ir[k] || typeof ir[k] !== "object") ir[k] = {}; }); if (!Array.isArray(ir.notas)) ir.notas = []; if (!Array.isArray(ir.comprovantes)) ir.comprovantes = []; if (!ir.historico || typeof ir.historico !== "object") ir.historico = {}; return ir; };
+const irS = () => { const s = STATE.settings; if (!s.ir) s.ir = {}; const ir = s.ir; ["done", "items", "hide", "prazos", "recibos", "decl", "arq", "darfs", "dedut"].forEach(k => { if (!ir[k] || typeof ir[k] !== "object") ir[k] = {}; }); if (!Array.isArray(ir.notas)) ir.notas = []; if (!Array.isArray(ir.comprovantes)) ir.comprovantes = []; if (!ir.historico || typeof ir.historico !== "object") ir.historico = {}; return ir; };
 const irSave = () => { Store.saveSettings(); render(); };
 const anoBasePadrao = () => { const d = new Date(); return d.getMonth() < 5 ? d.getFullYear() - 1 : d.getFullYear(); };
 const iso = (y, m, d) => y + "-" + pad(m) + "-" + pad(d);
@@ -3205,23 +3205,37 @@ function renderIR(v) {
   const tx = (STATE.demo || !STATE.statements.length ? [] : allTx()).filter(t => t.amount > 0 && t.month && +t.month.slice(0, 4) === ano && (t.c === "Saúde" || t.c === "Educação"));
   const FARMA = /DROGA|FARMA|RAIA|PANVEL|PACHECO|PAGUE ?MENOS|ARAUJO|VENANCIO|PHARMA|OTICA/;
   const ACAD = /ACADEMIA|SMART ?FIT|BLUEFIT|BODYTECH|SELFIT|GYM|CROSSFIT|PILATES/;
-  const tipo = t => t.c === "Educação" ? (/ESCOLA|COLEGIO|FACULDADE|UNIVERSIDADE|MENSALIDADE|ENSINO|EDUCACIONAL/.test(norm(t.desc)) ? "edu" : "edux") : FARMA.test(norm(t.desc)) || ACAD.test(norm(t.desc)) ? "saudex" : "saude";
+  const tipo = t => t.c === "Educação" ? (/ESCOLA|COLEGIO|FACULDADE|UNIVERSIDADE|MENSALIDADE|ENSINO|EDUCACIONAL/.test(norm(t.desc)) ? "edu" : "edux") : /FISIO|ALINHAR|CLINICA|HOSPITAL|ODONTO|LABORAT/.test(norm(t.desc)) ? "saude" : FARMA.test(norm(t.desc)) || ACAD.test(norm(t.desc)) ? "saudex" : "saude";
   const pessoas = [...new Set(tx.map(t => t.who || "Sem titular"))].sort();
   const rec = ir.recibos[ano] || {};
   const grp = {}; tx.forEach(t => { const k = merchantKey(t.desc) + "|" + (t.who || ""); const g = grp[k] || (grp[k] = {k, nome: merchantKey(t.desc) || t.desc, who: t.who || "—", tipo: tipo(t), total: 0, n: 0}); g.total += t.amount; g.n++; });
   const lista = Object.values(grp).sort((a, b) => b.total - a.total);
   const soma = (p, tp) => lista.filter(g => (p == null || g.who === p) && g.tipo === tp).reduce((a, g) => a + g.total, 0);
   const TIPO = {saude: ["Saúde dedutível", "ok"], edu: ["Educação (limite)", "ok"], saudex: ["Farmácia/academia: não deduz", "no"], edux: ["Cursos/livros: não deduz", "no"]};
-  const kDesp = "ir:desp", nDesp = tx.length ? lista.length : 0;
-  const desp = `<div class="panel c12 irdesp ${foldCls(kDesp)}">${foldHead(kDesp, `Despesas dedutíveis · ${ano}`, nDesp ? nDesp + (nDesp === 1 ? " estabelecimento" : " estabelecimentos") : "nenhum gasto")}${foldBody(kDesp)}<p class="hint">Gastos de Saúde e Educação pagos nas faturas de ${ano}. O cartão não serve de comprovante: a Receita pede o recibo com CPF ou CNPJ de quem prestou o serviço.</p>
-    ${!tx.length ? `<p class="empty">Nenhum gasto de Saúde ou Educação nas faturas de ${ano}${STATE.demo ? " (os dados de exemplo não entram aqui)" : ""}.</p>` : `
-    <div class="irppl">${pessoas.map(p => { const s = soma(p, "saude"), e = soma(p, "edu"); return `<div class="irpp"><span class="irpn"><i style="background:${personColor(p)}"></i>${esc(p)}</span>
+  // recibos e notas pagos fora do cartão (Pix, boleto, transferência)
+  const DD = ((ir.dedut || {})[ano] || []).filter(d => d && d.valor > 0);
+  const quemDD = d => d.quem && d.quem !== "?" ? d.quem : (d.pago || "Sem titular");
+  const pessoasAll = [...new Set(pessoas.concat(DD.map(quemDD)))].sort();
+  const somaDD = (p, tp) => DD.filter(d => quemDD(d) === p && d.tipo === tp).reduce((a, d) => a + d.valor, 0);
+  const chaveP = n => norm(n || "").replace(/\b(LTDA|ME|EIRELI|S\/?A|SERVICOS?|SAUDE|CLINICA|DE|DA|DO|E)\b/g, " ").split(/\s+/).filter(w => w.length >= 4)[0] || "";
+  const noCartao = new Set(lista.map(g => chaveP(g.nome)).filter(Boolean));
+  const grpDD = {}; DD.forEach(d => { const k = (d.doc || d.prest) + "|" + quemDD(d) + "|" + d.tipo; const g = grpDD[k] || (grpDD[k] = {prest: d.prest, doc: d.doc, quem: quemDD(d), conf: !!d.conf || !d.quem || d.quem === "?", pago: d.pago, forma: d.forma || "", tipo: d.tipo, total: 0, n: 0, ult: ""}); g.total += d.valor; g.n++; if ((d.data || "") > g.ult) g.ult = d.data || ""; });
+  const listaDD = Object.values(grpDD).sort((a, b) => a.quem.localeCompare(b.quem) || b.total - a.total);
+  const kDesp = "ir:desp", nDesp = (tx.length ? lista.length : 0) + listaDD.length;
+  // uma lista só: cartão + recibos/notas, com a forma de pagamento numa coluna
+  const linhas = lista.map(g => ({nome: g.nome, doc: "", quem: g.who, tipo: g.tipo, total: g.total, n: g.n, forma: "Cartão", k: g.k, conf: false, pago: ""}))
+    .concat(listaDD.map(g => ({nome: g.prest, doc: g.doc || "", quem: g.quem, tipo: g.tipo === "edu" ? "edu" : "saude", total: g.total, n: g.n, forma: g.forma || (noCartao.has(chaveP(g.prest)) ? "Cartão? (prestador também na fatura)" : "Pix, transferência ou boleto"), k: null, conf: g.conf, pago: g.pago, dup: noCartao.has(chaveP(g.prest))})))
+    .sort((a, b) => a.quem.localeCompare(b.quem) || (TIPO[a.tipo][1] === "no") - (TIPO[b.tipo][1] === "no") || b.total - a.total);
+  const tabela = !linhas.length ? `<p class="empty">Nenhuma despesa de Saúde ou Educação em ${ano}${STATE.demo ? " (os dados de exemplo não entram aqui)" : ""}.</p>` : `<div class="tablewrap"><table class="irtab"><thead><tr><th>Comprovante</th><th>Prestador</th><th>Pessoa</th><th>Tipo</th><th>Como foi pago</th><th class="r">Pago no ano</th></tr></thead><tbody>
+    ${linhas.map(g => `<tr class="${TIPO[g.tipo][1] === "no" ? "irno" : ""}"><td>${TIPO[g.tipo][1] === "no" ? '<span class="note">—</span>' : g.k ? `<input type="checkbox" data-irrec="${esc(g.k)}" ${rec[g.k] ? "checked" : ""} aria-label="Recibo guardado">` : '<span class="irtag ok" title="Nota ou recibo já guardado na pasta do IR">✓</span>'}</td><td>${esc(g.nome)} <span class="note">· ${g.n}×</span>${g.doc ? `<span class="note" style="display:block">${esc(g.doc)}</span>` : ""}${g.dup ? ' <span class="irtag no" title="O mesmo prestador aparece também no cartão: confira para não deduzir duas vezes">também no cartão</span>' : ""}</td><td>${esc(g.quem)}${g.conf ? ' <span class="note">(a confirmar)</span>' : ""}${g.pago && g.pago !== g.quem ? `<span class="note" style="display:block">pago por ${esc(g.pago)}</span>` : ""}</td><td><span class="irtag ${TIPO[g.tipo][1]}">${TIPO[g.tipo][0]}</span></td><td><span class="note">${esc(g.forma)}</span></td><td class="r num">${BRL.format(g.total)}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  const desp = `<div class="panel c12 irdesp ${foldCls(kDesp)}">${foldHead(kDesp, `Despesas dedutíveis · ${ano}`, nDesp ? nDesp + (nDesp === 1 ? " item" : " itens") : "nenhum gasto")}${foldBody(kDesp)}<p class="hint">Tudo o que foi pago em ${ano} com Saúde e Educação, no cartão ou por Pix e transferência. A coluna "Como foi pago" mostra a forma. A Receita pede o recibo ou a nota com CPF ou CNPJ de quem prestou o serviço.</p>
+    ${pessoasAll.length ? `<div class="irppl">${pessoasAll.map(p => { const s = soma(p, "saude") + somaDD(p, "saude"), e = soma(p, "edu") + somaDD(p, "edu"); return `<div class="irpp"><span class="irpn"><i style="background:${personColor(p)}"></i>${esc(p)}</span>
       <div><span class="note">Saúde dedutível</span><b class="num">${BRL.format(s)}</b><span class="note">sem limite</span></div>
       <div><span class="note">Educação</span><b class="num">${BRL.format(Math.min(e, 3561.5))}</b><span class="note">${e > 3561.5 ? "de " + BRL.format(e) + " · limite R$ 3.561,50 por aluno" : "limite R$ 3.561,50 por aluno"}</span></div>
-      <div><span class="note">Não deduz</span><b class="num">${BRL.format(soma(p, "saudex") + soma(p, "edux"))}</b><span class="note">farmácia, academia, cursos livres</span></div></div>`; }).join("")}</div>
-    <div class="tablewrap"><table class="irtab"><thead><tr><th>Recibo</th><th>Estabelecimento</th><th>Pessoa</th><th>Tipo</th><th class="r">Pago no ano</th></tr></thead><tbody>
-    ${lista.map(g => `<tr class="${TIPO[g.tipo][1] === "no" ? "irno" : ""}"><td>${TIPO[g.tipo][1] === "no" ? '<span class="note">—</span>' : `<input type="checkbox" data-irrec="${esc(g.k)}" ${rec[g.k] ? "checked" : ""} aria-label="Recibo guardado">`}</td><td>${esc(g.nome)} <span class="note">· ${g.n}×</span></td><td>${esc(g.who)}</td><td><span class="irtag ${TIPO[g.tipo][1]}">${TIPO[g.tipo][0]}</span></td><td class="r num">${BRL.format(g.total)}</td></tr>`).join("")}
-    </tbody></table></div><p class="note" style="margin:8px 0 0">O limite de educação vale por aluno (titular ou dependente), não por cartão. Psicólogo, dentista, exames e plano de saúde deduzem sem limite. Regras do IRPF 2026; confira se mudarem.</p>`}</div></div>`;
+      <div><span class="note">Não deduz</span><b class="num">${BRL.format(soma(p, "saudex") + soma(p, "edux"))}</b><span class="note">farmácia, academia, cursos livres</span></div></div>`; }).join("")}</div>` : ""}
+    ${tabela}
+    <p class="note" style="margin:8px 0 0">O limite de educação vale por aluno (titular ou dependente), não por cartão. Psicólogo, dentista, fisioterapia, exames e plano de saúde deduzem sem limite. Regras do IRPF; confira se mudarem.</p></div></div>`;
   // notas de corretagem
   const notas = ir.notas.filter(n => (n.data || "").slice(0, 4) === String(ano)).sort((a, b) => b.data.localeCompare(a.data));
   const tN = k => notas.reduce((a, n) => a + (+n[k] || 0), 0);
@@ -3921,6 +3935,7 @@ async function ctInbox() {
       /* fatura de cartão enviada pela caixa: fica aguardando o "Revisar e importar" */
       if (o.fatura && typeof o.pdf === "string") { if (!FAT_PEND.some(f => f.id === x.id)) FAT_PEND.push({id: x.id, nome: o.nome, pdf: o.pdf}); continue; }
       /* datas da família (aniversários e casamento) para as decorações */
+      if (o.irDedut && typeof o.irDedut === "object") { const ir = irS(); const D = Object.assign({}, ir.dedut); Object.entries(o.irDedut).forEach(([ano, L]) => { if (Array.isArray(L)) { const m = {}; (D[ano] || []).forEach(d => m[d.id] = d); L.forEach(d => { if (d && d.id) m[d.id] = Object.assign({}, m[d.id], d); }); D[ano] = Object.values(m); } }); ir.dedut = D; done.add(x.id); nFoto++; continue; }
       if (o.irDarfs && typeof o.irDarfs === "object") { const ir = irS(); const D = Object.assign({}, ir.darfs); Object.entries(o.irDarfs).forEach(([ano, L]) => { if (Array.isArray(L)) { const m = {}; (D[ano] || []).forEach(d => m[d.mes] = d); L.forEach(d => { const v = m[d.mes]; m[d.mes] = Object.assign({}, d, v && v.paga ? {paga: true} : {}); }); D[ano] = Object.values(m); } }); ir.darfs = D; done.add(x.id); nFoto++; continue; }
       if (Array.isArray(o.aniversarios)) { eq.aniversarios = o.aniversarios.filter(a => a && a.nome && /^\d{4}-\d{2}-\d{2}$/.test(a.data || "")); done.add(x.id); nFoto++; FESTA.chave = null; setTimeout(festaAplica, 300); continue; }
       /* miniatura de veículo */
