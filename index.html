@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v184"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v185"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3965,7 +3965,7 @@ const CT_SUGEST = [{nome: "Blink", cat: "internet", dia: 10, forma: "boleto", va
 const ctCat = p => (CT_CATS.find(c => c[0] === p.cat) || CT_CATS[CT_CATS.length - 1])[1], ctForma = p => (CT_FORMAS.find(c => c[0] === p.forma) || CT_FORMAS[0])[1];
 const finFim = p => p.fIni && p.fN ? addMonth(p.fIni, +p.fN - 1) : null;
 const ctValor = (p, m) => { const r = prestMes(p, m); if (p.cat === "financiamento" && p.fIni && p.fN && (m < p.fIni || m > finFim(p)) && !(r.valor != null && r.valor !== "")) return 0; return r.valor != null && r.valor !== "" ? +r.valor : p.avulsa ? (r.anexo || r.venc ? null : 0) : p.variavel ? null : (+p.valor || null); };
-const CT_ICO = {internet: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/>', energia: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', agua: '<path d="M12 2.7s6 6.6 6 11.3a6 6 0 0 1-12 0c0-4.7 6-11.3 6-11.3z"/>', escola: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>', saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>', financiamento: '<path d="M5 17h14l-1.5-5.5a2 2 0 0 0-1.9-1.5H8.4a2 2 0 0 0-1.9 1.5z"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/><path d="M12 3v4M10 5h4"/>', imposto: '<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/>', outros: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
+const CT_ICO = {veiculo: '<path d="M5 17h14v-4.5l-1.8-4.6A2 2 0 0 0 15.3 6.6H8.7a2 2 0 0 0-1.9 1.3L5 12.5z"/><path d="M5 12.5h14"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/>', internet: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/>', energia: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', agua: '<path d="M12 2.7s6 6.6 6 11.3a6 6 0 0 1-12 0c0-4.7 6-11.3 6-11.3z"/>', escola: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>', saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>', financiamento: '<path d="M5 17h14l-1.5-5.5a2 2 0 0 0-1.9-1.5H8.4a2 2 0 0 0-1.9 1.5z"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/><path d="M12 3v4M10 5h4"/>', imposto: '<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/>', outros: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
 /* análise da conta de energia: o que a casa comprou da rede x o que injetou (geração própria) */
 function ctAnaliseBox(p) {
   const P = (eqDados().pag || {})[p.id] || {}, L = Object.entries(P).filter(([m, x]) => x.energia && x.energia.cons != null).sort((a, b) => a[0].localeCompare(b[0]));
@@ -4025,6 +4025,7 @@ function contaCard(p) {
     <p class="note ctlinha">${esc(venc)} · ${esc(ctForma(p))}${v ? ` · <b class="num">${BRL.format(v)}</b>` : p.avulsa ? " · só em alguns meses" : p.variavel ? " · valor muda todo mês" : ""}</p>
     <div class="empcorpo"${ab ? "" : " hidden"}>
     ${p.contrato ? `<div class="pmhold ctdoc" data-ctchold="${esc(p.contrato)}" title="Segure 3 segundos para abrir o contrato">📄 <b>Contrato do financiamento</b>${p.credor ? ` · ${esc(p.credor)}` : ""}<small>segure 3 s para abrir</small></div>` : ""}
+    ${(Array.isArray(p.docs) ? p.docs : []).filter(d => d && d.id).map(d => `<div class="pmhold ctdoc" data-ctchold="${esc(d.id)}" title="Segure 3 segundos para abrir">📄 <b>${esc(d.nome || "Documento")}</b>${d.sub ? ` · ${esc(d.sub)}` : ""}<small>segure 3 s para abrir</small></div>`).join("")}
     ${p.codigo ? `<p class="note" style="margin:0 0 4px">${p.cat === "financiamento" ? "Contrato" : "Nº do cliente / instalação"}: <b>${esc(p.codigo)}</b> <button class="docmore" type="button" data-copiar="${esc(p.codigo)}">copiar</button></p>` : ""}
     ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix)}</p>` : ""}
     <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
