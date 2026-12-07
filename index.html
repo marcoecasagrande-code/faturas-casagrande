@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v178"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v179"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -365,6 +365,19 @@ a.dk:hover{outline:1px solid var(--line)}
 .irlist label{flex:1;display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:13.5px;min-width:0}
 .irlist input{margin-top:2px;accent-color:#F6A06A;width:16px;height:16px;flex:none}
 .irlist li.ok span{color:var(--muted);text-decoration:line-through}
+.irlist .iranexo{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative}
+.irlist .iranexo:hover{border-color:var(--orange);color:var(--orange)}
+.irlist .iranexo.tem{color:var(--orange);border-color:color-mix(in srgb,var(--orange) 45%,transparent);text-decoration:none}
+.irlist .iranexo.enviando{opacity:.6;pointer-events:none}
+.irlist .iranexo.segurando{background:linear-gradient(90deg,color-mix(in srgb,#E5484D 30%,transparent) 0 0) no-repeat;background-size:0 100%;animation:iraHold 3s linear forwards}
+@keyframes iraHold{to{background-size:100% 100%}}
+.irview{position:fixed;inset:0;z-index:9000;background:rgba(10,12,16,.88);display:flex;flex-direction:column}
+.irview header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));color:#fff;font-size:14px}
+.irview header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irview header button{border:0;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font:inherit;padding:6px 12px;cursor:pointer}
+.irview .irvbody{flex:1;overflow:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:12px}
+.irview canvas,.irview img{max-width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.irview .irvmsg{color:#ddd;margin-top:40px}
 .irx{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer}.irx:hover{background:var(--surface-2);color:var(--fg)}
 .iradd{display:flex;gap:8px;margin-top:12px}.iradd input{flex:1}
 .linkbtn{border:0;background:none;color:var(--accent);font:inherit;font-size:12.5px;padding:8px 0 0;cursor:pointer}
@@ -802,6 +815,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .enachart svg{width:100%;height:140px;display:block}.ena-c{fill:#7c9cff}.ena-i{fill:#f5a524}.enalabs{display:grid;font-size:10px;color:var(--muted);text-align:center;margin-top:4px}.enaleg{font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.enaleg i{display:inline-block;width:10px;height:10px;border-radius:2px}.enaleg i.ena-c{background:#7c9cff}.enaleg i.ena-i{background:#f5a524}
 .tablewrap{overflow-x:auto;margin:10px 0}.enatab{width:100%;border-collapse:collapse;font-size:12px}.enatab th,.enatab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.enatab th:first-child,.enatab td:first-child{text-align:left}.enatab th{color:var(--muted);font-weight:600}.enatot td{font-weight:700;border-bottom:0}.enanotas{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5}.enanotas li{margin:4px 0}
 @media (max-width:640px){.enakpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* ---------- Datas festivas ---------- */
 body.festa .top{padding-top:44px}
 .festa-faixa{position:absolute;left:0;right:0;top:0;height:42px;pointer-events:none;z-index:2;overflow:hidden}
@@ -1109,6 +1123,7 @@ const Store = {
     if (!db || !id) return this.initLocal();
     if (window.__fbModoAlice) { this.family = true; STATE.mode = "cloud"; STATE.home = false; STATE.module = "transacoes"; setStatus("ok", "Conectada como Alice"); txInit(db); return render(); }
     this.family = !!window.__fbLogin;
+    this.db = db; this.base = this.family ? "faturas" : "data/users/" + id;
     txInit(db);
     this.col = db.collection(this.family ? "faturas" : "data/users/" + id);
     let first = true;
@@ -3072,7 +3087,7 @@ $("#newsPer").addEventListener("click", e => { const b = e.target.closest("butto
 document.addEventListener("change", e => { if (e.target.matches && e.target.matches("[data-qsv]")) { STATE.q = Object.assign({who: "all", mode: "sum", semViagem: true}, STATE.q); STATE.q.semViagem = e.target.checked; render(); } });
 /* ======================= IMPOSTO DE RENDA ======================= */
 const IRUI = {ano: null, notaForm: false};
-const irS = () => { const s = STATE.settings; if (!s.ir) s.ir = {}; const ir = s.ir; ["done", "items", "hide", "prazos", "recibos", "decl"].forEach(k => { if (!ir[k] || typeof ir[k] !== "object") ir[k] = {}; }); if (!Array.isArray(ir.notas)) ir.notas = []; if (!Array.isArray(ir.comprovantes)) ir.comprovantes = []; if (!ir.historico || typeof ir.historico !== "object") ir.historico = {}; return ir; };
+const irS = () => { const s = STATE.settings; if (!s.ir) s.ir = {}; const ir = s.ir; ["done", "items", "hide", "prazos", "recibos", "decl", "arq"].forEach(k => { if (!ir[k] || typeof ir[k] !== "object") ir[k] = {}; }); if (!Array.isArray(ir.notas)) ir.notas = []; if (!Array.isArray(ir.comprovantes)) ir.comprovantes = []; if (!ir.historico || typeof ir.historico !== "object") ir.historico = {}; return ir; };
 const irSave = () => { Store.saveSettings(); render(); };
 const anoBasePadrao = () => { const d = new Date(); return d.getMonth() < 5 ? d.getFullYear() - 1 : d.getFullYear(); };
 const iso = (y, m, d) => y + "-" + pad(m) + "-" + pad(d);
@@ -3166,9 +3181,9 @@ function renderIR(v) {
   const itens = irItensPadrao().filter(i => !hide.includes(i.id)).concat((ir.items[ano] || []).map(i => Object.assign({grupo: "Seus itens"}, i)));
   const nDone = itens.filter(i => done[i.id]).length;
   const grupos = [...new Set(itens.map(i => i.grupo))];
-  const check = `<div class="panel c7 ircheck"><div class="ph"><div><h2>Checklist de documentos</h2><p class="hint">Marque o que já chegou. Fica salvo para a família.</p></div><span class="irprog num">${nDone}/${itens.length}</span></div>
+  const check = `<div class="panel c7 ircheck"><div class="ph"><div><h2>Checklist de documentos</h2><p class="hint">Marque o que já chegou ou toque em <b>📎 Enviar</b> para guardar o arquivo (PDF ou foto). Toque no arquivo para abrir; segure 3 segundos para tirar.</p></div><span class="irprog num">${nDone}/${itens.length}</span></div>
     <div class="irbar"><i style="width:${itens.length ? nDone / itens.length * 100 : 0}%"></i></div>
-    ${grupos.map(g => `<h3 class="irgh">${esc(g)}</h3><ul class="irlist">${itens.filter(i => i.grupo === g).map(i => `<li class="${done[i.id] ? "ok" : ""}"><label><input type="checkbox" data-irdone="${esc(i.id)}" ${done[i.id] ? "checked" : ""}><span>${esc(i.txt)}</span></label><button type="button" class="irx" data-irdel="${esc(i.id)}" aria-label="Remover item" title="Remover">×</button></li>`).join("")}</ul>`).join("")}
+    ${grupos.map(g => `<h3 class="irgh">${esc(g)}</h3><ul class="irlist">${itens.filter(i => i.grupo === g).map(i => `<li class="${done[i.id] ? "ok" : ""}"><label><input type="checkbox" data-irdone="${esc(i.id)}" ${done[i.id] ? "checked" : ""}><span>${esc(i.txt)}</span></label>${irAnexoBtn(i.id, ir, ano)}<button type="button" class="irx" data-irdel="${esc(i.id)}" aria-label="Remover item" title="Remover">×</button></li>`).join("")}</ul>`).join("")}
     <form class="iradd" data-iradd="1"><input type="text" name="txt" placeholder="Adicionar documento…" maxlength="120"><button class="btn small" type="submit">Adicionar</button></form>
     ${hide.length ? `<button type="button" class="linkbtn" data-irreset="1">Mostrar ${hide.length} item${hide.length > 1 ? "s" : ""} removido${hide.length > 1 ? "s" : ""}</button>` : ""}</div>`;
   // despesas dedutíveis (pela fatura do ano: é quando o pagamento aconteceu)
@@ -4303,11 +4318,70 @@ function pintaOlho() {
   const t = OCULTO_ESC ? "Mostrar valores" : "Ocultar valores";
   b.setAttribute("aria-label", t); b.title = t; b.setAttribute("aria-pressed", String(!OCULTO_ESC));
 }
-$("#eyeBtn").addEventListener("click", () => { OCULTO_ESC = !OCULTO_ESC; pintaOlho(); render(); });
-pintaOlho();
-render();
-Store.init();
-})();
+/* ---------- IR: arquivos anexados aos itens do checklist (informes, recibos) ---------- */
+const IRA = {pedaco: 700000, max: 8 * 1024 * 1024, hold: null, segurou: 0};
+function irAnexoBtn(id, ir, ano) {
+  const a = ((ir.arq || {})[ano] || {})[id];
+  if (a) return `<button type="button" class="iranexo tem" data-iraver="${esc(id)}" title="Toque para abrir · segure 3 segundos para tirar o arquivo">📄 ${esc(a.nome)}</button>`;
+  return `<button type="button" class="iranexo" data-iraup="${esc(id)}" title="Enviar o arquivo (PDF ou foto)">📎 Enviar</button>`;
+}
+function irArqCol() { return Store.db && Store.base ? Store.db.collection(Store.base + "/ir/arquivos") : null; }
+const irArqIn = document.createElement("input"); irArqIn.type = "file"; irArqIn.accept = "application/pdf,.pdf,image/*"; irArqIn.hidden = true; document.body.appendChild(irArqIn);
+irArqIn.addEventListener("change", async () => {
+  const f = irArqIn.files[0], id = irArqIn.dataset.item, ano = IRUI.ano; irArqIn.value = ""; if (!f || !id) return;
+  const col = irArqCol(); if (!col) return toast("Entre com a conta da família para enviar arquivos.");
+  if (f.size > IRA.max) return toast("Arquivo grande demais (máximo 8 MB).");
+  const btn = document.querySelector(`[data-iraup="${CSS.escape(id)}"]`); if (btn) { btn.classList.add("enviando"); btn.textContent = "Enviando…"; }
+  try {
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+    const fid = "a" + uid(), n = Math.max(1, Math.ceil(b64.length / IRA.pedaco)), tipo = f.type || (/\.pdf$/i.test(f.name) ? "application/pdf" : "");
+    for (let k = 0; k < n; k++) await col.doc(fid + "_" + k).set({nome: f.name, tipo, parte: k, de: n, b64: b64.slice(k * IRA.pedaco, (k + 1) * IRA.pedaco)});
+    const ir = irS(); const velho = (ir.arq[ano] || {})[id];
+    ir.arq[ano] = Object.assign({}, ir.arq[ano], {[id]: {fid, n, nome: f.name, tipo, tam: f.size, em: todayISO()}});
+    ir.done[ano] = Object.assign({}, ir.done[ano], {[id]: true});
+    irSave(); toast("Arquivo salvo e item marcado.");
+    if (velho) irArqApaga(velho);
+  } catch (e) { toast("Não consegui salvar o arquivo. Tente de novo."); render(); }
+});
+function irArqApaga(a) { const col = irArqCol(); if (!col || !a || !a.fid) return; for (let k = 0; k < (a.n || 1); k++) col.doc(a.fid + "_" + k).delete().catch(() => {}); }
+async function irArqAbre(a) {
+  const ov = document.createElement("div"); ov.className = "irview"; ov.setAttribute("role", "dialog");
+  ov.innerHTML = `<header><b></b><button type="button">Fechar</button></header><div class="irvbody"><p class="irvmsg">Abrindo…</p></div>`;
+  ov.querySelector("b").textContent = a.nome; const body = ov.querySelector(".irvbody");
+  const fecha = () => { ov.remove(); document.removeEventListener("keydown", esc_); }; const esc_ = e => { if (e.key === "Escape") fecha(); };
+  ov.querySelector("header button").onclick = fecha; document.addEventListener("keydown", esc_); document.body.appendChild(ov);
+  try {
+    const col = irArqCol(); if (!col) throw new Error("sem db");
+    const partes = await Promise.all(Array.from({length: a.n || 1}, (_, k) => col.doc(a.fid + "_" + k).get()));
+    const b64 = partes.map(p => (p.data() || {}).b64 || "").join(""); if (!b64) throw new Error("vazio");
+    const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    body.innerHTML = "";
+    if (/pdf/.test(a.tipo) || /\.pdf$/i.test(a.nome)) {
+      const lib = await loadPdfJs(); const doc = await lib.getDocument({data: u8}).promise;
+      const larg = Math.min(body.clientWidth || 800, 900);
+      for (let pg = 1; pg <= doc.numPages; pg++) { const page = await doc.getPage(pg); const v1 = page.getViewport({scale: 1}); const sc = larg / v1.width * (window.devicePixelRatio || 1); const vp = page.getViewport({scale: sc});
+        const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; cv.style.width = larg + "px"; body.appendChild(cv); await page.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise; }
+    } else { const img = document.createElement("img"); img.alt = a.nome; img.src = URL.createObjectURL(new Blob([u8], {type: a.tipo || "image/jpeg"})); body.appendChild(img); }
+  } catch (e) { console.warn("irArqAbre", e); body.innerHTML = '<p class="irvmsg">Não consegui abrir este arquivo.</p>'; }
+}
+document.addEventListener("click", e => {
+  if (STATE.module !== "ir") return;
+  const up = e.target.closest("[data-iraup]"); if (up) { e.preventDefault(); irArqIn.dataset.item = up.dataset.iraup; return irArqIn.click(); }
+  const ver = e.target.closest("[data-iraver]"); if (!ver) return; e.preventDefault();
+  if (Date.now() - IRA.segurou < 800) return;
+  const a = ((irS().arq || {})[IRUI.ano] || {})[ver.dataset.iraver]; if (a) irArqAbre(a);
+}, true);
+const irHoldFim = () => { if (IRA.hold) { clearTimeout(IRA.hold.t); IRA.hold.b.classList.remove("segurando"); IRA.hold = null; } };
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest && e.target.closest("[data-iraver]"); if (!b) return; irHoldFim(); b.classList.add("segurando");
+  IRA.hold = {b, x: e.clientX, y: e.clientY, t: setTimeout(() => { IRA.hold = null; IRA.segurou = Date.now(); b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {}
+    const ir = irS(), ano = IRUI.ano, id = b.dataset.iraver, a = (ir.arq[ano] || {})[id]; if (!a) return;
+    const m = Object.assign({}, ir.arq[ano]); delete m[id]; ir.arq[ano] = m; irSave(); irArqApaga(a); toast("Arquivo tirado do item.");
+  }, 3000)};
+}, true);
+document.addEventListener("pointermove", e => { if (IRA.hold && Math.hypot(e.clientX - IRA.hold.x, e.clientY - IRA.hold.y) > 12) irHoldFim(); }, true);
+["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (IRA.hold && (ev !== "pointerleave" || e.target === IRA.hold.b)) irHoldFim(); }, true));
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-iraver]")) e.preventDefault(); });
 
 /* ---------- Datas festivas: Natal, Réveillon, Carnaval, Páscoa, Festa Junina e aniversários ---------- */
 const FESTA = {chave: null, chuvaFeita: false};
@@ -4414,6 +4488,12 @@ function festaAplica() {
 }
 festaAplica(); setTimeout(festaAplica, 3000); setTimeout(festaAplica, 9000); setInterval(festaAplica, 60000);
 addEventListener("resize", () => { clearTimeout(FESTA.rz); FESTA.rz = setTimeout(festaAplica, 250); });
+$("#eyeBtn").addEventListener("click", () => { OCULTO_ESC = !OCULTO_ESC; pintaOlho(); render(); });
+pintaOlho();
+render();
+Store.init();
+})();
+
 </script>
 
 </body>
