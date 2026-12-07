@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v183"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v184"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3959,7 +3959,7 @@ async function ctInbox() {
 setInterval(() => { if (document.visibilityState === "visible") ctInbox(); }, 30 * 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ctInbox(); });
 /* contas da casa: internet, energia, água, escola... */
-const CT_CATS = [["internet", "Internet"], ["energia", "Energia"], ["agua", "Água"], ["escola", "Escola"], ["saude", "Plano de saúde"], ["imposto", "Imposto (IPTU…)"], ["financiamento", "Financiamento"], ["telefone", "Telefone"], ["condominio", "Condomínio"], ["gas", "Gás"], ["outros", "Outros"]];
+const CT_CATS = [["internet", "Internet"], ["energia", "Energia"], ["agua", "Água"], ["escola", "Escola"], ["saude", "Plano de saúde"], ["imposto", "Imposto (IPTU…)"], ["financiamento", "Financiamento"], ["telefone", "Telefone"], ["condominio", "Condomínio"], ["veiculo", "Veículo (IPVA, seguro…)"], ["gas", "Gás"], ["outros", "Outros"]];
 const CT_FORMAS = [["boleto", "Boleto"], ["guia", "Guia (impostos)"], ["debito", "Débito automático"], ["pix", "PIX"], ["cartao", "Cartão de crédito"]];
 const CT_SUGEST = [{nome: "Blink", cat: "internet", dia: 10, forma: "boleto", variavel: false, valor: 179}, {nome: "Cemig", cat: "energia"}, {nome: "Copasa", cat: "agua"}, {nome: "Escola Cecília Meireles", cat: "escola", dia: 10, forma: "boleto", variavel: false, valor: 2262}, {nome: "IPTU", cat: "imposto", forma: "boleto", avulsa: true}];
 const ctCat = p => (CT_CATS.find(c => c[0] === p.cat) || CT_CATS[CT_CATS.length - 1])[1], ctForma = p => (CT_FORMAS.find(c => c[0] === p.forma) || CT_FORMAS[0])[1];
