@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v174"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v175"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -802,6 +802,40 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .enachart svg{width:100%;height:140px;display:block}.ena-c{fill:#7c9cff}.ena-i{fill:#f5a524}.enalabs{display:grid;font-size:10px;color:var(--muted);text-align:center;margin-top:4px}.enaleg{font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.enaleg i{display:inline-block;width:10px;height:10px;border-radius:2px}.enaleg i.ena-c{background:#7c9cff}.enaleg i.ena-i{background:#f5a524}
 .tablewrap{overflow-x:auto;margin:10px 0}.enatab{width:100%;border-collapse:collapse;font-size:12px}.enatab th,.enatab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.enatab th:first-child,.enatab td:first-child{text-align:left}.enatab th{color:var(--muted);font-weight:600}.enatot td{font-weight:700;border-bottom:0}.enanotas{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5}.enanotas li{margin:4px 0}
 @media (max-width:640px){.enakpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---------- Datas festivas ---------- */
+body.festa .top{padding-top:44px}
+.festa-faixa{position:absolute;left:0;right:0;top:0;height:42px;pointer-events:none;z-index:2;overflow:hidden}
+.festa-faixa svg{display:block;width:100%;height:42px}
+.brand{position:relative}
+.festa-acess{position:absolute;pointer-events:none;z-index:3}
+.festa-card{position:relative;display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 44px 12px 14px;border-radius:var(--r);background:var(--surface);box-shadow:var(--cardsh);border:1px solid var(--line);overflow:hidden}
+.festa-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,var(--fz1),var(--fz2),var(--fz3))}
+.festa-card .fc-ico{flex:none;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--fz1) 16%,transparent)}
+.festa-card .fc-ico svg{width:34px;height:34px}
+.festa-card .fc-txt{min-width:0}
+.festa-card b{display:block;font-family:var(--f-display);font-size:18px;line-height:1.2;letter-spacing:-.01em;color:var(--fz1)}
+.festa-card span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.festa-card .fc-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+.festa-card .fc-x:hover{background:var(--surface-2)}
+.festa-chuva{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+.festa-chuva i{position:absolute;top:-24px;display:block;will-change:transform,opacity}
+body.festa-natal{--fz1:#E5484D;--fz2:#30A46C;--fz3:#F5C451}
+body.festa-reveillon{--fz1:#E3B341;--fz2:#C9CED8;--fz3:#FFE7A3}
+body.festa-carnaval{--fz1:#D6409F;--fz2:#F5B70A;--fz3:#12A594}
+body.festa-pascoa{--fz1:#B48AE0;--fz2:#F3A6C6;--fz3:#8FD3B8}
+body.festa-junina{--fz1:#E5484D;--fz2:#F5B70A;--fz3:#3E8EED}
+body.festa-aniv{--fz1:var(--orange);--fz2:#D6409F;--fz3:#3E8EED}
+body.festa-casamento{--fz1:#E5484D;--fz2:#F3A6C6;--fz3:#E3B341}
+:root:not([data-theme="dark"]) body.festa-reveillon{--fz1:#9A6B00}
+:root:not([data-theme="dark"]) body.festa-pascoa{--fz1:#7A4DB8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.festa-reveillon{--fz1:#E3B341}:root:not([data-theme="light"]) body.festa-pascoa{--fz1:#B48AE0}}
+@media (prefers-reduced-motion:no-preference){
+.festa-faixa .pisca{animation:festaPisca 2.4s ease-in-out infinite}
+.festa-faixa .balanca{transform-box:fill-box;transform-origin:50% 0;animation:festaBalanca 3.2s ease-in-out infinite}
+@keyframes festaPisca{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes festaBalanca{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+}
+@media (max-width:420px){.festa-card b{font-size:16.5px}.festa-card .fc-ico{width:40px;height:40px}.festa-card .fc-ico svg{width:30px;height:30px}}
 </style>
 <script>
 (() => {
@@ -3854,6 +3888,8 @@ async function ctInbox() {
       if (Array.isArray(o.txAlice)) { if (!TX.col) continue; let okTx = true; for (const it of o.txAlice) { try { const b = Object.assign({}, it); const id = b.id; delete b.id; await TX.col.doc(id).set(b); } catch (er) { okTx = false; } } if (okTx) { done.add(x.id); nFoto++; } continue; }
       /* fatura de cartão enviada pela caixa: fica aguardando o "Revisar e importar" */
       if (o.fatura && typeof o.pdf === "string") { if (!FAT_PEND.some(f => f.id === x.id)) FAT_PEND.push({id: x.id, nome: o.nome, pdf: o.pdf}); continue; }
+      /* datas da família (aniversários e casamento) para as decorações */
+      if (Array.isArray(o.aniversarios)) { eq.aniversarios = o.aniversarios.filter(a => a && a.nome && /^\d{4}-\d{2}-\d{2}$/.test(a.data || "")); done.add(x.id); nFoto++; FESTA.chave = null; setTimeout(festaAplica, 300); continue; }
       /* miniatura de veículo */
       if (o.foto && /^data:image\/(jpeg|png|webp);base64,/.test(o.data || "")) { eq.fotos = Object.assign({}, eq.fotos); if (o.troca || !eq.fotos[o.foto]) eq.fotos[o.foto] = o.data; done.add(x.id); nFoto++; continue; }
       const nz = t => (t || "").normalize("NFD").replace(/[^\w]/g, "").toLowerCase(), alvo = nz(o.conta);
@@ -4271,6 +4307,111 @@ render();
 Store.init();
 })();
 
+/* ---------- Datas festivas: Natal, Réveillon, Carnaval, Páscoa, Festa Junina e aniversários ---------- */
+const FESTA = {chave: null, chuvaFeita: false};
+function festaPascoa(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
+function festaAniversarios() { let L = window.__festaAniv; if (!L) { try { L = ((STATE.settings || {}).equipe || {}).aniversarios; } catch (e) {} } return Array.isArray(L) ? L : []; }
+function festaHoje(agora) {
+  if (window.__festaForce) return window.__festaForce;
+  const d = agora || festaRef(), y = d.getFullYear(), hoje = new Date(y, d.getMonth(), d.getDate()), md = (d.getMonth() + 1) * 100 + d.getDate();
+  const mmdd = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const doDia = festaAniversarios().filter(p => p && p.nome && String(p.data || "").slice(-5) === mmdd), cas = doDia.find(p => p.tipo === "casamento"), niver = doDia.filter(p => p.tipo !== "casamento");
+  if (cas && !niver.length) return {id: "casamento", nomes: cas.nome, anos: /^\d{4}-/.test(cas.data) ? y - +cas.data.slice(0, 4) : null};
+  if (niver.length) return {id: "aniv", pessoas: niver.map(p => ({nome: p.nome, idade: /^\d{4}-/.test(p.data) ? y - +p.data.slice(0, 4) : null}))};
+  const dp = Math.round((hoje - festaPascoa(y)) / 864e5);
+  if (dp >= -50 && dp <= -46) return {id: "carnaval"};
+  if (dp >= -7 && dp <= 0) return {id: "pascoa"};
+  if (md >= 1201 && md <= 1226) return {id: "natal"};
+  if (md >= 1227 || md <= 103) return {id: "reveillon"};
+  if (md >= 601 && md <= 630) return {id: "junina"};
+  return null;
+}
+function festaRef() { return window.__festaData ? new Date(window.__festaData + "T12:00:00") : new Date(); }
+function festaDias(alvo) { const d = festaRef(), h = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((alvo - h) / 864e5); }
+const FESTA_ICO = {
+  natal: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l3 4.5h-6z" fill="#F5C451"/><path d="M20 7L9 21h5L7 30h26l-7-9h5z" fill="#30A46C"/><rect x="17.5" y="30" width="5" height="5" rx="1" fill="#9A6B3A"/><circle cx="15" cy="20" r="1.8" fill="#E5484D"/><circle cx="24" cy="25" r="1.8" fill="#F5C451"/><circle cx="21" cy="15" r="1.6" fill="#3E8EED"/><circle cx="13" cy="27" r="1.6" fill="#F5C451"/><circle cx="27" cy="28" r="1.6" fill="#E5484D"/></svg>`,
+  reveillon: `<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#E3B341" stroke-width="2" stroke-linecap="round"><path d="M20 20V6M20 20l10-8M20 20l13 2M20 20l9 10M20 20l-9 10M20 20l-13 2M20 20l-10-8"/></g><g fill="#FFE7A3"><circle cx="20" cy="5" r="2"/><circle cx="31" cy="11" r="2"/><circle cx="34" cy="22" r="2"/><circle cx="30" cy="31" r="2"/><circle cx="10" cy="31" r="2"/><circle cx="6" cy="22" r="2"/><circle cx="9" cy="11" r="2"/></g><circle cx="20" cy="20" r="3" fill="#C9CED8"/></svg>`,
+  carnaval: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 15c5-3 11-3 16 0 5-3 11-3 16 0 0 9-6 14-11 13-2-.4-3.5-2-5-4-1.5 2-3 3.6-5 4C10 29 4 24 4 15z" fill="#D6409F"/><ellipse cx="12.5" cy="19" rx="3.6" ry="2.6" fill="var(--surface)"/><ellipse cx="27.5" cy="19" rx="3.6" ry="2.6" fill="var(--surface)"/><path d="M30 13c2-6 6-8 8-7-2 2-3 5-3 8" fill="#F5B70A"/><path d="M33 14c3-4 6-5 7-4-2 1-3 3-3 5" fill="#12A594"/></svg>`,
+  pascoa: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c7 0 12 11 12 19a12 12 0 0 1-24 0C8 15 13 4 20 4z" fill="#F3A6C6"/><path d="M8.6 19l3.8-3 3.8 3 3.8-3 3.8 3 3.8-3 3.8 3" fill="none" stroke="#B48AE0" stroke-width="2.4" stroke-linejoin="round"/><path d="M8.5 26.5c4 2 19 2 23 0" fill="none" stroke="#8FD3B8" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="11" r="1.5" fill="#FFF7D6"/><circle cx="24" cy="12" r="1.5" fill="#FFF7D6"/></svg>`,
+  junina: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 34h24" stroke="#9A6B3A" stroke-width="3" stroke-linecap="round"/><path d="M11 33l18-6M11 27l18 6" stroke="#9A6B3A" stroke-width="3" stroke-linecap="round"/><path d="M20 29c-6 0-8-5-6-10 1 2 3 3 3 3-1-5 1-10 6-13-1 4 1 6 3 8 2 2 3 4 2 7-1 3-4 5-8 5z" fill="#F5B70A"/><path d="M20 29c-3 0-4-3-3-6 1 1 2 1 2 1 0-3 1-5 3-6-.3 2 .7 3 1.5 4.5 1 1.7.5 3-.5 4.5-.7 1.2-1.7 2-3 2z" fill="#E5484D"/></svg>`,
+  casamento: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="15" cy="23" r="9" fill="none" stroke="#E3B341" stroke-width="3"/><circle cx="25" cy="23" r="9" fill="none" stroke="#C9CED8" stroke-width="3"/><path d="M25 14l-2.5-3.5h5z" fill="#BFE3FF"/><path d="M20 9c-2-3-6-2-6 1 0 2.5 3.5 4.5 6 6.5 2.5-2 6-4 6-6.5 0-3-4-4-6-1z" fill="#E5484D"/></svg>`,
+  aniv: `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="20" width="26" height="14" rx="3" fill="var(--orange)"/><path d="M7 25c3 2 5 2 6.5 0s3.5-2 6.5 0 5 2 6.5 0 3.5-2 6.5 0" fill="none" stroke="#FFF3E6" stroke-width="2"/><rect x="13" y="12" width="3" height="8" rx="1" fill="#3E8EED"/><rect x="18.5" y="12" width="3" height="8" rx="1" fill="#D6409F"/><rect x="24" y="12" width="3" height="8" rx="1" fill="#12A594"/><g fill="#F5B70A"><path d="M14.5 6c1.5 2 1.5 4 0 5-1.5-1-1.5-3 0-5z"/><path d="M20 6c1.5 2 1.5 4 0 5-1.5-1-1.5-3 0-5z"/><path d="M25.5 6c1.5 2 1.5 4 0 5-1.5-1-1.5-3 0-5z"/></g></svg>`
+};
+function festaFaixa(id, W) {
+  let s = "", n, passo; const H = 42, cor = (a, i) => a[i % a.length];
+  if (id === "natal" || id === "pascoa" || id === "junina") {
+    passo = id === "junina" ? 96 : 88; n = Math.ceil(W / passo) + 1;
+    for (let k = 0; k < n; k++) { const x0 = k * passo, x1 = x0 + passo, xm = x0 + passo / 2; s += `<path d="M${x0} 3Q${xm} ${id === "junina" ? 15 : 19} ${x1} 3" fill="none" stroke="${id === "natal" ? "#3B4A3F" : "var(--muted)"}" stroke-width="1.4" opacity=".8"/>`;
+      if (id === "natal") { const cs = ["#E5484D", "#F5C451", "#30A46C", "#3E8EED"]; [[.25, 9.2], [.5, 11.2], [.75, 9.2]].forEach(([t, y], j) => { const x = x0 + passo * t, c = cor(cs, k * 3 + j); s += `<g class="pisca" style="animation-delay:${((k * 3 + j) % 5) * .45}s"><rect x="${x - 2.2}" y="${y - 1}" width="4.4" height="3.6" rx="1" fill="#6B7280"/><ellipse cx="${x}" cy="${y + 8}" rx="4.6" ry="6.6" fill="${c}" style="filter:drop-shadow(0 0 4px ${c})"/><ellipse cx="${x - 1.4}" cy="${y + 6}" rx="1.2" ry="2" fill="#fff" opacity=".55"/></g>`; }); }
+      if (id === "pascoa") { const cs = [["#F3A6C6", "#B48AE0"], ["#8FD3B8", "#F5C451"], ["#B48AE0", "#F3A6C6"], ["#FFE08A", "#8FD3B8"]]; [.3, .7].forEach((t, j) => { const x = x0 + passo * t, y = 3 + 4 * (1 - Math.pow(2 * t - 1, 2)) * 4 * .5 + 2, c = cor(cs, k * 2 + j); s += `<g class="balanca" style="animation-delay:${(k + j) % 3 * .6}s"><path d="M${x} ${y}v5" stroke="var(--muted)" stroke-width="1"/><path d="M${x} ${y + 5}c5.5 0 8 7.5 8 12.5a8 8 0 0 1-16 0c0-5 2.5-12.5 8-12.5z" fill="${c[0]}"/><path d="M${x - 7.4} ${y + 16.5}l2.5-2 2.5 2 2.4-2 2.4 2 2.5-2 2.5 2" fill="none" stroke="${c[1]}" stroke-width="1.8" stroke-linejoin="round"/></g>`; }); }
+      if (id === "junina") { const cs = ["#E5484D", "#F5B70A", "#3E8EED", "#30A46C", "#F97316", "#D6409F"]; for (let j = 0; j < 5; j++) { const t = (j + .5) / 5, x = x0 + passo * t, y = 3 + 12 * 2 * t * (1 - t) * 1, c = cor(cs, k * 5 + j); s += `<g class="balanca" style="animation-delay:${(k * 5 + j) % 4 * .5}s"><path d="M${x - 7.5} ${y}h15v17l-7.5-5.5-7.5 5.5z" fill="${c}"/></g>`; } }
+    }
+  } else if (id === "reveillon") {
+    passo = 34; n = Math.ceil(W / passo) + 1;
+    for (let k = 0; k < n; k++) { const x = k * passo + 17, L = 8 + (k * 7919 % 5) * 5, c = k % 3 === 1 ? "#C9CED8" : "#E3B341", r = 5.5 + (k % 2);
+      s += `<g class="pisca" style="animation-delay:${k % 6 * .4}s"><path d="M${x} 0v${L}" stroke="${c}" stroke-width="1" opacity=".7"/><path transform="translate(${x} ${L + r})" d="M0 ${-r}L${r * .3} ${-r * .3}L${r} 0L${r * .3} ${r * .3}L0 ${r}L${-r * .3} ${r * .3}L${-r} 0L${-r * .3} ${-r * .3}z" fill="${c}" style="filter:drop-shadow(0 0 3px ${c})"/></g>`; }
+  } else if (id === "carnaval") {
+    const cs = ["#D6409F", "#F5B70A", "#12A594", "#3E8EED", "#F97316"];
+    cs.slice(0, 4).forEach((c, j) => { let d = `M-${j * 23 + 20} ${9 + j * 7}`; const amp = 7 + j * 2, per = 90 + j * 26; for (let x = -20; x < W + 40; x += per / 2) d += `q${per / 4} ${(x / (per / 2)) % 2 ? amp : -amp} ${per / 2} 0`; s += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>`; });
+    for (let k = 0; k < W / 14; k++) { const x = (k * 137) % W, y = 4 + (k * 53) % 34, c = cor(cs, k); s += k % 2 ? `<circle cx="${x}" cy="${y}" r="2" fill="${c}"/>` : `<rect x="${x}" y="${y}" width="5" height="2.6" rx="1" fill="${c}" transform="rotate(${k * 37 % 180} ${x} ${y})"/>`; }
+  } else if (id === "casamento") {
+    passo = 72; n = Math.ceil(W / passo) + 1; const cs = ["#E5484D", "#F3A6C6", "#E3B341"];
+    for (let k = 0; k < n; k++) { const x0 = k * passo; s += `<path d="M${x0} 2Q${x0 + 36} 13 ${x0 + 72} 2" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".7"/>`;
+      [.3, .7].forEach((t, j) => { const x = x0 + 72 * t, y = 2 + 22 * t * (1 - t), c = cor(cs, k * 2 + j), r = 5.2; s += `<g class="balanca" style="animation-delay:${(k * 2 + j) % 4 * .5}s"><path d="M${x} ${y}v4" stroke="var(--muted)" stroke-width="1"/><path transform="translate(${x} ${y + 6})" d="M0 ${r * 2.2}C${-r * 2.4} ${r * .9} ${-r * 1.6} ${-r * .6} 0 ${r * .5}C${r * 1.6} ${-r * .6} ${r * 2.4} ${r * .9} 0 ${r * 2.2}z" fill="${c}"/></g>`; }); }
+  } else if (id === "aniv") {
+    passo = 64; n = Math.ceil(W / passo) + 1; const cs = ["#FF9A4D", "#D6409F", "#3E8EED", "#12A594", "#F5B70A"];
+    for (let k = 0; k < n; k++) { const x0 = k * passo; s += `<path d="M${x0} 2Q${x0 + 32} 12 ${x0 + 64} 2" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".7"/>`;
+      [.25, .5, .75].forEach((t, j) => { const x = x0 + 64 * t, y = 2 + 20 * t * (1 - t), c = cor(cs, k * 3 + j); s += `<g class="balanca" style="animation-delay:${(k * 3 + j) % 4 * .4}s"><path d="M${x - 6} ${y}h12l-6 14z" fill="${c}"/></g>`; }); }
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMin slice" aria-hidden="true">${s}</svg>`;
+}
+const FESTA_ACESS = {
+  natal: {css: "left:9px;top:-18px;width:40px;height:30px", svg: `<svg viewBox="0 0 40 30"><path d="M5 24C8 12 16 4 28 5c5 .5 8 5 7 12-2-4-5-6-8-6-4 0-7 5-8 13z" fill="#E5484D"/><path d="M33 16.5a3.6 3.6 0 1 1 0 .1z" fill="#fff"/><circle cx="34" cy="19" r="4" fill="#fff"/><rect x="2" y="21" width="26" height="7" rx="3.5" fill="#fff"/></svg>`},
+  aniv: {css: "left:2px;top:-24px;width:30px;height:30px;transform:rotate(-14deg)", svg: `<svg viewBox="0 0 30 30"><path d="M15 3L25 27H5z" fill="#D6409F"/><path d="M11 13l8 3M9 18.5l11 4" stroke="#F5B70A" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="3" r="3" fill="#F5B70A"/><rect x="3.5" y="25.5" width="23" height="3.5" rx="1.75" fill="#3E8EED"/></svg>`},
+  pascoa: {css: "left:5px;top:-21px;width:32px;height:30px", svg: `<svg viewBox="0 0 32 30"><ellipse cx="9" cy="14" rx="5" ry="13" transform="rotate(-12 9 14)" fill="#E8E2F2"/><ellipse cx="9" cy="15" rx="2.4" ry="9" transform="rotate(-12 9 15)" fill="#F3A6C6"/><ellipse cx="23" cy="14" rx="5" ry="13" transform="rotate(12 23 14)" fill="#E8E2F2"/><ellipse cx="23" cy="15" rx="2.4" ry="9" transform="rotate(12 23 15)" fill="#F3A6C6"/></svg>`}
+};
+function festaTexto(f) {
+  const y = festaRef().getFullYear(), m = festaRef().getMonth();
+  if (f.id === "natal") { const n = festaDias(new Date(y, 11, 25)); return ["Feliz Natal, família Casagrande!", n > 1 ? `Faltam ${n} dias para o Natal.` : n === 1 ? "Amanhã é Natal!" : n === 0 ? "Hoje é Natal. Boas festas!" : "Que o Natal tenha sido lindo."]; }
+  if (f.id === "reveillon") { const ano = m === 11 ? y + 1 : y, n = festaDias(new Date(ano, 0, 1)); return [`Feliz ${ano}!`, n > 1 ? `Faltam ${n} dias para a virada.` : n === 1 ? "Amanhã é a virada. Boas festas!" : `Que ${ano} venha com saúde e contas em dia.`]; }
+  if (f.id === "carnaval") return ["Bom Carnaval!", "Folia liberada, mas de olho na fatura do cartão."];
+  if (f.id === "pascoa") { const n = festaDias(festaPascoa(y)); return ["Feliz Páscoa!", n > 1 ? `Faltam ${n} dias para o domingo de Páscoa.` : n === 1 ? "Amanhã é domingo de Páscoa." : "Hoje é domingo de Páscoa."]; }
+  if (f.id === "junina") { const n = festaDias(new Date(y, 5, 24)); return ["Arraiá dos Casagrande", n > 1 ? `Anarriê! Faltam ${n} dias pro São João.` : n === 1 ? "Amanhã é São João!" : n === 0 ? "Hoje é dia de São João!" : "Bom São Pedro pra família!"]; }
+  if (f.id === "casamento") return [`Feliz aniversário de casamento, ${f.nomes}!`, f.anos ? `Hoje são ${f.anos} anos juntos. Viva o casal!` : "Viva o casal!"];
+  if (f.id === "aniv") { const P = f.pessoas || [], nomes = P.map(p => p.nome.split(" ")[0]); const lista = nomes.length > 1 ? nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1] : nomes[0] || "";
+    return [`Parabéns, ${lista}!`, P.length === 1 && P[0].idade ? `Hoje são ${P[0].idade} anos! Dia de festa na família Casagrande.` : "Hoje é dia de festa na família Casagrande."]; }
+  return ["", ""];
+}
+function festaChuva(id) {
+  if (FESTA.chuvaFeita || !["natal", "reveillon", "carnaval", "aniv", "pascoa", "casamento"].includes(id)) return; if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; FESTA.chuvaFeita = true;
+  const box = document.createElement("div"); box.className = "festa-chuva"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box);
+  const escuro = matchMedia("(prefers-color-scheme: dark)").matches ? document.documentElement.dataset.theme !== "light" : document.documentElement.dataset.theme === "dark";
+  const cs = {natal: escuro ? ["#FFFFFF", "#E6EEF8"] : ["#AFC2DD", "#C9D6EA"], reveillon: ["#E3B341", "#FFE7A3", "#C9CED8"], carnaval: ["#D6409F", "#F5B70A", "#12A594", "#3E8EED", "#F97316"], aniv: ["#FF9A4D", "#D6409F", "#3E8EED", "#12A594", "#F5B70A"], pascoa: ["#F3A6C6", "#B48AE0", "#8FD3B8", "#FFE08A"], casamento: ["#E5484D", "#F3A6C6", "#E3B341", "#FFFFFF"]}[id];
+  const N = id === "natal" ? 46 : 60, W = innerWidth, H = innerHeight;
+  for (let k = 0; k < N; k++) { const el = document.createElement("i"), c = cs[k % cs.length], neve = id === "natal", sz = neve ? 3 + Math.random() * 5 : 5 + Math.random() * 5;
+    el.style.cssText = `left:${Math.random() * W}px;width:${sz}px;height:${neve || id === "casamento" ? sz : sz * (id === "pascoa" ? 1.3 : .5)}px;background:${c};border-radius:${neve || id === "pascoa" || id === "casamento" ? "50%" : "1px"};opacity:${neve ? .85 : .95}`;
+    box.appendChild(el); const dur = (neve ? 5200 : 3800) + Math.random() * 2600, deriva = (Math.random() - .5) * (neve ? 120 : 200);
+    el.animate([{transform: "translate(0,0) rotate(0)", opacity: 1}, {transform: `translate(${deriva}px,${H + 40}px) rotate(${Math.random() * 720}deg)`, opacity: .9}], {duration: dur, delay: Math.random() * 1800, easing: "cubic-bezier(.3,.2,.6,1)", fill: "forwards"}); }
+  setTimeout(() => box.remove(), 9500);
+}
+function festaFechada(f) { try { return localStorage.getItem("festaFechada") === f.id + new Date().toISOString().slice(0, 10); } catch (e) { return false; } }
+function festaAplica() {
+  const f = festaHoje(), top = document.querySelector("header.top"); if (!top) return;
+  const W = Math.max(320, Math.round(top.getBoundingClientRect().width)), chave = f ? f.id + "|" + JSON.stringify(f.pessoas || "") + "|" + W + "|" + festaFechada(f) : "";
+  if (chave === FESTA.chave && (!f || top.querySelector(".festa-faixa"))) return; FESTA.chave = chave;
+  document.querySelectorAll(".festa-faixa,.festa-acess,.festa-card").forEach(x => x.remove());
+  document.body.className = document.body.className.replace(/\bfesta(-\w+)?\b/g, "").trim(); if (!f) return;
+  document.body.classList.add("festa", "festa-" + f.id);
+  const fx = document.createElement("div"); fx.className = "festa-faixa"; fx.innerHTML = festaFaixa(f.id, W); top.prepend(fx);
+  const ac = FESTA_ACESS[f.id], brand = top.querySelector(".brand"); if (ac && brand) { const a = document.createElement("span"); a.className = "festa-acess"; a.style.cssText = ac.css; a.innerHTML = ac.svg; brand.prepend(a); }
+  const bar = top.querySelector(".bar"); if (bar && !festaFechada(f)) { const [t, sub] = festaTexto(f), c = document.createElement("div"); c.className = "festa-card"; c.setAttribute("role", "note");
+    c.innerHTML = `<div class="fc-ico">${FESTA_ICO[f.id]}</div><div class="fc-txt"><b></b><span></span></div><button type="button" class="fc-x" aria-label="Fechar">×</button>`; c.querySelector("b").textContent = t; c.querySelector("span").textContent = sub;
+    c.querySelector(".fc-x").onclick = () => { try { localStorage.setItem("festaFechada", f.id + new Date().toISOString().slice(0, 10)); } catch (e) {} c.remove(); };
+    bar.after(c); }
+  const vaiChover = () => { const intro = document.getElementById("intro"); if (intro && getComputedStyle(intro).display !== "none" && getComputedStyle(intro).opacity !== "0") return setTimeout(vaiChover, 400); festaChuva(f.id); }; vaiChover();
+}
+festaAplica(); setTimeout(festaAplica, 3000); setTimeout(festaAplica, 9000); setInterval(festaAplica, 60000);
+addEventListener("resize", () => { clearTimeout(FESTA.rz); FESTA.rz = setTimeout(festaAplica, 250); });
 </script>
 
 </body>
