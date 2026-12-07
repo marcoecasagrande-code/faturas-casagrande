@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v177"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v178"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -988,7 +988,8 @@ body.festa-casamento{--fz1:#E5484D;--fz2:#F3A6C6;--fz3:#E3B341}
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let OCULTO = true;
+let OCULTO = true, OCULTO_ESC = true; /* OCULTO_ESC = escolha do olho; OCULTO = vale só em Cartões, Patrimônio e IR */
+const OCU_MODS = ["cartoes", "patrimonio", "ir"];
 const OCU = "•••••";
 const oc = s => OCULTO ? OCU : s;
 const BRL_RAW = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL"});
@@ -1443,8 +1444,9 @@ let DEMO = null;
 function render() {
   STATE.demo = STATE.mode !== "loading" && STATE.statements.length === 0;
   if (typeof cotacaoHoje === "function") { cotacaoHoje(); selicHoje(); }
-  if (window.__fbModoAlice) { STATE.home = false; STATE.module = "transacoes"; OCULTO = false; const eb = $("#eyeBtn"); if (eb) eb.hidden = true; }
+  if (window.__fbModoAlice) { STATE.home = false; STATE.module = "transacoes"; }
   const home = STATE.home !== false;
+  { const protegido = !window.__fbModoAlice && !home && OCU_MODS.includes(STATE.module); OCULTO = OCULTO_ESC && protegido; const eb = $("#eyeBtn"); if (eb) eb.hidden = !!window.__fbModoAlice || !(home || protegido); }
   document.querySelector(".modsw").hidden = !home; $("#voltarBar").hidden = home;
   if (home) {
     $("#tabs").hidden = true; $("#filters").hidden = true; $("#bannerArea").innerHTML = ""; document.querySelector(".improw").hidden = true;
@@ -4297,11 +4299,11 @@ document.addEventListener("click", e => { if (e.target.closest && e.target.close
 
 function pintaOlho() {
   const b = $("#eyeBtn"); if (!b) return;
-  b.innerHTML = OCULTO ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10c2.2 3 5.3 4.8 9 4.8s6.8-1.8 9-4.8"/><path d="M5.6 13.4 4 16M9.4 14.6 8.8 17.6M14.6 14.6l.6 3M18.4 13.4 20 16"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  const t = OCULTO ? "Mostrar valores" : "Ocultar valores";
-  b.setAttribute("aria-label", t); b.title = t; b.setAttribute("aria-pressed", String(!OCULTO));
+  b.innerHTML = OCULTO_ESC ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10c2.2 3 5.3 4.8 9 4.8s6.8-1.8 9-4.8"/><path d="M5.6 13.4 4 16M9.4 14.6 8.8 17.6M14.6 14.6l.6 3M18.4 13.4 20 16"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const t = OCULTO_ESC ? "Mostrar valores" : "Ocultar valores";
+  b.setAttribute("aria-label", t); b.title = t; b.setAttribute("aria-pressed", String(!OCULTO_ESC));
 }
-$("#eyeBtn").addEventListener("click", () => { OCULTO = !OCULTO; pintaOlho(); render(); });
+$("#eyeBtn").addEventListener("click", () => { OCULTO_ESC = !OCULTO_ESC; pintaOlho(); render(); });
 pintaOlho();
 render();
 Store.init();
