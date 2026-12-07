@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v163"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v164"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -767,8 +767,21 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .modsw button:hover{border-color:var(--accent);color:var(--fg)}
 .empsalh{margin:10px 0 2px;font:700 11px/1.2 var(--f-body,system-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.empbox h3+.empsalh{margin-top:2px}
 .ebtog{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;cursor:pointer;font:inherit;color:inherit}.ebtog .chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .2s}.ebtog[aria-expanded="true"] .chev{transform:rotate(180deg)}.ebtog:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}.empbox.ebfechado>:not(h3){display:none!important}.empbox.ebfechado>h3{margin-bottom:0}
+.txola{font:700 22px var(--f-display);color:var(--orange);margin:0 2px 10px}
+.txtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin-bottom:12px}
+.txsaldo{display:flex;flex-direction:column;gap:4px}.txsaldo b{font-size:30px;font-family:var(--f-display)}.txsaldo small{color:var(--muted);font-size:12px}
+.txmesnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.txmesnav b{font-family:var(--f-display);font-size:17px}.txmesnav b::first-letter{text-transform:uppercase}
+.txmesvals{display:flex;flex-wrap:wrap;gap:8px 20px}.txmesvals span{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted)}.txmesvals b{font-size:18px;color:var(--fg)}
+.num.pos{color:var(--ok,#3ecf8e)!important}.num.neg{color:#ff8a80!important}
+.txnovo{display:flex;gap:10px;margin:0 0 12px}.txnovo .btn{flex:1;padding:12px;font-size:16px}
+.txform h2{margin-top:0}.txseg{display:flex;gap:8px;margin-bottom:10px}.txgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.txgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}.txgrid .txdesc{grid-column:1/-1}.txgrid input,.txgrid select{width:100%;min-width:0}.txacts{display:flex;gap:10px;margin-top:12px}
+.txbar{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13.5px;margin:6px 0}.txbar i{display:block;height:10px;border-radius:6px;background:var(--orange)}
+.txlist{list-style:none;margin:0;padding:0}.txlist li{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.txlist li:first-child{border-top:0}
+.txico{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700}.txico.in{background:color-mix(in srgb,#3ecf8e 18%,transparent);color:#3ecf8e}.txico.out{background:color-mix(in srgb,var(--orange) 18%,transparent);color:var(--orange)}
+.txinfo{display:flex;flex-direction:column;min-width:0}.txinfo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.txinfo small{color:var(--muted);font-size:12px}.txbtns{display:flex;gap:6px}
+@media (max-width:560px){.txtop{grid-template-columns:1fr}.txgrid{grid-template-columns:1fr 1fr}.txgrid label:nth-child(3){grid-column:1/-1}.txlist li{grid-template-columns:28px minmax(0,1fr) auto}.txbtns{grid-column:2/-1;justify-content:flex-end}.txbar{grid-template-columns:90px minmax(0,1fr) auto}}
 /* menu inicial: blocos quadrados, texto laranja */
-.top .modsw{grid-template-columns:repeat(5,minmax(0,1fr))}
+.top .modsw{grid-template-columns:repeat(6,minmax(0,1fr))}
 .modsw button[data-mod]{aspect-ratio:1/1;flex-direction:column;gap:10px;padding:14px 10px 26px!important;text-align:center;line-height:1.2;color:var(--orange)!important;font-size:17px}
 .modsw button[data-mod] svg{width:30px;height:30px;display:block!important}
 .modsw button[data-mod] .modhint{bottom:10px;color:var(--orange);opacity:.75}
@@ -824,6 +837,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
       <button type="button" role="tab" data-mod="ir" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6M10 9h2"/></svg><span>Imposto<span class="irlong"> de renda</span></span><small class="modhint">importar dados</small></button>
       <button type="button" role="tab" data-mod="docs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16.5h5"/></svg>Documentos</button>
       <button type="button" role="tab" data-mod="equipe" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.3c2.4.1 4.2 1.7 4.9 4.7"/></svg><span>Funcionários<span class="irlong">, fornecedores e contas da casa</span></span></button>
+      <button type="button" role="tab" data-mod="transacoes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><span>Transações financeiras</span><span class="modhint">Alice</span></button>
     </div>
     <div class="voltarbar" id="voltarBar" hidden><button type="button" class="voltarbtn" id="btnVoltar" aria-label="Voltar para o menu">← Voltar</button><div class="modatual" id="modAtual" aria-live="polite"></div></div>
     <div class="improw"><span class="impwrap"><span class="dots" aria-hidden="true"><svg viewBox="0 0 300 330"><defs><pattern id="dotp" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2.1"/></pattern><mask id="dolm"><text x="150" y="282" text-anchor="middle" font-size="340" font-weight="700" font-family="Bricolage Grotesque, Inter, Arial, sans-serif" fill="#fff">$</text></mask></defs><rect width="300" height="330" fill="url(#dotp)" mask="url(#dolm)"/></svg></span><button class="btn primary" id="btnImport" type="button">+ Importar fatura</button></span></div>
@@ -1053,7 +1067,9 @@ const Store = {
     if (db && user) { try { id = await user.id(); } catch (e) {} }
     if (db && window.__fbLogin) id = id || "familia";
     if (!db || !id) return this.initLocal();
+    if (window.__fbModoAlice) { this.family = true; STATE.mode = "cloud"; STATE.home = false; STATE.module = "transacoes"; setStatus("ok", "Conectada como Alice"); txInit(db); return render(); }
     this.family = !!window.__fbLogin;
+    txInit(db);
     this.col = db.collection(this.family ? "faturas" : "data/users/" + id);
     let first = true;
     const timer = setTimeout(() => { if (first) setStatus("warn", "Sem resposta do armazenamento ainda"); }, 10000);
@@ -1273,11 +1289,77 @@ function faturasFaltando() {
 }
 const listaMeses = ms => ms.length <= 4 ? ms.map(monthLabel).join(", ") : ms.slice(0, 3).map(monthLabel).join(", ") + " e mais " + (ms.length - 3);
 
+
+/* ---------- Transações financeiras (mesada e gastos da Alice) ---------- */
+const TX = {col: null, itens: [], pronto: false, form: false, edit: null, mes: null, apagar: null};
+const TX_CATS = {entrada: ["Mesada", "Presente", "Trabalho", "Reembolso", "Outros"], saida: ["Alimentação", "Lanche", "Transporte", "Lazer", "Roupas", "Beleza", "Escola", "Presentes", "Assinaturas", "Outros"]};
+function txInit(db) {
+  if (TX.col || !db) return;
+  try { TX.col = db.collection("alice_transacoes"); } catch (e) { return; }
+  TX.col.onSnapshot(snap => { TX.itens = snap.docs.map(d => Object.assign({id: d.id}, d.data() || {})).filter(x => x && x.valor != null); TX.pronto = true; if (STATE.module === "transacoes" && STATE.home === false) render(); },
+    err => { TX.erro = err && err.code || "erro"; TX.pronto = true; if (STATE.module === "transacoes") render(); });
+}
+function renderTx2(v) {
+  if (!TX.col) { v.innerHTML = '<div class="panel empty">Este bloco precisa da conexão com a nuvem.</div>'; return; }
+  if (!TX.pronto) { v.innerHTML = '<div class="panel empty">Carregando…</div>'; return; }
+  if (TX.erro) { v.innerHTML = `<div class="panel empty">Não consegui ler as transações (${esc(TX.erro)}). Confira as regras de acesso do Firestore.</div>`; return; }
+  const hoje = new Date(), mesAtual = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0");
+  const mes = TX.mes || mesAtual;
+  const L = TX.itens.slice().sort((a, b) => (b.data || "").localeCompare(a.data || "") || (b.criado || 0) - (a.criado || 0));
+  const sinal = x => x.tipo === "entrada" ? +x.valor : -x.valor;
+  const saldo = L.reduce((a, x) => a + sinal(x), 0);
+  const doMes = L.filter(x => (x.data || "").slice(0, 7) === mes);
+  const ent = doMes.filter(x => x.tipo === "entrada").reduce((a, x) => a + +x.valor, 0), sai = doMes.filter(x => x.tipo !== "entrada").reduce((a, x) => a + +x.valor, 0);
+  const porCat = {}; doMes.filter(x => x.tipo !== "entrada").forEach(x => porCat[x.cat || "Outros"] = (porCat[x.cat || "Outros"] || 0) + +x.valor);
+  const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]), maxC = cats.length ? cats[0][1] : 1;
+  const E = TX.edit ? TX.itens.find(x => x.id === TX.edit) || {} : {}, tipoF = E.tipo || TX.tipoNovo || "saida";
+  const form = TX.form ? `<div class="panel txform"><h2>${TX.edit ? "Editar lançamento" : "Novo lançamento"}</h2>
+    <div class="txseg"><button type="button" class="btn small${tipoF === "saida" ? " primary" : ""}" data-txtipo="saida">Gasto</button><button type="button" class="btn small${tipoF === "entrada" ? " primary" : ""}" data-txtipo="entrada">Entrada</button></div>
+    <div class="txgrid">
+      <label>Valor (R$)<input type="text" inputmode="decimal" id="txValor" value="${E.valor != null ? BRL.format(E.valor).replace("R$", "").trim() : ""}" placeholder="0,00"></label>
+      <label>Data<input type="date" id="txData" value="${esc(E.data || hoje.toISOString().slice(0, 10))}"></label>
+      <label>Categoria<select id="txCat">${TX_CATS[tipoF].map(c => `<option${(E.cat || (tipoF === "entrada" ? "Mesada" : "")) === c ? " selected" : ""}>${c}</option>`).join("")}</select></label>
+      <label class="txdesc">Descrição<input type="text" id="txDesc" value="${esc(E.desc || "")}" placeholder="${tipoF === "entrada" ? "Ex.: mesada de dezembro" : "Ex.: lanche na escola"}" maxlength="80"></label>
+    </div>
+    <div class="txacts"><button type="button" class="btn primary" data-txsalvar="1">Salvar</button><button type="button" class="btn" data-txcancelar="1">Cancelar</button></div></div>` : "";
+  v.innerHTML = `${window.__fbModoAlice ? `<div class="txola">Oi, Alice! 👋</div>` : ""}
+  <div class="txtop">
+    <div class="panel txsaldo"><span class="eyebrow">Saldo</span><b class="num ${saldo < 0 ? "neg" : ""}">${BRL.format(saldo)}</b><small>somando todas as entradas e gastos</small></div>
+    <div class="panel txmes"><div class="txmesnav"><button type="button" class="btn small" data-txmes="-1" aria-label="Mês anterior">‹</button><b>${esc(monthLong(mes))}</b><button type="button" class="btn small" data-txmes="1" aria-label="Próximo mês"${mes >= mesAtual ? " disabled" : ""}>›</button></div>
+      <div class="txmesvals"><span>Entradas <b class="num pos">${BRL.format(ent)}</b></span><span>Gastos <b class="num">${BRL.format(sai)}</b></span><span>Sobrou <b class="num ${ent - sai < 0 ? "neg" : "pos"}">${BRL.format(ent - sai)}</b></span></div></div>
+  </div>
+  ${TX.form ? form : `<div class="txnovo"><button type="button" class="btn primary" data-txnovo="saida">+ Gasto</button><button type="button" class="btn" data-txnovo="entrada">+ Entrada</button></div>`}
+  ${cats.length ? `<div class="panel"><h2>Gastos de ${esc(monthLong(mes).split(" ")[0])} por categoria</h2>${cats.map(([c, val]) => `<div class="txbar"><span>${esc(c)}</span><i style="width:${Math.max(4, val / maxC * 100)}%"></i><b class="num">${BRL.format(val)}</b></div>`).join("")}</div>` : ""}
+  <div class="panel"><h2>Lançamentos de ${esc(monthLong(mes))}</h2>${doMes.length ? `<ul class="txlist">${doMes.map(x => `<li><span class="txico ${x.tipo === "entrada" ? "in" : "out"}">${x.tipo === "entrada" ? "+" : "−"}</span><span class="txinfo"><b>${esc(x.desc || x.cat || "")}</b><small>${esc(fmtDate(x.data))} · ${esc(x.cat || "")}</small></span><b class="num ${x.tipo === "entrada" ? "pos" : ""}">${x.tipo === "entrada" ? "+" : "−"}${BRL.format(+x.valor).replace("-", "")}</b><span class="txbtns">${TX.apagar === x.id ? `<button type="button" class="btn small danger" data-txdel="${esc(x.id)}">Apagar?</button><button type="button" class="btn small" data-txnao="1">Não</button>` : `<button type="button" class="btn small" data-txedit="${esc(x.id)}">Editar</button><button type="button" class="btn small" data-txask="${esc(x.id)}" aria-label="Apagar">✕</button>`}</span></li>`).join("")}</ul>` : '<p class="note">Nenhum lançamento neste mês.</p>'}</div>`;
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest && e.target.closest("[data-txnovo],[data-txtipo],[data-txsalvar],[data-txcancelar],[data-txmes],[data-txedit],[data-txask],[data-txdel],[data-txnao]"); if (!t || STATE.module !== "transacoes") return;
+  const d = t.dataset;
+  if (d.txnovo) { TX.form = true; TX.edit = null; TX.tipoNovo = d.txnovo; return render(); }
+  if (d.txtipo) { const keep = {valor: ($("#txValor") || {}).value, data: ($("#txData") || {}).value, desc: ($("#txDesc") || {}).value}; TX.tipoNovo = d.txtipo; if (TX.edit) { const E = TX.itens.find(x => x.id === TX.edit); if (E) E.tipo = d.txtipo; } render(); if (keep.valor != null) { $("#txValor").value = keep.valor; $("#txData").value = keep.data; $("#txDesc").value = keep.desc; } return; }
+  if (d.txcancelar) { TX.form = false; TX.edit = null; return render(); }
+  if (d.txmes) { const hoje = new Date(), cur = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0"); TX.mes = addMonth(TX.mes || cur, +d.txmes); if (TX.mes > cur) TX.mes = cur; return render(); }
+  if (d.txedit) { TX.form = true; TX.edit = d.txedit; TX.tipoNovo = null; return render(); }
+  if (d.txask) { TX.apagar = d.txask; return render(); }
+  if (d.txnao) { TX.apagar = null; return render(); }
+  if (d.txdel) { try { await TX.col.doc(d.txdel).delete(); toast("Lançamento apagado."); } catch (er) { toast("Não consegui apagar."); } TX.apagar = null; return render(); }
+  if (d.txsalvar) {
+    const valor = parseMoeda($("#txValor").value), data = $("#txData").value, cat = $("#txCat").value, desc = $("#txDesc").value.trim();
+    if (!(valor > 0)) return toast("Informe um valor maior que zero.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return toast("Informe a data.");
+    const E = TX.edit ? TX.itens.find(x => x.id === TX.edit) : null, tipo = (E && E.tipo) || TX.tipoNovo || "saida";
+    const body = {tipo, valor, data, cat, desc, criado: (E && E.criado) || Date.now(), por: window.__fbModoAlice ? "Alice" : "família"};
+    try { const ref = TX.edit ? TX.col.doc(TX.edit) : TX.col.doc(); await ref.set(body); toast(tipo === "entrada" ? "Entrada salva." : "Gasto salvo."); } catch (er) { return toast("Não consegui salvar (" + (er.code || "erro") + ")."); }
+    TX.form = false; TX.edit = null; TX.mes = data.slice(0, 7); return render();
+  }
+});
+
 /* ---------- renderização ---------- */
 let DEMO = null;
 function render() {
   STATE.demo = STATE.mode !== "loading" && STATE.statements.length === 0;
   if (typeof cotacaoHoje === "function") { cotacaoHoje(); selicHoje(); }
+  if (window.__fbModoAlice) { STATE.home = false; STATE.module = "transacoes"; }
   const home = STATE.home !== false;
   document.querySelector(".modsw").hidden = !home; $("#voltarBar").hidden = home;
   if (home) {
@@ -1291,6 +1373,11 @@ function render() {
   const isIR = STATE.module === "ir";
   $("#tabs").hidden = isPat || isIR; $("#btnImport").textContent = isPat ? "+ Registrar patrimônio" : "+ Importar fatura";
   const isDoc = STATE.module === "docs", isEq = STATE.module === "equipe";
+  if (STATE.module === "transacoes") {
+    document.querySelector(".improw").hidden = true; $("#tabs").hidden = true; $("#filters").hidden = true; $("#bannerArea").innerHTML = "";
+    if (window.__fbModoAlice) { document.querySelector(".modsw").hidden = true; $("#voltarBar").hidden = true; }
+    return renderTx2($("#view"));
+  }
   if (isEq) {
     document.querySelector(".improw").hidden = true;
     $("#tabs").hidden = true; $("#filters").hidden = true; $("#bannerArea").innerHTML = "";

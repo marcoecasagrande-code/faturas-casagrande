@@ -1,0 +1,11 @@
+// Firestore do projeto treinos-casagrande > Regras.
+// 1) Acrescente este trecho dentro de "match /databases/{database}/documents { ... }":
+match /alice_transacoes/{id} {
+  allow read, write: if request.auth != null && request.auth.token.email in [
+    "marcoecasagrande@gmail.com",
+    "moemapina@gmail.com",
+    "alicecarvalhocasagrande@gmail.com"
+  ];
+}
+// 2) Confira que a regra da coleção "faturas" NÃO inclui o e-mail da Alice.
+//    Assim ela só lê e grava as transações dela; o resto do app continua fechado para a conta dela.

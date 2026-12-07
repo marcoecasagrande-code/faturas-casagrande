@@ -97,8 +97,16 @@
   auth.getRedirectResult().catch(() => {});
   auth.onAuthStateChanged(async u => {
     if (!u) { if (aberto) location.reload(); return document.readyState === "loading" ? addEventListener("DOMContentLoaded", () => mostrarLogin()) : mostrarLogin(); }
-    try { await fs.collection("faturas").limit(1).get(); }
-    catch (e) { if (e && e.code === "permission-denied") return mostrarLogin(`A conta ${u.email} não tem acesso às faturas da família.`, true); }
+    // Alice: entra direto em "Transações financeiras" (só a coleção alice_transacoes); os outros blocos ficam trancados
+    const ehAlice = (u.email || "").toLowerCase() === "alicecarvalhocasagrande@gmail.com";
+    let semFaturas = ehAlice;
+    if (!ehAlice) { try { await fs.collection("faturas").limit(1).get(); } catch (e) { if (e && e.code === "permission-denied") semFaturas = true; } }
+    if (semFaturas) {
+      try { await fs.collection("alice_transacoes").limit(1).get(); }
+      catch (e) { if (e && e.code === "permission-denied") return mostrarLogin(`A conta ${u.email} não tem acesso ao app da família.`, true); }
+      window.__fbModoAlice = u.email; atual = u; if (tela) tela.hidden = true;
+      aberto = true; liberar(); addSair(u); return;
+    }
     atual = u;
     if (tela) tela.hidden = true;
     setTimeout(mostraInstalar, 1500);
