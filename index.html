@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v170"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v171"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -1397,7 +1397,7 @@ let DEMO = null;
 function render() {
   STATE.demo = STATE.mode !== "loading" && STATE.statements.length === 0;
   if (typeof cotacaoHoje === "function") { cotacaoHoje(); selicHoje(); }
-  if (window.__fbModoAlice) { STATE.home = false; STATE.module = "transacoes"; }
+  if (window.__fbModoAlice) { STATE.home = false; STATE.module = "transacoes"; OCULTO = false; const eb = $("#eyeBtn"); if (eb) eb.hidden = true; }
   const home = STATE.home !== false;
   document.querySelector(".modsw").hidden = !home; $("#voltarBar").hidden = home;
   if (home) {
