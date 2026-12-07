@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v180"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v181"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3921,7 +3921,7 @@ async function ctInbox() {
       /* fatura de cartão enviada pela caixa: fica aguardando o "Revisar e importar" */
       if (o.fatura && typeof o.pdf === "string") { if (!FAT_PEND.some(f => f.id === x.id)) FAT_PEND.push({id: x.id, nome: o.nome, pdf: o.pdf}); continue; }
       /* datas da família (aniversários e casamento) para as decorações */
-      if (o.irDarfs && typeof o.irDarfs === "object") { const ir = irS(); const D = Object.assign({}, ir.darfs); Object.entries(o.irDarfs).forEach(([ano, L]) => { if (Array.isArray(L)) { const velho = {}; (D[ano] || []).forEach(d => velho[d.mes] = d); D[ano] = L.map(d => Object.assign({}, d, velho[d.mes] && velho[d.mes].paga ? {paga: true} : {})); } }); ir.darfs = D; done.add(x.id); nFoto++; continue; }
+      if (o.irDarfs && typeof o.irDarfs === "object") { const ir = irS(); const D = Object.assign({}, ir.darfs); Object.entries(o.irDarfs).forEach(([ano, L]) => { if (Array.isArray(L)) { const m = {}; (D[ano] || []).forEach(d => m[d.mes] = d); L.forEach(d => { const v = m[d.mes]; m[d.mes] = Object.assign({}, d, v && v.paga ? {paga: true} : {}); }); D[ano] = Object.values(m); } }); ir.darfs = D; done.add(x.id); nFoto++; continue; }
       if (Array.isArray(o.aniversarios)) { eq.aniversarios = o.aniversarios.filter(a => a && a.nome && /^\d{4}-\d{2}-\d{2}$/.test(a.data || "")); done.add(x.id); nFoto++; FESTA.chave = null; setTimeout(festaAplica, 300); continue; }
       /* miniatura de veículo */
       if (o.foto && /^data:image\/(jpeg|png|webp);base64,/.test(o.data || "")) { eq.fotos = Object.assign({}, eq.fotos); if (o.troca || !eq.fotos[o.foto]) eq.fotos[o.foto] = o.data; done.add(x.id); nFoto++; continue; }
