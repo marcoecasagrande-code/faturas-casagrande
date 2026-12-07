@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v169"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v170"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -1332,7 +1332,7 @@ function renderTx2(v) {
   const form = TX.form ? `<div class="panel txform"><h2>${TX.edit ? "Editar lançamento" : "Novo lançamento"}</h2>
     <div class="txseg"><button type="button" class="btn small${tipoF === "saida" ? " primary" : ""}" data-txtipo="saida">Gasto</button><button type="button" class="btn small${tipoF === "entrada" ? " primary" : ""}" data-txtipo="entrada">Entrada</button></div>
     <div class="txgrid">
-      <label>Valor (R$)<input type="text" inputmode="decimal" id="txValor" value="${E.valor != null ? BRL.format(E.valor).replace("R$", "").trim() : ""}" placeholder="0,00"></label>
+      <label>Valor (R$)<input type="text" inputmode="decimal" id="txValor" value="${E.valor != null ? BRL_RAW.format(E.valor).replace("R$", "").trim() : ""}" placeholder="0,00"></label>
       <label>Data<input type="date" id="txData" value="${esc(E.data || hoje.toISOString().slice(0, 10))}"></label>
       <label>Categoria<select id="txCat">${TX_CATS[tipoF].map(c => `<option${(E.cat || (tipoF === "entrada" ? "Mesada" : "")) === c ? " selected" : ""}>${c}</option>`).join("")}</select></label>
       <div class="txemp" data-txemp${tipoF === "entrada" && (E.cat === "Empréstimo") ? "" : " hidden"}><label>Pagar em quantas parcelas<input type="number" id="txParc" min="1" max="36" value="${E.parcelas || 1}"></label><label>1º abatimento (mês)<input type="month" id="txIni" value="${esc(E.ini || addMonth(mesAtual, 1))}"></label><small>Cada parcela aparece com o botão "Paguei"; ao tocar, ela entra como gasto.</small></div>
@@ -1372,11 +1372,11 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "txCa
 document.addEventListener("click", async e => {
   const t = e.target.closest && e.target.closest("[data-txnovo],[data-txtipo],[data-txsalvar],[data-txcancelar],[data-txmes],[data-txedit],[data-txask],[data-txdel],[data-txnao]"); if (!t || STATE.module !== "transacoes") return;
   const d = t.dataset;
-  if (d.txnovo) { TX.form = true; TX.edit = null; TX.tipoNovo = d.txnovo; return render(); }
+  if (d.txnovo) { TX.form = true; TX.edit = null; TX.tipoNovo = d.txnovo; render(); const f = document.querySelector(".txform"); if (f) f.scrollIntoView({behavior: "smooth", block: "start"}); return; }
   if (d.txtipo) { const keep = {valor: ($("#txValor") || {}).value, data: ($("#txData") || {}).value, desc: ($("#txDesc") || {}).value}; TX.tipoNovo = d.txtipo; if (TX.edit) { const E = TX.itens.find(x => x.id === TX.edit); if (E) E.tipo = d.txtipo; } render(); if (keep.valor != null) { $("#txValor").value = keep.valor; $("#txData").value = keep.data; $("#txDesc").value = keep.desc; } return; }
   if (d.txcancelar) { TX.form = false; TX.edit = null; return render(); }
   if (d.txmes) { const hoje = new Date(), cur = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0"); TX.mes = addMonth(TX.mes || cur, +d.txmes); if (TX.mes > cur) TX.mes = cur; return render(); }
-  if (d.txedit) { TX.form = true; TX.edit = d.txedit; TX.tipoNovo = null; return render(); }
+  if (d.txedit) { TX.form = true; TX.edit = d.txedit; TX.tipoNovo = null; render(); const f = document.querySelector(".txform"); if (f) { f.scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => { const i = $("#txValor"); if (i) i.focus({preventScroll: true}); }, 350); } return; }
   if (d.txask) { TX.apagar = d.txask; return render(); }
   if (d.txnao) { TX.apagar = null; return render(); }
   if (d.txdel) { try { await TX.col.doc(d.txdel).delete(); toast("Lançamento apagado."); } catch (er) { toast("Não consegui apagar."); } TX.apagar = null; return render(); }
