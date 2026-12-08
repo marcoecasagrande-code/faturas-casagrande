@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v190"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v191"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -777,7 +777,10 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .panel.irfechado .irfold .chev { transform: none; }
 .panel.irfechado > :not(.irfh) { display: none !important; }
 .panel.irfechado > .irfh h2, .panel.irfechado > h2.irfh { margin-bottom: 0; }
-.txfora { grid-column: 1 / -1; margin: 4px 0; }
+.txgrid .txemp label.txfora { grid-column: 1 / -1; margin: 4px 0; display: flex !important; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 12px; }
+.txgrid .txemp label.txfora input { width: 22px !important; height: 22px; min-height: 0; margin: 0; padding: 0; flex: none; }
+.txgrid .txemp label.txfora span { flex: 1; text-align: left; }
+.txgrid .txemp label.txfora small { grid-column: auto; }
 </style>
 
 <div id="intro" aria-hidden="true">
