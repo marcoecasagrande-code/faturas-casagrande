@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v192"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v193"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -781,7 +781,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .txgrid .txemp label.txfora input { width: 22px !important; height: 22px; min-height: 0; margin: 0; padding: 0; flex: none; }
 .txgrid .txemp label.txfora span { flex: 1; text-align: left; }
 .txgrid .txemp label.txfora small { grid-column: auto; }
-[data-txnovo].segurando, [data-txnovo].segurando::after { animation-duration: 1s !important; transition-duration: 1s !important; }
+[data-txnovo].segurando, [data-txnovo].segurando::after, [data-txpaga].segurando, [data-txpaga].segurando::after, [data-txdespaga].segurando, [data-txdespaga].segurando::after { animation-duration: 1s !important; transition-duration: 1s !important; }
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1429,7 +1429,7 @@ function renderTx2(v) {
   </div>
   ${TX.form ? form : `<div class="txnovo"><button type="button" class="btn txbg" data-txnovo="saida" title="Segure 1 s">+ Gasto</button><button type="button" class="btn txbe" data-txnovo="entrada" title="Segure 1 s">+ Entrada</button></div>`}
   ${emprestimos.length ? `<div class="panel txempbox"><h2>Empréstimos em aberto</h2>${emprestimos.map(e => `<div class="txemp1"><div class="txemprow"><span><b>${esc(e.x.desc || "Empréstimo")}</b><small>${e.x.fora ? "compra paga por outra pessoa · " : ""}${BRL.format(+e.x.valor)} em ${e.n}x · ${e.pagas} de ${e.n} pagas</small></span><b class="num">falta ${BRL.format(e.falta)}</b></div>
-    <ul class="txparc">${e.parc.map(q => `<li class="${q.paga ? "ok" : q.m < mesAtual ? "atras" : ""}"><span>${q.k}/${e.n} · ${esc(monthLabel(q.m))}</span><b class="num">${BRL.format(q.val)}</b>${q.paga ? `<span class="txpg">paga em ${esc(fmtDate(q.paga))} <button type="button" class="btn small" data-txdespaga="${esc(e.x.id)}:${q.k}" aria-label="Desfazer">↺</button></span>` : `<button type="button" class="btn small primary" data-txpaga="${esc(e.x.id)}:${q.k}" title="Segure 3 s">Paguei</button>`}</li>`).join("")}</ul></div>`).join("")}</div>` : ""}
+    <ul class="txparc">${e.parc.map(q => `<li class="${q.paga ? "ok" : q.m < mesAtual ? "atras" : ""}"><span>${q.k}/${e.n} · ${esc(monthLabel(q.m))}</span><b class="num">${BRL.format(q.val)}</b>${q.paga ? `<span class="txpg">paga em ${esc(fmtDate(q.paga))} <button type="button" class="btn small" data-txdespaga="${esc(e.x.id)}:${q.k}" aria-label="Desfazer">↺</button></span>` : `<button type="button" class="btn small primary" data-txpaga="${esc(e.x.id)}:${q.k}" title="Segure 1 s">Paguei</button>`}</li>`).join("")}</ul></div>`).join("")}</div>` : ""}
   ${cats.length ? `<div class="panel"><h2>Gastos de ${esc(monthLong(mes).split(" ")[0])} por categoria</h2>${cats.map(([c, val]) => `<div class="txbar"><span>${esc(c)}</span><i style="width:${Math.max(4, val / maxC * 100)}%"></i><b class="num">${BRL.format(val)}</b></div>`).join("")}</div>` : ""}
   ${(() => { const busca = TX.q.trim() || TX.fcat || TX.ftipo; const nz = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); const q = nz(TX.q.trim());
     const todasCats = [...new Set(L.map(x => x.cat).filter(c => c && c !== "?"))].sort();
@@ -1451,11 +1451,11 @@ const txHoldFim = () => { if (txHold) { clearTimeout(txHold.t); txHold.b.classLi
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest && e.target.closest("[data-txpaga],[data-txdespaga],[data-txnovo]"); if (!b) return;
   txHoldFim(); b.classList.add("segurando");
-  txHold = {b, x: e.clientX, y: e.clientY, t: setTimeout(() => { txHold = null; txSegurou = Date.now(); b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} if (b.dataset.txnovo) { TX.form = true; TX.edit = null; TX.tipoNovo = b.dataset.txnovo; render(); const f = document.querySelector(".txform"); if (f) { f.scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => { const i = $("#txValor"); if (i) i.focus({preventScroll: true}); }, 350); } return; } txMarcaParcela(b.dataset.txpaga || b.dataset.txdespaga, !!b.dataset.txpaga); }, b.dataset.txnovo ? 1000 : 3000)};
+  txHold = {b, x: e.clientX, y: e.clientY, t: setTimeout(() => { txHold = null; txSegurou = Date.now(); b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} if (b.dataset.txnovo) { TX.form = true; TX.edit = null; TX.tipoNovo = b.dataset.txnovo; render(); const f = document.querySelector(".txform"); if (f) { f.scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => { const i = $("#txValor"); if (i) i.focus({preventScroll: true}); }, 350); } return; } txMarcaParcela(b.dataset.txpaga || b.dataset.txdespaga, !!b.dataset.txpaga); }, 1000)};
 }, true);
 ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, txHoldFim, true));
 document.addEventListener("pointermove", e => { if (txHold && Math.hypot(e.clientX - txHold.x, e.clientY - txHold.y) > 12) txHoldFim(); }, true);
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-txpaga],[data-txdespaga],[data-txnovo]"); if (b && Date.now() - txSegurou > 1500) toast(b.dataset.txnovo ? "Segure 1 segundo para abrir." : "Segure 3 segundos para confirmar."); }, true);
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-txpaga],[data-txdespaga],[data-txnovo]"); if (b && Date.now() - txSegurou > 1500) toast(b.dataset.txnovo ? "Segure 1 segundo para abrir." : "Segure 1 segundo para confirmar."); }, true);
 document.addEventListener("input", e => { if (e.target && e.target.id === "txQ") { TX.q = e.target.value; const pos = e.target.selectionStart; render(); const i = $("#txQ"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (er) {} } } });
 document.addEventListener("change", e => { if (e.target && (e.target.id === "txFcat" || e.target.id === "txFtipo")) { TX[e.target.id === "txFcat" ? "fcat" : "ftipo"] = e.target.value; render(); } });
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-txlimpa]"); if (t) { TX.q = ""; TX.fcat = ""; TX.ftipo = ""; render(); } });
