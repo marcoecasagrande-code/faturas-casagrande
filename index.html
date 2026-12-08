@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v188"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v189"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -770,6 +770,13 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .cfg .inl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .cfg input{width:88px}
 @media (prefers-reduced-motion:no-preference){.rrow .fill{transition:width .35s ease}.rrow,.btn{transition:border-color .15s,background .15s}}
+.irfoldh { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.irfold { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; margin: -6px -6px -6px 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted, #8a93a6); cursor: pointer; }
+.irfold:hover { background: rgba(127,127,127,.12); }
+.irfold .chev { width: 20px; height: 20px; transform: rotate(180deg); transition: transform .2s; }
+.panel.irfechado .irfold .chev { transform: none; }
+.panel.irfechado > :not(.irfh) { display: none !important; }
+.panel.irfechado > .irfh h2, .panel.irfechado > h2.irfh { margin-bottom: 0; }
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1514,7 +1521,7 @@ function render() {
     $("#filters").hidden = true; $("#bannerArea").innerHTML = "";
     const v = $("#view");
     if (STATE.mode === "loading") { v.innerHTML = '<div class="panel empty">Carregando…</div>'; return; }
-    return renderIR(v);
+    renderIR(v); irFoldAplica(v); return;
   }
   if (isPat) {
     $("#filters").hidden = true; $("#bannerArea").innerHTML = "";
@@ -3179,6 +3186,24 @@ function irComprovantesPanel(ano) {
     </tbody></table></div></div></div>`;
 }
 
+/* quadros do IR: seta para fechar e abrir cada um (lembra a escolha) */
+function irFoldAplica(v) {
+  v.querySelectorAll(".panel").forEach(pn => {
+    if (pn.classList.contains("irhead") || pn.classList.contains("empty")) return;
+    const h = pn.querySelector("h2"); if (!h || h.querySelector(".irfold")) return;
+    let top = h; while (top.parentElement && top.parentElement !== pn) top = top.parentElement;
+    if (top.parentElement !== pn) return;
+    const k = "irf:" + h.textContent.replace(/\d+/g, "").replace(/\s+/g, " ").trim();
+    top.classList.add("irfh");
+    const fechado = !!(STATE.fold || {})[k];
+    pn.classList.toggle("irfechado", fechado);
+    const b = document.createElement("button"); b.type = "button"; b.className = "irfold"; b.setAttribute("aria-expanded", String(!fechado)); b.setAttribute("aria-label", fechado ? "Abrir o quadro" : "Fechar o quadro");
+    b.innerHTML = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); const f = !pn.classList.contains("irfechado"); pn.classList.toggle("irfechado", f); b.setAttribute("aria-expanded", String(!f)); b.setAttribute("aria-label", f ? "Abrir o quadro" : "Fechar o quadro"); STATE.fold = Object.assign({}, STATE.fold); if (f) STATE.fold[k] = true; else delete STATE.fold[k]; try { saveUi(); } catch (er) {} });
+    h.classList.add("irfoldh"); h.appendChild(b);
+    h.addEventListener("click", ev => { if (ev.target.closest("button,a,input,select,label") && ev.target.closest(".irfold") !== b) return; if (ev.target.closest(".irfold")) return; b.click(); });
+  });
+}
 function renderIR(v) {
   const ir = irS();
   const anos = [...new Set(STATE.statements.map(s => +s.month.slice(0, 4)).concat([anoBasePadrao()], Object.keys(ir.decl).map(Number), ir.comprovantes.map(c => +String(c.data).slice(0, 4))))].filter(Boolean).sort((a, b) => b - a);
