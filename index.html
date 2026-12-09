@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v197"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v198"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -790,6 +790,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .obratit{display:flex;flex-direction:column;gap:2px;min-width:0}.obratit h2{font-size:17px;overflow-wrap:anywhere}
 .obraf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0 0;font-size:13.5px}.obraf dt{color:var(--muted)}.obraf dd{margin:0;overflow-wrap:anywhere}
 .obraest{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:10px 12px;border-radius:10px;border:1.5px dashed #F6A06A;background:color-mix(in srgb,#F6A06A 8%,transparent)}.obraest b{font-size:18px;color:var(--orange)}.obraest small{color:var(--muted);font-size:12px}
+.ph.phcol{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -2590,7 +2591,7 @@ function renderPat(v) {
       <tr class="tot"><td colspan="3"><b>Total</b></td><td class="r num"><b>${BRL.format(total)}</b></td><td class="r num">${d == null ? "" : '<span class="' + (d >= 0 ? "down" : "up") + '">' + (d >= 0 ? "+" : "−") + BRL0.format(Math.abs(d)) + "</span>"}</td><td class="r num">100%</td></tr>
       </tbody></table></div></div></div>
     <div class="panel c12 ${foldCls("contas")}">${foldHead("contas", "Contas", PAT_ASSETS.filter(a => !isArch(a)).length + " ativas" + (PAT_ASSETS.some(isArch) ? " · " + PAT_ASSETS.filter(isArch).length + " arquivadas" : ""))}
-      ${foldBody("contas")}<div class="ph"><p class="hint" style="margin:0">Contas que aparecem no registro. Arquivar tira a conta do formulário e mantém o histórico.</p><button class="btn small" type="button" data-act="newConta">+ Nova conta</button></div>
+      ${foldBody("contas")}<div class="ph phcol"><p class="hint" style="margin:0">Contas que aparecem no registro. Arquivar tira a conta do formulário e mantém o histórico.</p><button class="btn small" type="button" data-act="newConta">+ Nova conta</button></div>
       <div class="acclist">${PAT_ASSETS.map(a => { const usada = STATE.pats.some(r => r.v && r.v[a.id] != null), arq = isArch(a);
         return `<div class="accrow${arq ? " arq" : ""}">${instIcon(a.inst, a.cur)}<span class="pname"><b>${esc(a.nome)}</b><span class="note">${a.sub ? esc(a.sub) + " · " : ""}${a.cur === "USD" ? "em dólar" : a.cur === "BTC" ? "quantidade em BTC" : "em reais"}${arq ? " · arquivada" : ""}</span></span>
           ${a.id === "btc" && !arq ? btcColdHTML() : ""}<span class="accacts">${arq ? `<button class="btn small" type="button" data-accun="${a.id}">Reativar</button>` : `<button class="btn small" type="button" data-accarch="${a.id}">Arquivar</button>`}${a.custom && !usada ? `<button class="btn small danger" type="button" data-accdel="${a.id}">Excluir</button>` : ""}</span></div>`; }).join("")}</div></div></div>
