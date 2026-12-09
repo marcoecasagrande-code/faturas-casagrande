@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v195"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v196"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3531,7 +3531,7 @@ function docVencidos(e) {
 function docFotoPess(nome) {
   const F = eqDados().fotos || {}, k = "p:" + nome; if (F[k]) return k;
   const nz = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\(.*?\)/g, "").trim().split(/\s+/), a = nz(nome);
-  const o = Object.keys(F).find(x => { if (!x.startsWith("p:")) return false; const b = nz(x.slice(2)); return b[0] === a[0] && b[b.length - 1] === a[a.length - 1]; });
+  const o = Object.keys(F).find(x => { if (!x.startsWith("p:")) return false; const b = nz(x.slice(2)); return b[0] === a[0] && (b[b.length - 1] === a[a.length - 1] || b.every(w => a.includes(w))); });
   return o || k;
 }
 /* funcionária: usa a mesma foto do cadastro da equipe, se houver */
