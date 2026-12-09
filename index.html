@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v193"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v194"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -782,6 +782,10 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .txgrid .txemp label.txfora span { flex: 1; text-align: left; }
 .txgrid .txemp label.txfora small { grid-column: auto; }
 [data-txnovo].segurando, [data-txnovo].segurando::after, [data-txpaga].segurando, [data-txpaga].segurando::after, [data-txdespaga].segurando, [data-txdespaga].segurando::after { animation-duration: 1s !important; transition-duration: 1s !important; }
+.btccold { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; grid-column: 1 / -1; grid-row: 2; margin-top: 2px; padding: 10px 12px; border: 1px dashed color-mix(in srgb, #F7931A 55%, transparent); border-radius: 10px; }
+.btccold > div { display: flex; flex-direction: column; min-width: 0; }
+.btccoldin { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.btccoldin input { width: 150px; }
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1158,7 +1162,7 @@ const Store = {
     this.col.onSnapshot(snap => {
       const sts = [], pats = [], st = {rules: {}, customCats: [], cards: {}};
       snap.docs.forEach(d => { const b = d.data(); if (!b) return; if (b.kind === "statement") sts.push(b); else if (b.kind === "patrimonio") pats.push(b); else if (b.kind === "settings") Object.assign(st, b); });
-      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}, rev: st.rev || 0};
+      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], btcCold: st.btcCold || null, ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}, rev: st.rev || 0};
       if (!snap.metadata.hasPendingWrites) this.revLocal = Math.max(this.revLocal || 0, st.rev || 0);
       if (!snap.metadata.fromCache) { first = false; this.servidorOk = true; clearTimeout(timer); setTimeout(() => ctInbox(), 1500); }
       STATE.mode = "cloud"; setStatus("ok", this.family ? "Salvo para a família" : "Salvo na sua conta (privado)");
@@ -1202,7 +1206,7 @@ const Store = {
     if (this.local) return this.persistLocal();
     /* nunca grava as configurações antes de receber os dados do servidor: evita que um aparelho com dados velhos apague os novos */
     if (!this.servidorOk) { toast("Aguardando sincronizar com a nuvem. Tente de novo em instantes."); return; }
-    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
+    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], btcCold: STATE.settings.btcCold || null, ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
     const ref = this.col.doc("settings");
     if (typeof ref.setRev !== "function") return this.enqueue("settings", () => ref.set(body));
     this.enqueue("settings", () => ref.setRev(body, this.revLocal || 0).then(r => { this.revLocal = r; }).catch(e => {
@@ -2585,7 +2589,7 @@ function renderPat(v) {
       ${foldBody("contas")}<div class="ph"><p class="hint" style="margin:0">Contas que aparecem no registro. Arquivar tira a conta do formulário e mantém o histórico.</p><button class="btn small" type="button" data-act="newConta">+ Nova conta</button></div>
       <div class="acclist">${PAT_ASSETS.map(a => { const usada = STATE.pats.some(r => r.v && r.v[a.id] != null), arq = isArch(a);
         return `<div class="accrow${arq ? " arq" : ""}">${instIcon(a.inst, a.cur)}<span class="pname"><b>${esc(a.nome)}</b><span class="note">${a.sub ? esc(a.sub) + " · " : ""}${a.cur === "USD" ? "em dólar" : a.cur === "BTC" ? "quantidade em BTC" : "em reais"}${arq ? " · arquivada" : ""}</span></span>
-          <span class="accacts">${arq ? `<button class="btn small" type="button" data-accun="${a.id}">Reativar</button>` : `<button class="btn small" type="button" data-accarch="${a.id}">Arquivar</button>`}${a.custom && !usada ? `<button class="btn small danger" type="button" data-accdel="${a.id}">Excluir</button>` : ""}</span></div>`; }).join("")}</div></div></div>
+          ${a.id === "btc" && !arq ? btcColdHTML() : ""}<span class="accacts">${arq ? `<button class="btn small" type="button" data-accun="${a.id}">Reativar</button>` : `<button class="btn small" type="button" data-accarch="${a.id}">Arquivar</button>`}${a.custom && !usada ? `<button class="btn small danger" type="button" data-accdel="${a.id}">Excluir</button>` : ""}</span></div>`; }).join("")}</div></div></div>
     <div class="panel c12"><h2>Histórico de registros</h2><p class="hint">Cada registro guarda os saldos daquele dia</p>
       <div class="cards-list">${recs.slice().reverse().map((r, i, arr) => { const t = patTotal(r), pr = arr[i + 1], dt = pr ? t - patTotal(pr) : null;
         return `<div class="st" style="--tc:var(--accent)"><i class="sw"></i><div><div class="t">${fmtDate(r.date)}</div><div class="m">${r.fx ? "dólar " + BRL.format(r.fx) : "sem cotação do dólar"}${r.btcPrice ? " · BTC " + BRL0.format(r.btcPrice) : ""}${r.note ? " · " + esc(r.note) : ""}</div></div>
@@ -2862,6 +2866,29 @@ const patDlg = $("#patDlg");
 let PAT_EDIT = null;
 const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
 const numIn = x => x == null || x === "" ? "" : Number(x).toLocaleString("pt-BR", {maximumFractionDigits: 8});
+/* Bitcoin na carteira fria: quantidade informada à mão ou do último registro de patrimônio (vale a mais recente) */
+function btcCold() {
+  const m = (STATE.settings || {}).btcCold, rs = patSorted().filter(r => r.v && r.v.btc != null && r.v.btc !== ""), r = rs[rs.length - 1];
+  const reg = r ? {qtd: +r.v.btc, data: r.date, origem: "registro"} : null, man = m && m.qtd != null ? {qtd: +m.qtd, data: m.data, origem: "manual"} : null;
+  if (man && (!reg || man.data >= reg.data)) return man; return reg;
+}
+let BTC_COLD_ED = false;
+function btcColdHTML() {
+  const c = btcCold(), q = c ? c.qtd : null;
+  const val = q != null && COT.hoje && COT.hoje.btc ? " · ≈ " + (OCULTO ? OCU : BRL0.format(q * COT.hoje.btc)) + " hoje" : "";
+  return `<div class="btccold"><div><b>Carteira fria (cold wallet)</b><span class="note">${q == null ? "nenhuma quantidade informada" : (OCULTO ? OCU : q.toLocaleString("pt-BR", {maximumFractionDigits: 8}) + " BTC") + val + " · " + (c.origem === "manual" ? "informada à mão em " : "do registro de ") + fmtDate(c.data)}</span></div>
+    ${BTC_COLD_ED ? `<span class="btccoldin"><input id="btcColdQ" inputmode="decimal" autocomplete="off" placeholder="0,00000000" value="${q == null ? "" : esc(numIn(q))}"><button class="btn small primary" type="button" data-btccold="salva">Salvar</button><button class="btn small" type="button" data-btccold="cancela">Cancelar</button></span>` : `<button class="btn small" type="button" data-btccold="edita">Atualizar</button>`}
+    <p class="note" style="margin:4px 0 0;flex-basis:100%">Vale a mais recente: a que você digitar aqui ou a do próximo registro de patrimônio. O próximo registro já vem preenchido com ela.</p></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-btccold]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const k = b.dataset.btccold;
+  if (k === "edita") { BTC_COLD_ED = true; render(); const i = $("#btcColdQ"); if (i) i.focus(); return; }
+  if (k === "cancela") { BTC_COLD_ED = false; return render(); }
+  const raw = ($("#btcColdQ").value || "").trim().replace(/\s/g, ""), n = Number(raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw);
+  if (!(n >= 0) || raw === "") return toast("Informe a quantidade em BTC (ex.: 0,12345678).");
+  STATE.settings.btcCold = {qtd: Math.round(n * 1e8) / 1e8, data: todayISO()}; BTC_COLD_ED = false; Store.saveSettings(); render(); toast("Quantidade da carteira fria salva.");
+}, true);
 function openPat(id, draft) {
   syncAssets();
   const recs = patSorted();
@@ -2869,7 +2896,8 @@ function openPat(id, draft) {
   PAT_EDIT = id || null;
   const date = draft ? draft.date : id ? base.date : todayISO();
   $("#patTitle").textContent = id ? "Editar registro de " + fmtDate(base.date) : "Registrar patrimônio";
-  const v = (base && base.v) || {};
+  const v = Object.assign({}, (base && base.v) || {});
+  if (!id && !draft) { const bc = btcCold(); if (bc && bc.origem === "manual") v.btc = bc.qtd; }
   const row = a => `<label class="patin" for="pv-${a.id}">${instIcon(a.inst, a.cur)}<span class="pname"><b>${esc(a.nome)}</b>${a.sub ? '<span class="note">' + esc(a.sub) + "</span>" : ""}</span>
       <span class="pfield"><span class="pcur">${a.cur === "USD" ? "US$" : a.cur === "BTC" ? "qtd ₿" : "R$"}</span><input id="pv-${a.id}" data-pv="${a.id}" inputmode="decimal" autocomplete="off" value="${esc(numIn(v[a.id]))}" placeholder="0,00"></span></label>`;
   $("#patBody").innerHTML = `
