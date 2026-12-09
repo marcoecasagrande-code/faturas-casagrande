@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v196"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v197"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -249,7 +249,7 @@ a.dk:hover{outline:1px solid var(--line)}
 .venctab tr:first-child td{border-top:0}
 .doccard.vendido .foldhead h2{color:var(--muted)}
 .docvenc{margin-top:14px}
-@media (max-width:560px){.top .modsw{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.top .modsw button[data-mod="equipe"]{grid-column:1/-1}.top .modsw .irlong{display:inline}.docseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.docseg button{padding:7px 4px;font-size:13.5px}.docbar,.docbar input[type=search]{width:100%}.venctab td{padding:7px 3px}}
+@media (max-width:560px){.top .modsw{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.top .modsw button[data-mod="equipe"]{grid-column:1/-1}.top .modsw .irlong{display:inline}.docseg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.docseg button{padding:7px 4px;font-size:13.5px}.docbar,.docbar input[type=search]{width:100%}.venctab td{padding:7px 3px}}
 .eyebtn{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line, rgba(0,0,0,.14));background:var(--panel, transparent);color:var(--orange);display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,transform .15s}
 .eyebtn:hover{background:rgba(246,160,106,.14)}
 .eyebtn:active{transform:scale(.94)}
@@ -786,6 +786,10 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .btccold > div { display: flex; flex-direction: column; min-width: 0; }
 .btccoldin { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .btccoldin input { width: 150px; }
+.obra .vhead .eqfoto{width:96px;height:96px;border-radius:12px}.obra .vhead .eqfoto.tem img{object-fit:cover}
+.obratit{display:flex;flex-direction:column;gap:2px;min-width:0}.obratit h2{font-size:17px;overflow-wrap:anywhere}
+.obraf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0 0;font-size:13.5px}.obraf dt{color:var(--muted)}.obraf dd{margin:0;overflow-wrap:anywhere}
+.obraest{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:10px 12px;border-radius:10px;border:1.5px dashed #F6A06A;background:color-mix(in srgb,#F6A06A 8%,transparent)}.obraest b{font-size:18px;color:var(--orange)}.obraest small{color:var(--muted);font-size:12px}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1162,7 +1166,7 @@ const Store = {
     this.col.onSnapshot(snap => {
       const sts = [], pats = [], st = {rules: {}, customCats: [], cards: {}};
       snap.docs.forEach(d => { const b = d.data(); if (!b) return; if (b.kind === "statement") sts.push(b); else if (b.kind === "patrimonio") pats.push(b); else if (b.kind === "settings") Object.assign(st, b); });
-      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], btcCold: st.btcCold || null, ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}, rev: st.rev || 0};
+      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], btcCold: st.btcCold || null, obras: st.obras || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}, rev: st.rev || 0};
       if (!snap.metadata.hasPendingWrites) this.revLocal = Math.max(this.revLocal || 0, st.rev || 0);
       if (!snap.metadata.fromCache) { first = false; this.servidorOk = true; clearTimeout(timer); setTimeout(() => ctInbox(), 1500); }
       STATE.mode = "cloud"; setStatus("ok", this.family ? "Salvo para a família" : "Salvo na sua conta (privado)");
@@ -1206,7 +1210,7 @@ const Store = {
     if (this.local) return this.persistLocal();
     /* nunca grava as configurações antes de receber os dados do servidor: evita que um aparelho com dados velhos apague os novos */
     if (!this.servidorOk) { toast("Aguardando sincronizar com a nuvem. Tente de novo em instantes."); return; }
-    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], btcCold: STATE.settings.btcCold || null, ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
+    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], btcCold: STATE.settings.btcCold || null, obras: STATE.settings.obras || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
     const ref = this.col.doc("settings");
     if (typeof ref.setRev !== "function") return this.enqueue("settings", () => ref.set(body));
     this.enqueue("settings", () => ref.setRev(body, this.revLocal || 0).then(r => { this.revLocal = r; }).catch(e => {
@@ -3551,14 +3555,27 @@ function docBadge() {
   const D = STATE.settings && STATE.settings.docs, n = D ? docEnts(D).filter(e => e.k === "p" && e.g === "familia").reduce((a, e) => a + docVencidos(e).length, 0) : 0;
   b.hidden = !n; b.textContent = n; b.title = n + (n > 1 ? " documentos vencidos" : " documento vencido");
 }
+/* obras de arte: ficha da obra, certificado e estimativa de valor */
+function obrasHTML() {
+  const L = STATE.settings.obras || [];
+  if (!L.length) return '<div class="panel empty">Nenhuma obra cadastrada.</div>';
+  const tot = L.reduce((a, o) => a + (o.est ? (+o.est.min + +o.est.max) / 2 : 0), 0);
+  const cards = L.map(o => { const k = "a:" + o.id, ficha = [["Artista", o.artista], ["Tipo", o.tipo], ["Ano", o.ano], ["Material", o.material], ["Medidas", o.medidas], ["Acervo nº", o.acervo], ["Proprietária", o.dono]].filter(x => x[1]);
+    return `<section class="panel doccard obra"><div class="vhead">${fotoBox(k, o.nome)}<div class="obratit"><h2>${esc(o.nome)}</h2><span class="note">${esc([o.artista, o.ano].filter(Boolean).join(" · "))}</span></div></div>
+      <dl class="obraf">${ficha.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
+      ${o.est ? `<div class="obraest"><span class="eyebrow">Estimativa de valor de mercado</span><b class="num">${BRL0.format(o.est.min)} a ${BRL0.format(o.est.max)}</b><small>${esc(o.est.obs || "")}${o.est.data ? " · estimado em " + fmtDate(o.est.data) : ""}</small></div>` : ""}
+      ${(o.docs || []).length ? `<div class="doccat">Documentos</div><ul class="doclist">${o.docs.map(d => `<li><a href="https://drive.google.com/file/d/${encodeURIComponent(d.id)}/view" target="_blank" rel="noopener">${esc(d.nome)}${d.sub ? `<span class="sub">${esc(d.sub)}</span>` : ""}</a></li>`).join("")}</ul>` : ""}
+    </section>`; }).join("");
+  return `<div class="docsec">Obras de arte${tot ? ` · estimativa total ≈ ${BRL0.format(tot)}` : ""}</div><div class="docgrid">${cards}</div>`;
+}
 function renderDocs(v) {
   const D = STATE.settings.docs;
   const head = `<div class="panel dochead"><div><h2>Documentos</h2><p class="hint">${D ? `Pasta <b>${esc(D.raiz || "Documentos")}</b> · lida em ${fmtDate(D.gerado)} · cada item abre a busca no seu Google Drive.` : "Importe o catálogo para ver os documentos da família por pessoa, imóvel e veículo."}</p></div>
     <div class="docbar">${D ? `<input type="search" placeholder="Buscar documento…" value="${esc(DOCUI.q)}" data-docq="1" aria-label="Buscar documento">` : ""}<button class="btn small${D ? "" : " primary"}" type="button" data-irimp="1">Importar catálogo (.json)</button></div></div>`;
   if (!D) { v.innerHTML = head; return; }
   const ents = docEnts(D), q = norm(DOCUI.q.trim());
-  const cnt = t => ents.filter(e => t === "p" ? (e.k === "p" && e.g !== "outros") || e.k === "e" : e.k === t).length;
-  const seg = `<div class="docseg" role="tablist">${[["p", "Pessoas"], ["i", "Imóveis"], ["v", "Veículos"]].map(([t, n]) => `<button type="button" data-doctab="${t}" aria-pressed="${DOCUI.tab === t}">${n}<b>${cnt(t)}</b></button>`).join("")}</div>`;
+  const cnt = t => t === "a" ? (STATE.settings.obras || []).length : ents.filter(e => t === "p" ? (e.k === "p" && e.g !== "outros") || e.k === "e" : e.k === t).length;
+  const seg = `<div class="docseg" role="tablist">${[["p", "Pessoas"], ["i", "Imóveis"], ["v", "Veículos"], ["a", "Obras de arte"]].map(([t, n]) => `<button type="button" data-doctab="${t}" aria-pressed="${DOCUI.tab === t}">${n}<b>${cnt(t)}</b></button>`).join("")}</div>`;
   const bloco = (titulo, arr) => { const cs = arr.map(e => docCard(e, q)).filter(Boolean), n = cs.length, g = n % 3 === 0 ? " g3" : n % 2 === 0 ? " g2" : ""; return n ? `<div class="docsec">${titulo}</div><div class="docgrid${g}">${cs.join("")}</div>` : ""; };
   let corpo = "";
   if (q) {
@@ -3569,7 +3586,8 @@ function renderDocs(v) {
   } else if (DOCUI.tab === "v") {
     const vs = ents.filter(e => e.k === "v");
     corpo = bloco("Na garagem", vs.filter(docAtivo)) + bloco("Vendidos e antigos", vs.filter(e => !docAtivo(e)));
-  } else corpo = bloco("Imóveis", ents.filter(e => e.k === "i"));
+  } else if (DOCUI.tab === "a") corpo = obrasHTML();
+  else corpo = bloco("Imóveis", ents.filter(e => e.k === "i"));
   v.innerHTML = (q ? "" : seg) + (corpo || '<div class="panel empty">Nada encontrado.</div>') + head;
 }
 document.addEventListener("click", e => {
@@ -4022,6 +4040,7 @@ async function ctInbox() {
       if (o.irDedut && typeof o.irDedut === "object") { const ir = irS(); const D = Object.assign({}, ir.dedut); Object.entries(o.irDedut).forEach(([ano, L]) => { if (Array.isArray(L)) { const m = {}; (D[ano] || []).forEach(d => m[d.id] = d); L.forEach(d => { if (d && d.id) m[d.id] = Object.assign({}, m[d.id], d); }); D[ano] = Object.values(m); } }); ir.dedut = D; done.add(x.id); nFoto++; continue; }
       /* arquivo do IR vindo pela caixa (ex.: DARF da MyCapital): guarda no banco e liga ao item */
       if (o.irArq && o.irArq.ano && o.irArq.item && typeof o.irArq.b64 === "string") { const col = irArqCol(); if (!col) continue; try { const A = o.irArq, ano = String(A.ano), ir = irS(); const velho = (ir.arq[ano] || {})[A.item]; if (velho && velho.nome === A.nome) { done.add(x.id); continue; } const fid = "a" + uid(), pd = IRA.pedaco, n = Math.max(1, Math.ceil(A.b64.length / pd)); for (let q = 0; q < n; q++) await col.doc(fid + "_" + q).set({nome: A.nome, tipo: A.tipo || "application/pdf", parte: q, de: n, b64: A.b64.slice(q * pd, (q + 1) * pd)}); ir.arq = Object.assign({}, ir.arq); ir.arq[ano] = Object.assign({}, ir.arq[ano], {[A.item]: {fid, n, nome: A.nome, tipo: A.tipo || "application/pdf", tam: Math.round(A.b64.length * 3 / 4), em: todayISO()}}); if (velho) irArqApaga(velho); done.add(x.id); nFoto++; } catch (er) {} continue; }
+      if (o.obra && o.obra.id) { const S2 = STATE.settings, L = (S2.obras || []).slice(), i = L.findIndex(x => x.id === o.obra.id); if (i >= 0) L[i] = Object.assign({}, L[i], o.obra); else L.push(o.obra); S2.obras = L; done.add(x.id); nFoto++; continue; }
       if (o.irDarfs && typeof o.irDarfs === "object") { const ir = irS(); const D = Object.assign({}, ir.darfs); Object.entries(o.irDarfs).forEach(([ano, L]) => { if (Array.isArray(L)) { const m = {}; (D[ano] || []).forEach(d => m[d.mes] = d); L.forEach(d => { const v = m[d.mes]; m[d.mes] = Object.assign({}, d, v && v.paga ? {paga: true} : {}); }); D[ano] = Object.values(m); } }); ir.darfs = D; done.add(x.id); nFoto++; continue; }
       if (Array.isArray(o.aniversarios)) { eq.aniversarios = o.aniversarios.filter(a => a && a.nome && /^\d{4}-\d{2}-\d{2}$/.test(a.data || "")); done.add(x.id); nFoto++; FESTA.chave = null; setTimeout(festaAplica, 300); continue; }
       /* miniatura de veículo */
