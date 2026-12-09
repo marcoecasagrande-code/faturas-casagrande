@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v204"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v205"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -791,8 +791,8 @@ textarea{width:100%;min-height:110px;font-family:var(--f-num);font-size:12px}
 .obraf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0 0;font-size:13.5px}.obraf dt{color:var(--muted)}.obraf dd{margin:0;overflow-wrap:anywhere}
 .obraest{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:10px 12px;border-radius:10px;border:1.5px dashed #F6A06A;background:color-mix(in srgb,#F6A06A 8%,transparent)}.obraest b{font-size:18px;color:var(--orange)}.obraest small{color:var(--muted);font-size:12px}
 .ph.phcol{display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:12px}.ph.phcol .btn{flex:none}
-ul.txlist li{grid-template-columns:46px minmax(0,1fr) auto auto;gap:12px}
-@media (max-width:760px){ul.txlist li{grid-template-columns:46px minmax(0,1fr) auto}}
+ul.txlist li{grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px}
+@media (max-width:760px){ul.txlist li{grid-template-columns:auto minmax(0,1fr) auto}}
 .txdt{position:relative;width:44px;height:46px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;border:1.5px solid transparent}
 .txdt b{font:700 18px/1 var(--f-display);color:var(--fg)}.txdt small{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-top:3px}
 .txdt i{position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 var(--f-body);font-style:normal;background:var(--surface);box-shadow:0 0 0 2px var(--surface)}
@@ -803,6 +803,7 @@ ul.txlist .txdt,ul.txlist .txdt.in,ul.txlist .txdt.out,ul.txlist .txdt.mov{backg
 ul.txlist .txdt b,ul.txlist .txdt small{color:var(--fg)!important;font-weight:700}
 ul.txlist .txdt b{font:500 18px/1 var(--f-body)!important}ul.txlist .txdt small{font-size:12px}
 ul.txlist .txdt i{display:none}
+ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color:var(--fg);white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1443,7 +1444,7 @@ const doMesTudo = L.filter(x => (x.data || "").slice(0, 7) === mes).sort(txOrd),
     </div>
     <div class="txacts"><button type="button" class="btn primary" data-txsalvar="1">Salvar</button><button type="button" class="btn" data-txcancelar="1">Cancelar</button></div></div>` : "";
   const TX_MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
-const txLi = x => `<li><span class="txdt ${x.fora || TX_MOV.has(x.cat) ? "mov" : x.tipo === "entrada" ? "in" : "out"}" title="${esc(fmtDate(x.data))}"><b>${esc((x.data || "").slice(8, 10))}</b><small>${TX_MES[+(x.data || "").slice(5, 7) - 1] || ""}</small><i>${x.fora ? "🛍" : TX_MOV.has(x.cat) ? "⇄" : x.tipo === "entrada" ? "+" : "−"}</i></span><span class="txinfo"><b>${esc(x.desc || x.cat || "")}</b><small>${x.fora ? "paga por outra pessoa · não soma no saldo" : esc(x.cat || "")}</small></span><b class="num ${x.tipo === "entrada" && !x.fora ? "pos" : ""}">${x.fora ? "" : x.tipo === "entrada" ? "+" : "−"}${BRL.format(+x.valor).replace("-", "")}</b><span class="txbtns">${x.surpresa && window.__fbModoAlice ? '<small class="note">🎁 surpresa</small>' : x.virtual ? '<small class="note">automático</small>' : TX.apagar === x.id ? `<button type="button" class="btn small danger" data-txdel="${esc(x.id)}">Apagar?</button><button type="button" class="btn small" data-txnao="1">Não</button>` : `<button type="button" class="btn small" data-txedit="${esc(x.id)}">Editar</button><button type="button" class="btn small" data-txask="${esc(x.id)}" aria-label="Apagar">✕</button>`}</span></li>`;
+const txLi = x => `<li><span class="txdt ${x.fora || TX_MOV.has(x.cat) ? "mov" : x.tipo === "entrada" ? "in" : "out"}" title="${esc(fmtDate(x.data))}">${esc(fmtDate(x.data))}<i>${x.fora ? "🛍" : TX_MOV.has(x.cat) ? "⇄" : x.tipo === "entrada" ? "+" : "−"}</i></span><span class="txinfo"><b>${esc(x.desc || x.cat || "")}</b><small>${x.fora ? "paga por outra pessoa · não soma no saldo" : esc(x.cat || "")}</small></span><b class="num ${x.tipo === "entrada" && !x.fora ? "pos" : ""}">${x.fora ? "" : x.tipo === "entrada" ? "+" : "−"}${BRL.format(+x.valor).replace("-", "")}</b><span class="txbtns">${x.surpresa && window.__fbModoAlice ? '<small class="note">🎁 surpresa</small>' : x.virtual ? '<small class="note">automático</small>' : TX.apagar === x.id ? `<button type="button" class="btn small danger" data-txdel="${esc(x.id)}">Apagar?</button><button type="button" class="btn small" data-txnao="1">Não</button>` : `<button type="button" class="btn small" data-txedit="${esc(x.id)}">Editar</button><button type="button" class="btn small" data-txask="${esc(x.id)}" aria-label="Apagar">✕</button>`}</span></li>`;
   v.innerHTML = `${window.__fbModoAlice ? `<div class="txola">Oi, Alice! 👋</div>` : ""}
   <div class="txtop">
     <div class="panel txsaldo"><span class="eyebrow">Saldo</span><b class="num ${saldo < 0 ? "neg" : ""}">${BRL.format(saldo)}</b><small>somando todas as entradas e gastos</small></div>
