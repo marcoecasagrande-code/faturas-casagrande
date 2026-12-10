@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v208"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v209"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4430,7 +4430,18 @@ async function carregaMercado(forcar) {
       const m = s => ({t: s.stock, n: s.name, p: s.close, c: s.change, logo: s.logo});
       novo.br = {altas: ord.slice(0, 5).map(m), baixas: ord.slice(-5).reverse().map(m)};
     }).catch(() => { MERC.erro.br = true; }),
-    jsonTO("https://www.alphavantage.co/query?function=TOP_GAINERS_LOSERS&apikey=" + encodeURIComponent((STATE.settings || {}).avKey || "demo")).then(j => {
+    /* EUA: tabelas de altas e baixas do stockanalysis.com (via r.jina.ai, sem chave); se falhar, tenta a Alpha Vantage */
+    (async () => {
+      const pega = async u => { const c = new AbortController(), id = setTimeout(() => c.abort(), 25000); try { const r = await fetch("https://r.jina.ai/" + u, {signal: c.signal, headers: {"X-Return-Format": "markdown"}}); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(id); } };
+      const limpa = t => t.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").trim(), nume = t => parseFloat(t.replace(/[^0-9.\-]/g, ""));
+      const linhas = md => md.split("\n").filter(l => /^\|\s*\d+\s*\|/.test(l)).map(l => { const c = l.split("|").slice(1, -1).map(limpa); return {t: c[1], n: c[2], c: nume(c[3]), p: nume(c[4]), v: nume(c[5] || "0")}; })
+        .filter(x => x.t && /^[A-Z.]{1,6}$/.test(x.t) && isFinite(x.c) && isFinite(x.p) && x.p >= 3);
+      const [ga, lo] = await Promise.all([pega("https://stockanalysis.com/markets/gainers/"), pega("https://stockanalysis.com/markets/losers/")]);
+      const altas = linhas(ga).filter(x => x.c > 0).slice(0, 5), baixas = linhas(lo).filter(x => x.c < 0).slice(0, 5);
+      if (!altas.length && !baixas.length) throw new Error("sem dados");
+      const dt = (ga.match(/Updated\s+([A-Z][a-z]{2})\s+(\d{1,2}),\s+(\d{4})/) || []), M = {Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12"};
+      novo.us = {altas, baixas, quando: dt[1] ? dt[3] + "-" + M[dt[1]] + "-" + String(dt[2]).padStart(2, "0") : todayISO()};
+    })().catch(() => jsonTO("https://www.alphavantage.co/query?function=TOP_GAINERS_LOSERS&apikey=" + encodeURIComponent((STATE.settings || {}).avKey || "demo")).then(j => {
       if (!j.top_gainers) { MERC.avMsg = j.Information || j.Note || ""; throw new Error("sem dados"); }
       MERC.avMsg = "";
       const todos = {}; [...(j.top_gainers || []), ...(j.top_losers || []), ...(j.most_actively_traded || [])].forEach(x => { todos[x.ticker] = x; });
@@ -4438,7 +4449,7 @@ async function carregaMercado(forcar) {
         .filter(x => x.p >= 3 && x.v >= 300000 && isFinite(x.c) && !/W$|WS$|U$|R$/.test(x.t));
       const ord = ok.slice().sort((a, b) => b.c - a.c);
       novo.us = {altas: ord.filter(x => x.c > 0).slice(0, 5), baixas: ord.filter(x => x.c < 0).slice(-5).reverse(), quando: j.last_updated || ""};
-    }).catch(() => { MERC.erro.us = true; delete novo.us; }),
+    })).catch(() => { MERC.erro.us = true; delete novo.us; }),
     jsonTO("https://production.dataviz.cnn.io/index/fearandgreed/graphdata").then(j => {
       const f = j.fear_and_greed; if (!f) throw new Error("sem dados");
       novo.fg = {s: f.score, r: f.rating, ant: f.previous_close, sem: f.previous_1_week, mes: f.previous_1_month, ano: f.previous_1_year, quando: f.timestamp};
@@ -4472,7 +4483,7 @@ function mercadoHome() {
   const D = MERC.dados || {};
   setTimeout(() => carregaMercado(false), 0);
   const lista = (arr, moeda, br) => arr && arr.length ? `<ol class="mklist">${arr.map(x => `<li><span class="mkt">${br && x.logo ? `<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(x.t)}</b></span><span class="mkp num">${mkPreco(x.p, moeda)}</span><span class="mkc num ${x.c >= 0 ? "up" : "down"}">${mkPct(x.c)}</span></li>`).join("")}</ol>` : '<p class="note">Sem dados agora.</p>';
-  const blocoUS = html => { const tem = !!(STATE.settings || {}).avKey; if (!MERC.erro.us && tem) return html;
+  const blocoUS = html => { const tem = !!(STATE.settings || {}).avKey; if (!MERC.erro.us) return html;
     const caixa = `<div class="avkey"><p class="note" style="margin:0">${tem ? "A chave da Alpha Vantage não respondeu agora" + (MERC.avMsg ? " (limite do dia?)" : "") + ". Pode trocar abaixo." : "A fonte gratuita precisa de uma chave própria. Crie a sua grátis em alphavantage.co (Get free API key) e cole aqui:"}</p><span><input id="avKeyIn" autocomplete="off" spellcheck="false" placeholder="Chave Alpha Vantage" value=""><button class="btn small primary" type="button" data-avkey="1">Salvar</button></span></div>`;
     return html.replace(/<\/section>$/, caixa + "</section>"); };
   const bloco = (tit, sub, d, moeda, br, erro) => `<section class="panel mkbox"><div class="mkhead"><h2>${tit}</h2><span class="note">${sub}</span></div>${d ? `<div class="mkcols"><div><h3 class="up">▲ Maiores altas</h3>${lista(d.altas, moeda, br)}</div><div><h3 class="down">▼ Maiores baixas</h3>${lista(d.baixas, moeda, br)}</div></div>` : `<p class="note">${erro ? "Não consegui carregar agora." : "Carregando…"}</p>`}</section>`;
@@ -4487,7 +4498,7 @@ function mercadoHome() {
     <section class="panel mkbox mkfg"><div class="mkhead"><h2>Fear &amp; Greed</h2></div>${fg}<p class="note mkexp">De 0 (medo extremo) a 100 (ganância extrema): mostra o humor dos investidores.</p></section>
     ${bloco("Bolsa brasileira", "B3 · entre as 100 ações mais negociadas", D.br, "R$", true, MERC.erro.br)}
     ${blocoUS(bloco("Bolsa americana", D.us && D.us.quando ? "EUA · fechamento de " + esc(D.us.quando.slice(8, 10) + "/" + D.us.quando.slice(5, 7)) : "EUA", D.us, "US$", false, MERC.erro.us))}
-  </div><p class="note mkfoot">${quando ? "Atualizado às " + quando + " · " : ""}<button class="docmore" type="button" id="mkAtualiza">Atualizar</button> · Fontes: brapi (B3), Alpha Vantage (EUA), Fear &amp; Greed Brazil, CNN e alternative.me (Fear &amp; Greed). Cotações com atraso; não é recomendação de investimento.</p>`;
+  </div><p class="note mkfoot">${quando ? "Atualizado às " + quando + " · " : ""}<button class="docmore" type="button" id="mkAtualiza">Atualizar</button> · Fontes: brapi (B3), StockAnalysis (EUA), Fear &amp; Greed Brazil, CNN e alternative.me (Fear &amp; Greed). Cotações com atraso; não é recomendação de investimento.</p>`;
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#mkAtualiza")) { carregaMercado(true); toast("Atualizando o mercado…"); } });
 
