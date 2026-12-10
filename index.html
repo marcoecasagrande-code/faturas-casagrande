@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v211"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v212"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -1181,7 +1181,7 @@ const Store = {
     this.col.onSnapshot(snap => {
       const sts = [], pats = [], st = {rules: {}, customCats: [], cards: {}};
       snap.docs.forEach(d => { const b = d.data(); if (!b) return; if (b.kind === "statement") sts.push(b); else if (b.kind === "patrimonio") pats.push(b); else if (b.kind === "settings") Object.assign(st, b); });
-      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], btcCold: st.btcCold || null, avKey: st.avKey || "", obras: st.obras || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}, rev: st.rev || 0};
+      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], btcCold: st.btcCold || null, avKey: st.avKey || "", fmpKey: st.fmpKey || "", obras: st.obras || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}, rev: st.rev || 0};
       if (!snap.metadata.hasPendingWrites) this.revLocal = Math.max(this.revLocal || 0, st.rev || 0);
       if (!snap.metadata.fromCache) { first = false; this.servidorOk = true; clearTimeout(timer); setTimeout(() => ctInbox(), 1500); }
       STATE.mode = "cloud"; setStatus("ok", this.family ? "Salvo para a família" : "Salvo na sua conta (privado)");
@@ -1225,7 +1225,7 @@ const Store = {
     if (this.local) return this.persistLocal();
     /* nunca grava as configurações antes de receber os dados do servidor: evita que um aparelho com dados velhos apague os novos */
     if (!this.servidorOk) { toast("Aguardando sincronizar com a nuvem. Tente de novo em instantes."); return; }
-    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], btcCold: STATE.settings.btcCold || null, avKey: STATE.settings.avKey || "", obras: STATE.settings.obras || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
+    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], btcCold: STATE.settings.btcCold || null, avKey: STATE.settings.avKey || "", fmpKey: STATE.settings.fmpKey || "", obras: STATE.settings.obras || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
     const ref = this.col.doc("settings");
     if (typeof ref.setRev !== "function") return this.enqueue("settings", () => ref.set(body));
     this.enqueue("settings", () => ref.setRev(body, this.revLocal || 0).then(r => { this.revLocal = r; }).catch(e => {
@@ -2903,7 +2903,7 @@ function btcColdHTML() {
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-avkey]"); if (!b) return; e.preventDefault();
   const v = ($("#avKeyIn").value || "").trim().replace(/[^A-Za-z0-9]/g, ""); if (v.length < 8) return toast("Cole a chave que a Alpha Vantage mostrou.");
-  STATE.settings.avKey = v; Store.saveSettings(); toast("Chave salva. Buscando a bolsa americana…"); carregaMercado(true);
+  STATE.settings.fmpKey = v; Store.saveSettings(); toast("Chave salva. Buscando a bolsa americana…"); carregaMercado(true);
 }, true);
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-btccold]"); if (!b) return; e.preventDefault(); e.stopPropagation();
@@ -4077,6 +4077,7 @@ async function ctInbox() {
       if (o.irArq && o.irArq.ano && o.irArq.item && typeof o.irArq.b64 === "string") { const col = irArqCol(); if (!col) continue; try { const A = o.irArq, ano = String(A.ano), ir = irS(); const velho = (ir.arq[ano] || {})[A.item]; if (velho && velho.nome === A.nome) { done.add(x.id); continue; } const fid = "a" + uid(), pd = IRA.pedaco, n = Math.max(1, Math.ceil(A.b64.length / pd)); for (let q = 0; q < n; q++) await col.doc(fid + "_" + q).set({nome: A.nome, tipo: A.tipo || "application/pdf", parte: q, de: n, b64: A.b64.slice(q * pd, (q + 1) * pd)}); ir.arq = Object.assign({}, ir.arq); ir.arq[ano] = Object.assign({}, ir.arq[ano], {[A.item]: {fid, n, nome: A.nome, tipo: A.tipo || "application/pdf", tam: Math.round(A.b64.length * 3 / 4), em: todayISO()}}); if (velho) irArqApaga(velho); done.add(x.id); nFoto++; } catch (er) {} continue; }
       if (o.obra && o.obra.id) { const S2 = STATE.settings, L = (S2.obras || []).slice(), i = L.findIndex(x => x.id === o.obra.id); if (i >= 0) L[i] = Object.assign({}, L[i], o.obra); else L.push(o.obra); S2.obras = L; done.add(x.id); nFoto++; continue; }
       if (o.docCat && typeof o.docCat === "object") { const D2 = STATE.settings.docs; if (!D2) continue; D2.catx = Object.assign({}, D2.catx, o.docCat); done.add(x.id); nFoto++; continue; }
+      if (typeof o.fmpKey === "string" && o.fmpKey) { STATE.settings.fmpKey = o.fmpKey; done.add(x.id); nFoto++; setTimeout(() => carregaMercado(true), 500); continue; }
       if (typeof o.avKey === "string" && o.avKey) { STATE.settings.avKey = o.avKey; done.add(x.id); nFoto++; setTimeout(() => carregaMercado(true), 500); continue; }
       if (o.irDarfs && typeof o.irDarfs === "object") { const ir = irS(); const D = Object.assign({}, ir.darfs); Object.entries(o.irDarfs).forEach(([ano, L]) => { if (Array.isArray(L)) { const m = {}; (D[ano] || []).forEach(d => m[d.mes] = d); L.forEach(d => { const v = m[d.mes]; m[d.mes] = Object.assign({}, d, v && v.paga ? {paga: true} : {}); }); D[ano] = Object.values(m); } }); ir.darfs = D; done.add(x.id); nFoto++; continue; }
       if (Array.isArray(o.aniversarios)) { eq.aniversarios = o.aniversarios.filter(a => a && a.nome && /^\d{4}-\d{2}-\d{2}$/.test(a.data || "")); done.add(x.id); nFoto++; FESTA.chave = null; setTimeout(festaAplica, 300); continue; }
@@ -4430,18 +4431,17 @@ async function carregaMercado(forcar) {
       const m = s => ({t: s.stock, n: s.name, p: s.close, c: s.change, logo: s.logo});
       novo.br = {altas: ord.slice(0, 5).map(m), baixas: ord.slice(-5).reverse().map(m)};
     }).catch(() => { MERC.erro.br = true; }),
-    /* EUA: tabelas de altas e baixas do stockanalysis.com (via r.jina.ai, sem chave); se falhar, tenta a Alpha Vantage */
+    /* EUA: Financial Modeling Prep (chave grátis da família); se falhar, tenta a Alpha Vantage */
     (async () => {
-      const pega = async u => { const c = new AbortController(), id = setTimeout(() => c.abort(), 25000); try { const r = await fetch("https://r.jina.ai/" + u, {signal: c.signal, headers: {"X-Return-Format": "markdown"}}); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(id); } };
-      const limpa = t => t.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").trim(), nume = t => parseFloat(t.replace(/[^0-9.\-]/g, ""));
-      const linhas = md => md.split("\n").filter(l => /^\|\s*\d+\s*\|/.test(l)).map(l => { const c = l.split("|").slice(1, -1).map(limpa); return {t: c[1], n: c[2], c: nume(c[3]), p: nume(c[4]), v: nume(c[5] || "0")}; })
-        .filter(x => x.t && /^[A-Z.]{1,6}$/.test(x.t) && isFinite(x.c) && isFinite(x.p) && x.p >= 3);
-      const [ga, lo] = await Promise.all([pega("https://stockanalysis.com/markets/gainers/"), pega("https://stockanalysis.com/markets/losers/")]);
-      const altas = linhas(ga).filter(x => x.c > 0).slice(0, 5), baixas = linhas(lo).filter(x => x.c < 0).slice(0, 5);
-      if (!altas.length && !baixas.length) throw new Error("tabela vazia (" + ga.length + " letras)");
-      const dt = (ga.match(/Updated\s+([A-Z][a-z]{2})\s+(\d{1,2}),\s+(\d{4})/) || []), M = {Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12"};
-      novo.us = {altas, baixas, quando: dt[1] ? dt[3] + "-" + M[dt[1]] + "-" + String(dt[2]).padStart(2, "0") : todayISO()};
-    })().catch(er => { MERC.usErr = "StockAnalysis: " + (er && er.message || er); return jsonTO("https://www.alphavantage.co/query?function=TOP_GAINERS_LOSERS&apikey=" + encodeURIComponent((STATE.settings || {}).avKey || "demo")).then(j => {
+      const k = (STATE.settings || {}).fmpKey; if (!k) throw new Error("sem chave");
+      const pega = async t => { const j = await jsonTO("https://financialmodelingprep.com/stable/biggest-" + t + "?apikey=" + encodeURIComponent(k)); if (!Array.isArray(j)) throw new Error((j && (j["Error Message"] || j.message)) || "resposta inesperada"); return j; };
+      const [ga, lo] = await Promise.all([pega("gainers"), pega("losers")]);
+      const m = x => ({t: x.symbol, n: x.name || "", p: +x.price, c: +(x.changesPercentage != null ? x.changesPercentage : x.changePercentage)});
+      const ok = x => x.t && isFinite(x.p) && isFinite(x.c) && x.p >= 3 && !/[.\-]|W$|WS$|U$|R$/.test(x.t);
+      const altas = ga.map(m).filter(ok).filter(x => x.c > 0).sort((a, b) => b.c - a.c).slice(0, 5), baixas = lo.map(m).filter(ok).filter(x => x.c < 0).sort((a, b) => a.c - b.c).slice(0, 5);
+      if (!altas.length && !baixas.length) throw new Error("listas vazias (" + ga.length + "/" + lo.length + ")");
+      novo.us = {altas, baixas, quando: todayISO()};
+    })().catch(er => { MERC.usErr = "FMP: " + (er && er.message || er); return jsonTO("https://www.alphavantage.co/query?function=TOP_GAINERS_LOSERS&apikey=" + encodeURIComponent((STATE.settings || {}).avKey || "demo")).then(j => {
       if (!j.top_gainers) { MERC.avMsg = j.Information || j.Note || ""; throw new Error("sem dados"); }
       MERC.avMsg = "";
       const todos = {}; [...(j.top_gainers || []), ...(j.top_losers || []), ...(j.most_actively_traded || [])].forEach(x => { todos[x.ticker] = x; });
@@ -4450,7 +4450,7 @@ async function carregaMercado(forcar) {
       const ord = ok.slice().sort((a, b) => b.c - a.c);
       novo.us = {altas: ord.filter(x => x.c > 0).slice(0, 5), baixas: ord.filter(x => x.c < 0).slice(-5).reverse(), quando: j.last_updated || ""};
       if (!novo.us.altas.length && !novo.us.baixas.length) { MERC.usErr = (MERC.usErr || "") + " · Alpha Vantage: " + Object.keys(todos).length + " ações, nenhuma passou no filtro"; throw new Error("vazio"); }
-    }); }).catch(er => { MERC.erro.us = true; MERC.usErr = (MERC.usErr || "") + " · Alpha Vantage: " + (MERC.avMsg ? "limite" : (er && er.message || er)); delete novo.us; }),
+    }); }).catch(er => { MERC.erro.us = true; MERC.usErr = (MERC.usErr || "") + (/Alpha Vantage/.test(MERC.usErr || "") ? "" : " · Alpha Vantage: " + (MERC.avMsg ? "limite" : (er && er.message || er))); delete novo.us; }),
     jsonTO("https://production.dataviz.cnn.io/index/fearandgreed/graphdata").then(j => {
       const f = j.fear_and_greed; if (!f) throw new Error("sem dados");
       novo.fg = {s: f.score, r: f.rating, ant: f.previous_close, sem: f.previous_1_week, mes: f.previous_1_month, ano: f.previous_1_year, quando: f.timestamp};
@@ -4485,7 +4485,7 @@ function mercadoHome() {
   setTimeout(() => carregaMercado(false), 0);
   const lista = (arr, moeda, br) => arr && arr.length ? `<ol class="mklist">${arr.map(x => `<li><span class="mkt">${br && x.logo ? `<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(x.t)}</b></span><span class="mkp num">${mkPreco(x.p, moeda)}</span><span class="mkc num ${x.c >= 0 ? "up" : "down"}">${mkPct(x.c)}</span></li>`).join("")}</ol>` : '<p class="note">Sem dados agora.</p>';
   const blocoUS = html => { const tem = !!(STATE.settings || {}).avKey; if (!MERC.erro.us) return MERC.usErr ? html.replace(/<\/section>$/, `<p class="note" style="font-size:11px;opacity:.7;margin:8px 0 0">${esc(MERC.usErr)}</p></section>`) : html;
-    const caixa = `<div class="avkey"><p class="note" style="margin:0">${tem ? "A chave da Alpha Vantage não respondeu agora" + (MERC.avMsg ? " (limite do dia?)" : "") + ". Pode trocar abaixo." : "A fonte gratuita precisa de uma chave própria. Crie a sua grátis em alphavantage.co (Get free API key) e cole aqui:"}</p><span><input id="avKeyIn" autocomplete="off" spellcheck="false" placeholder="Chave Alpha Vantage" value=""><button class="btn small primary" type="button" data-avkey="1">Salvar</button></span></div>`;
+    const caixa = (STATE.settings || {}).fmpKey ? "" : `<div class="avkey"><p class="note" style="margin:0">Para a bolsa americana, crie uma chave grátis em financialmodelingprep.com e cole aqui:</p><span><input id="avKeyIn" autocomplete="off" spellcheck="false" placeholder="Chave Financial Modeling Prep" value=""><button class="btn small primary" type="button" data-avkey="1">Salvar</button></span></div>`;
     return html.replace(/<\/section>$/, caixa + (MERC.usErr ? `<p class="note" style="font-size:11px;opacity:.7;margin:8px 0 0">${esc(MERC.usErr)}</p>` : "") + "</section>"); };
   const bloco = (tit, sub, d, moeda, br, erro) => `<section class="panel mkbox"><div class="mkhead"><h2>${tit}</h2><span class="note">${sub}</span></div>${d ? `<div class="mkcols"><div><h3 class="up">▲ Maiores altas</h3>${lista(d.altas, moeda, br)}</div><div><h3 class="down">▼ Maiores baixas</h3>${lista(d.baixas, moeda, br)}</div></div>` : `<p class="note">${erro ? "Não consegui carregar agora." : "Carregando…"}</p>`}</section>`;
   const medidor = (f, tit, sub, erro) => {
@@ -4499,7 +4499,7 @@ function mercadoHome() {
     <section class="panel mkbox mkfg"><div class="mkhead"><h2>Fear &amp; Greed</h2></div>${fg}<p class="note mkexp">De 0 (medo extremo) a 100 (ganância extrema): mostra o humor dos investidores.</p></section>
     ${bloco("Bolsa brasileira", "B3 · entre as 100 ações mais negociadas", D.br, "R$", true, MERC.erro.br)}
     ${blocoUS(bloco("Bolsa americana", D.us && D.us.quando ? "EUA · fechamento de " + esc(D.us.quando.slice(8, 10) + "/" + D.us.quando.slice(5, 7)) : "EUA", D.us, "US$", false, MERC.erro.us))}
-  </div><p class="note mkfoot">${quando ? "Atualizado às " + quando + " · " : ""}<button class="docmore" type="button" id="mkAtualiza">Atualizar</button> · Fontes: brapi (B3), StockAnalysis (EUA), Fear &amp; Greed Brazil, CNN e alternative.me (Fear &amp; Greed). Cotações com atraso; não é recomendação de investimento.</p>`;
+  </div><p class="note mkfoot">${quando ? "Atualizado às " + quando + " · " : ""}<button class="docmore" type="button" id="mkAtualiza">Atualizar</button> · Fontes: brapi (B3), Financial Modeling Prep (EUA), Fear &amp; Greed Brazil, CNN e alternative.me (Fear &amp; Greed). Cotações com atraso; não é recomendação de investimento.</p>`;
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#mkAtualiza")) { carregaMercado(true); toast("Atualizando o mercado…"); } });
 
