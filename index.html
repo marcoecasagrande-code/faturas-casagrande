@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v212"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v213"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -3945,7 +3945,7 @@ function eqResumo(clt, prest) {
   EQUI.resumoTxt = "Pagamentos de " + monthLong(m) + "\n" + itens.map(i => `dia ${diaTxt(i.dia)} · ${i.nome} · ${i.o}${i.v ? " · " + BRL_RAW.format(i.v) : ""}${i.pix ? " · PIX " + fmtDoc(i.pix) : ""}${i.pago ? " · pago" : ""}`).join("\n") + "\nTotal: " + BRL_RAW.format(tot);
   const k = "eq:resumo";
   return `<section class="panel eqresumo ${foldCls(k)}">${foldHead(k, "Pagamentos de " + monthLong(m), itens.filter(i => !i.pago).length ? "falta pagar " + BRL.format(falta) : "tudo pago")}${foldBody(k)}
-    <div class="tablewrap"><table class="eqrtab"><tbody>${itens.map(i => `<tr class="${i.pago ? "ok" : ""}"><td class="num">dia ${diaTxt(i.dia)}</td><td><b>${esc(i.nome)}</b><small>${esc(i.o)}</small>${i.pix ? `<small>${pixBtn(i.pix)}</small>` : ""}</td><td class="r num">${i.v ? BRL.format(i.v) : i.v === null ? "ver eSocial" : "sem valor"}</td><td class="r">${i.pago ? '<span class="vtag ok">pago</span>' : '<span class="vtag warn">a pagar</span>'}</td></tr>`).join("")}</tbody></table></div>
+    <div class="tablewrap"><table class="eqrtab"><tbody>${itens.map(i => `<tr class="${i.pago ? "ok" : ""}"><td class="num">dia ${diaTxt(i.dia)}</td><td><b>${esc(i.nome)}</b><small>${esc(i.o)}</small>${i.pix ? `<small>${pixBtn(i.pix)}</small>` : ""}</td><td class="r num">${i.v ? BRL.format(i.v) : i.v === null && !i.conta ? "ver eSocial" : "valor a lançar"}</td><td class="r">${i.pago ? '<span class="vtag ok">pago</span>' : '<span class="vtag warn">a pagar</span>'}</td></tr>`).join("")}</tbody></table></div>
     <div class="eqrtot"><span>Total do mês <b class="num">${BRL.format(tot)}</b></span><span>Falta pagar <b class="num">${BRL.format(falta)}</b></span><button class="btn small" type="button" data-copiaresumo="1">Copiar resumo</button></div>
     <p class="note" style="margin:6px 0 0">Para marcar como pago, use as caixas nos cartões abaixo. "Copiar resumo" leva a lista com os PIX para colar no WhatsApp ou no banco.</p></div></section>`;
 }
