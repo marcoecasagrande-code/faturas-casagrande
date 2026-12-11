@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v214"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v215"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -805,6 +805,7 @@ ul.txlist .txdt b{font:500 18px/1 var(--f-body)!important}ul.txlist .txdt small{
 ul.txlist .txdt i{display:none}
 ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color:var(--fg);white-space:nowrap;font-variant-numeric:tabular-nums}
 .avkey{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:10px 12px;border:1.5px dashed #F6A06A;border-radius:10px}.avkey span{display:flex;gap:8px}.avkey input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.eqinatdet{margin:4px 0 12px}.eqinatdet .empcorpo[hidden]{display:block!important}.eqinatdet .empchev{display:none}.eqinatdet>.panel,.eqinatdet>section{margin:0}.eqinrow .docmore+.docmore{margin-left:10px}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -4084,7 +4085,7 @@ async function ctInbox() {
       /* miniatura de veículo */
       if (o.foto && /^data:image\/(jpeg|png|webp);base64,/.test(o.data || "")) { eq.fotos = Object.assign({}, eq.fotos); if (o.troca || !eq.fotos[o.foto]) eq.fotos[o.foto] = o.data; done.add(x.id); nFoto++; continue; }
       const nz = t => (t || "").normalize("NFD").replace(/[^\w]/g, "").toLowerCase(), alvo = nz(o.conta);
-      let p = (eq.pessoas || []).find(q => q.tipo === "conta" && q.ativo !== false && (nz(q.nome).startsWith(alvo) || alvo.startsWith(nz(q.nome))));
+      let p = o.eqId ? (eq.pessoas || []).find(q => q.id === o.eqId) : (eq.pessoas || []).find(q => q.tipo === "conta" && q.ativo !== false && (nz(q.nome).startsWith(alvo) || alvo.startsWith(nz(q.nome))));
       /* conta nova vinda do e-mail (ex.: IPTU): cadastra sozinha */
       if (!p && o.nova && o.conta) p = o.nova.id ? (eq.pessoas || []).find(q => q.id === o.nova.id) : null;
       if (!p && o.nova && o.conta) { p = Object.assign({id: "q" + uid(), nome: o.nomeConta || o.conta, tipo: "conta", ativo: true, criado: o.mes, forma: "boleto", variavel: true}, o.nova); eq.pessoas = [...(eq.pessoas || []), p]; }
@@ -4092,7 +4093,7 @@ async function ctInbox() {
       if (p && o.atualiza && typeof o.atualiza === "object") { Object.assign(p, o.atualiza); if (!o.mes) { done.add(x.id); nFoto++; continue; } }
       if (!p || !/^\d{4}-\d{2}$/.test(o.mes || "")) continue;
       eq.pag = Object.assign({}, eq.pag); eq.pag[p.id] = Object.assign({}, eq.pag[p.id]);
-      eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.obs ? {obs: o.obs} : {}, o.pago ? {pago: true} : {});
+      eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.obs ? {obs: o.obs} : {}, o.pagoEm ? {data: o.pagoEm} : {}, o.pago ? {pago: true} : {});
       done.add(x.id); lan.push(p.nome + " (" + monthLong(o.mes).split(" ")[0] + ")");
     }
     if (FAT_PEND.length) { render(); toast("Chegou uma fatura de cartão para importar."); }
@@ -4279,7 +4280,7 @@ function renderEquipe(v) {
   const secClt = clt.length ? `<div class="docsec">Funcionárias ativas</div>${clt.map(empregadaPanel).join("")}` : `<div class="docsec">Funcionárias ativas</div><div class="panel empty">Nenhuma funcionária ativa. Reative uma abaixo ou cadastre uma nova.</div>`;
   const secPrest = `<div class="docsec">Prestadores de serviço</div>${prest.length ? `<div class="docgrid g2">${prest.map(prestCard).join("")}</div>` : '<div class="panel empty">Nenhum prestador cadastrado. Use "+ Prestador de serviço" para incluir terapias, aulas, diaristas e outros.</div>'}`;
   const secContas = `<div class="docsec">Contas da casa</div>${contas.length ? `<div class="docgrid g2">${ctOrdenadas(contas).map(contaCard).join("")}</div>` : '<div class="panel empty">Nenhuma conta cadastrada. Use "+ Contas" para incluir internet, energia, água, escola e outras.</div>'}`;
-  const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : p.tipo === "conta" ? "conta encerrada" : esc(p.servico || "prestador")}</small></span><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>`).join("")}</div></div>` : "";
+  const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : p.tipo === "conta" ? "conta encerrada" : esc(p.servico || "prestador")}</small></span><button class="docmore" type="button" data-eqinatver="${esc(p.id)}">${(EQUI.inatVer || {})[p.id] ? "Fechar" : "Ver arquivos"}</button><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>${(EQUI.inatVer || {})[p.id] ? `<div class="eqinatdet">${p.tipo === "clt" ? empregadaPanel(p) : p.tipo === "conta" ? contaCard(p) : prestCard(p)}</div>` : ""}`).join("")}</div></div>` : "";
   const resMes = eqResumo(clt, prest);
   v.innerHTML = head + pagarHojePanel() + eqForm() + resumo + resMes + secClt + secPrest + secContas + secInat;
 }
@@ -4328,6 +4329,7 @@ document.addEventListener("click", ev => {
     else eq.pessoas.push(Object.assign({id: "q" + uid(), ativo: true, criado: curMonth()}, dados));
     EQUI.form = EQUI.edit = EQUI.ctPre = null; toast("Cadastro salvo."); return empSalva();
   }
+  if (ds.eqinatver) { EQUI.inatVer = Object.assign({}, EQUI.inatVer, {[ds.eqinatver]: !(EQUI.inatVer || {})[ds.eqinatver]}); return render(); }
   if (ds.eqdesno) { EQUI.desConf = EQUI.encConf = null; return render(); }
   if (ds.travafim) { EQUI.livre = Object.assign({}, EQUI.livre, {[ds.travafim]: false}); return render(); }
   if (ds.phcancel) { EQUI.hEdit = null; return render(); }
