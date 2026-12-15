@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v215"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v216"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -806,6 +806,11 @@ ul.txlist .txdt i{display:none}
 ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color:var(--fg);white-space:nowrap;font-variant-numeric:tabular-nums}
 .avkey{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:10px 12px;border:1.5px dashed #F6A06A;border-radius:10px}.avkey span{display:flex;gap:8px}.avkey input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 .eqinatdet{margin:4px 0 12px}.eqinatdet .empcorpo[hidden]{display:block!important}.eqinatdet .empchev{display:none}.eqinatdet>.panel,.eqinatdet>section{margin:0}.eqinrow .docmore+.docmore{margin-left:10px}
+.adacts{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.adpago{border:1.5px solid var(--line);background:transparent;color:var(--fg);border-radius:999px;padding:4px 14px;font:600 12.5px/1.2 var(--f-body);cursor:pointer}
+.adpago.ok{border-color:color-mix(in srgb,#30A46C 60%,transparent);color:#30A46C;background:color-mix(in srgb,#30A46C 12%,transparent)}
+.adacts .iranexo{max-width:60%}
+.adhist{margin-top:6px}.adhist summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:6px 0}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -3689,6 +3694,7 @@ document.addEventListener("pointerdown", e => {
 document.addEventListener("pointermove", e => { if (ctOrdHold && Math.hypot(e.clientX - ctOrdHold.x, e.clientY - ctOrdHold.y) > 12) ctOrdFim(); }, true);
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest && e.target.closest("[data-ctchold],[data-ctpaghold],[data-phold],[data-ehold],[data-adhold],[data-athold],[data-pmhold],[data-ctahold]"); if (!b) return;
+  if (b.dataset.adhold && e.target.closest("button")) return;
   const c = b.closest("[data-pid],[data-eid]"); if (!c) return;
   phHoldFim(); b.classList.add("segurando");
   phHold = {b, t: setTimeout(() => { phHold = null; if (b.dataset.ctpaghold) { phSegurou = Date.now(); b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} const eq = eqDados(), pid = c.dataset.pid, m = b.dataset.ctpaghold; eq.pag = Object.assign({}, eq.pag); eq.pag[pid] = Object.assign({}, eq.pag[pid]); const x = Object.assign({}, eq.pag[pid][m]); if (x.pago) delete x.pago; else x.pago = true; eq.pag[pid][m] = x; empSalva(); toast(monthLong(m) + (x.pago ? ": marcada como paga." : ": voltou para em aberto.")); return; } if (b.dataset.ctchold) { phSegurou = Date.now(); b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} window.open("https://drive.google.com/file/d/" + encodeURIComponent(b.dataset.ctchold) + "/view", "_blank", "noopener"); return; } if (b.dataset.ctahold) { phSegurou = Date.now(); b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} const an = ((((eqDados().pag || {})[c.dataset.pid] || {})[b.dataset.ctahold]) || {}).anexo; if (an && an.id) window.open("https://drive.google.com/file/d/" + encodeURIComponent(an.id) + "/view", "_blank", "noopener"); else toast("Esta conta ainda não tem o boleto anexado."); return; } if (b.dataset.pmhold) { EQUI.pmEdit = b.dataset.pmhold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); const i = document.querySelector('[data-pmf="v"]'); if (i) i.focus(); return; } if (b.dataset.athold) { EQUI.atConf = b.dataset.athold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } if (b.dataset.adhold) { EQUI.adEdit = b.dataset.adhold; phSegurou = Date.now(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} return render(); } phSegurou = Date.now(); EQUI.hEdit = b.dataset.ehold ? {eid: c.dataset.eid, m: b.dataset.ehold} : {pid: c.dataset.pid, m: b.dataset.phold}; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} render(); }, 3000)};
@@ -3842,10 +3848,12 @@ function adiantBox(e, E) {
   const lin = L.map(a => { const n = Math.max(1, +a.parc || 1), fim = addMonth(a.ini, n - 1), st = fim < m ? "descontado" : a.ini > m ? "a descontar" : "descontando";
     if (EQUI.adEdit === a.id) return `<li class="phedit">${fAd(a)}</li>`;
     if (conf === a.id) return `<li class="docrmconf"><span>Excluir o adiantamento de <b>${BRL.format(+a.valor || 0)}</b>?</span><button class="btn small primary" type="button" data-addel="${esc(a.id)}">Sim</button><button class="btn small" type="button" data-adno="1">Não</button></li>`;
-    return `<li data-adhold="${esc(a.id)}" title="Segure 3 segundos para editar"><span class="phm">${a.data ? esc(a.data.slice(8, 10) + "/" + a.data.slice(5, 7) + "/" + a.data.slice(2, 4)) : ""} · ${BRL.format(+a.valor || 0)}</span><span class="phv"><span class="vtag ${st === "descontado" ? "ok" : "warn"}">${st}</span></span><span class="phn">${n > 1 ? n + "× de " + BRL.format((+a.valor || 0) / n) + " de " + esc(monthLabel(a.ini)) + " a " + esc(monthLabel(fim)) : "desconta no dia 1º de " + esc(monthLong(a.ini))}${a.obs ? " · " + esc(a.obs) : ""}</span></li>`; }).join("");
+    const pagoB = `<span class="adacts"><button type="button" class="adpago${a.pago ? " ok" : ""}" data-adpago="${esc(a.id)}">${a.pago ? "✓ Pago" + (a.pagoEm ? " " + esc(a.pagoEm.slice(8, 10) + "/" + a.pagoEm.slice(5, 7)) : "") : "Pago"}</button>${irAnexoBtn("ad-" + a.id, irS(), "adiant").replace("📎 Enviar", "📎 Comprovante")}</span>`;
+    return `<li data-adhold="${esc(a.id)}" title="Segure 3 segundos para editar"${a.pago && st === "descontado" ? ' data-adhist="1"' : ""}><span class="phm">${a.data ? esc(a.data.slice(8, 10) + "/" + a.data.slice(5, 7) + "/" + a.data.slice(2, 4)) : ""} · ${BRL.format(+a.valor || 0)}</span><span class="phv"><span class="vtag ${st === "descontado" ? "ok" : "warn"}">${st}</span></span><span class="phn">${n > 1 ? n + "× de " + BRL.format((+a.valor || 0) / n) + " de " + esc(monthLabel(a.ini)) + " a " + esc(monthLabel(fim)) : "desconta no dia 1º de " + esc(monthLong(a.ini))}${a.obs ? " · " + esc(a.obs) : ""}</span>${pagoB}</li>`; });
+  const abertos = lin.filter(x => !x.includes('data-adhist="1"')).join(""), hist = lin.filter(x => x.includes('data-adhist="1"')).join("");
   const form = EQUI.adForm === e.id ? fAd(null) : `<button class="docmore" type="button" data-adnovo="1">+ Registrar adiantamento</button>`;
   const desc = adiantMes(E, m);
-  return `<div class="empbox"><h3>Adiantamentos</h3>${desc ? `<p class="note" style="margin:0 0 6px">Em ${esc(monthLong(m))}: desconta <b class="num">${BRL.format(desc)}</b> no pagamento do dia 1º.</p>` : ""}${lin ? `<ul class="phlist">${lin}</ul><p class="note" style="margin:4px 0 6px;font-size:12px">Segure um adiantamento por 3 segundos para editar, mudar o mês do desconto ou excluir.</p>` : '<p class="note" style="margin:0 0 6px">Nenhum adiantamento.</p>'}${form}</div>`;
+  return `<div class="empbox"><h3>Adiantamentos</h3>${desc ? `<p class="note" style="margin:0 0 6px">Em ${esc(monthLong(m))}: desconta <b class="num">${BRL.format(desc)}</b> no pagamento do dia 1º.</p>` : ""}${abertos ? `<ul class="phlist">${abertos}</ul>` : '<p class="note" style="margin:0 0 6px">Nenhum adiantamento em aberto.</p>'}${hist ? `<details class="adhist"><summary>Histórico · ${lin.length - (abertos.match(/<li /g) || []).length} adiantamento(s) pago(s) e descontado(s)</summary><ul class="phlist">${hist}</ul></details>` : ""}${lin.length ? `<p class="note" style="margin:4px 0 6px;font-size:12px">Toque em Pago quando entregar o dinheiro e anexe o comprovante. Segure um adiantamento por 3 segundos para editar ou excluir.</p>` : ""}${form}</div>`;
 }
 /* histórico mês a mês da funcionária (importado do eSocial, editável segurando 3 s) */
 const mesHist = m => m.endsWith("-13") ? "13º salário " + m.slice(0, 4) : mesCap(m);
@@ -4383,7 +4391,8 @@ document.addEventListener("click", ev => {
   if (ds.adnovo) { EQUI.adForm = a.id; return render(); }
   if (ds.adcancel) { EQUI.adForm = EQUI.adEdit = null; return render(); }
   if (ds.adno) { EQUI.adConf = null; return render(); }
-  if (ds.addel) { E.adiant = (E.adiant || []).filter(x => x.id !== ds.addel); EQUI.adConf = EQUI.adEdit = null; toast("Adiantamento excluído."); return empSalva(); }
+  if (ds.adpago) { const a = (E.adiant || []).find(x => x.id === ds.adpago); if (!a) return; if (a.pago) { delete a.pago; delete a.pagoEm; } else { a.pago = true; a.pagoEm = todayISO(); } E.adiant = (E.adiant || []).slice(); toast(a.pago ? "Adiantamento marcado como pago." : "Marcação de pago desfeita."); return empSalva(); }
+if (ds.addel) { E.adiant = (E.adiant || []).filter(x => x.id !== ds.addel); EQUI.adConf = EQUI.adEdit = null; toast("Adiantamento excluído."); return empSalva(); }
   if (ds.adsalva) {
     const card = t.closest("[data-eid]"), f = k => { const el = card.querySelector(`[data-adf="${k}"]`); return el ? el.value.trim() : ""; };
     const valor = +f("valor").replace(",", "."); if (!(valor > 0)) return toast("Informe o valor do adiantamento.");
@@ -4516,13 +4525,13 @@ function pintaOlho() {
 const IRA = {pedaco: 700000, max: 8 * 1024 * 1024, hold: null, segurou: 0};
 function irAnexoBtn(id, ir, ano) {
   const a = ((ir.arq || {})[ano] || {})[id];
-  if (a) return `<button type="button" class="iranexo tem" data-iraver="${esc(id)}" title="Toque para abrir · segure 3 segundos para tirar o arquivo">📄 ${esc(a.nome)}</button>`;
-  return `<button type="button" class="iranexo" data-iraup="${esc(id)}" title="Enviar o arquivo (PDF ou foto)">📎 Enviar</button>`;
+  if (a) return `<button type="button" class="iranexo tem" data-iraver="${esc(id)}" data-iraano="${esc(ano)}" title="Toque para abrir · segure 3 segundos para tirar o arquivo">📄 ${esc(a.nome)}</button>`;
+  return `<button type="button" class="iranexo" data-iraup="${esc(id)}" data-iraano="${esc(ano)}" title="Enviar o arquivo (PDF ou foto)">📎 Enviar</button>`;
 }
 function irArqCol() { return Store.db && Store.base ? Store.db.collection(Store.base + "/ir/arquivos") : null; }
 const irArqIn = document.createElement("input"); irArqIn.type = "file"; irArqIn.accept = "application/pdf,.pdf,image/*"; irArqIn.hidden = true; document.body.appendChild(irArqIn);
 irArqIn.addEventListener("change", async () => {
-  const f = irArqIn.files[0], id = irArqIn.dataset.item, ano = IRUI.ano; irArqIn.value = ""; if (!f || !id) return;
+  const f = irArqIn.files[0], id = irArqIn.dataset.item, ano = irArqIn.dataset.ano || IRUI.ano; irArqIn.value = ""; if (!f || !id) return;
   const col = irArqCol(); if (!col) return toast("Entre com a conta da família para enviar arquivos.");
   if (f.size > IRA.max) return toast("Arquivo grande demais (máximo 8 MB).");
   const btn = document.querySelector(`[data-iraup="${CSS.escape(id)}"]`); if (btn) { btn.classList.add("enviando"); btn.textContent = "Enviando…"; }
@@ -4559,17 +4568,17 @@ async function irArqAbre(a) {
   } catch (e) { console.warn("irArqAbre", e); body.innerHTML = '<p class="irvmsg">Não consegui abrir este arquivo.</p>'; }
 }
 document.addEventListener("click", e => {
-  if (STATE.module !== "ir") return;
-  const up = e.target.closest("[data-iraup]"); if (up) { e.preventDefault(); irArqIn.dataset.item = up.dataset.iraup; return irArqIn.click(); }
+  if (STATE.module !== "ir" && STATE.module !== "equipe") return;
+  const up = e.target.closest("[data-iraup]"); if (up) { e.preventDefault(); e.stopPropagation(); irArqIn.dataset.item = up.dataset.iraup; irArqIn.dataset.ano = up.dataset.iraano || ""; return irArqIn.click(); }
   const ver = e.target.closest("[data-iraver]"); if (!ver) return; e.preventDefault();
   if (Date.now() - IRA.segurou < 800) return;
-  const a = ((irS().arq || {})[IRUI.ano] || {})[ver.dataset.iraver]; if (a) irArqAbre(a);
+  e.stopPropagation(); const a = ((irS().arq || {})[ver.dataset.iraano || IRUI.ano] || {})[ver.dataset.iraver]; if (a) irArqAbre(a);
 }, true);
 const irHoldFim = () => { if (IRA.hold) { clearTimeout(IRA.hold.t); IRA.hold.b.classList.remove("segurando"); IRA.hold = null; } };
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest && e.target.closest("[data-iraver]"); if (!b) return; irHoldFim(); b.classList.add("segurando");
   IRA.hold = {b, x: e.clientX, y: e.clientY, t: setTimeout(() => { IRA.hold = null; IRA.segurou = Date.now(); b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {}
-    const ir = irS(), ano = IRUI.ano, id = b.dataset.iraver, a = (ir.arq[ano] || {})[id]; if (!a) return;
+    const ir = irS(), ano = b.dataset.iraano || IRUI.ano, id = b.dataset.iraver, a = (ir.arq[ano] || {})[id]; if (!a) return;
     const m = Object.assign({}, ir.arq[ano]); delete m[id]; ir.arq[ano] = m; irSave(); irArqApaga(a); toast("Arquivo tirado do item.");
   }, 3000)};
 }, true);
