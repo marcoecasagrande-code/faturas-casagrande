@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v217"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v218"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -811,6 +811,7 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .adpago.ok{border-color:color-mix(in srgb,#30A46C 60%,transparent);color:#30A46C;background:color-mix(in srgb,#30A46C 12%,transparent)}
 .adacts .iranexo{max-width:60%}
 .adhist{margin-top:6px}.adhist summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:6px 0}
+.ctprox{border-color:color-mix(in srgb,var(--orange) 45%,var(--line))}.ctproxpg{margin-top:8px;padding:8px 10px;font-size:13px;font-weight:600;border:1px dashed var(--line);text-align:center;cursor:pointer}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -4188,6 +4189,10 @@ function contaCard(p) {
       : `<div class="emprow"><label>Valor da conta de ${esc(monthLong(mes).split(" ")[0])} (R$)<input type="text" inputmode="decimal" data-ctval="${esc(mes)}" value="${r.valor != null && r.valor !== "" ? esc(fmtMoeda(r.valor)) : ""}" placeholder="${p.variavel ? (media ? "média " + esc(fmtMoeda(media)) : "valor da fatura") : esc(fmtMoeda(+p.valor || 0))}"></label></div>
       <label class="empchk"><input type="checkbox" data-prestchk="pago"${p.variavel && !v ? " disabled" : ""}><span><b>Paguei a conta de ${esc(monthLong(mes).split(" ")[0])}${v ? ` · <span class="num">${BRL.format(v)}</span>` : ""}</b><small>${esc(venc)}${p.forma === "debito" ? " · confirme o débito no extrato" : ""}${p.variavel && !v ? " · informe o valor primeiro" : ""}</small></span></label>`}
     </div>
+    ${(() => { const px = addMonth(mes, 1), rx = prestMes(p, px), vx = rx.valor != null && rx.valor !== "" ? +rx.valor : null; if (!rx.anexo && vx == null) return "";
+      return `<div class="empbox ctprox"><h3>Próxima conta · ${esc(mesCap(px))}</h3>
+      ${rx.anexo ? `<div class="pmhold ctdoc" data-ctahold="${esc(px)}" title="Segure 3 segundos para abrir a conta">📄 <b>Conta de ${esc(monthLong(px).split(" ")[0])}</b>${rx.venc ? ` · vence ${esc(rx.venc.slice(8, 10) + "/" + rx.venc.slice(5, 7) + "/" + rx.venc.slice(0, 4))}` : ""}${vx != null ? ` · <b class="num">${BRL.format(vx)}</b>` : ""}<small>segure 3 s para abrir</small></div>` : `<p class="note" style="margin:0">${vx != null ? `<b class="num">${BRL.format(vx)}</b>` : ""}${rx.venc ? " · vence " + esc(rx.venc.slice(8, 10) + "/" + rx.venc.slice(5, 7)) : ""}</p>`}
+      <div class="pmhold ctproxpg" data-ctpaghold="${esc(px)}" title="Segure 3 segundos">${rx.pago ? "✓ Paga · segure 3 s para desfazer" : "Já paguei esta conta · segure 3 s"}</div></div>`; })()}
     ${ctAnaliseBox(p)}
     <div class="empbox"><h3>Histórico</h3>${H.length ? `<ul class="phlist">${H.slice(0, 12).map(([m, x]) => `<li${x.anexo ? ` class="pmhold" data-ctahold="${esc(m)}" title="Segure 3 segundos para abrir a conta"` : ""}><span class="phm">${x.anexo ? "📄 " : ""}${esc(monthLabel(m))}</span><span class="num">${ctValor(p, m) ? BRL.format(ctValor(p, m)) : "—"}</span>${ctValor(p, m) === 0 ? '<span class="vtag">sem cobrança</span>' : `<button type="button" class="vtag vtbtn ${x.pago ? "ok" : "warn"}" data-ctpaghold="${esc(m)}" title="Segure 3 segundos para marcar como ${x.pago ? "em aberto" : "paga"}">${x.pago ? "paga ✓" : "em aberto"}</button>`}</li>`).join("")}</ul>` : '<p class="note" style="margin:0">As contas pagas aparecem aqui mês a mês.</p>'}
       <p class="note" style="margin:6px 0 0">Pago em ${ano}: <b class="num">${BRL.format(pagAno)}</b>${media ? ` · média dos últimos meses <b class="num">${BRL.format(media)}</b>` : ""}</p>
