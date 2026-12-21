@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v219"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v220"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4102,7 +4102,7 @@ async function ctInbox() {
       if (p && o.atualiza && typeof o.atualiza === "object") { Object.assign(p, o.atualiza); if (!o.mes) { done.add(x.id); nFoto++; continue; } }
       if (!p || !/^\d{4}-\d{2}$/.test(o.mes || "")) continue;
       eq.pag = Object.assign({}, eq.pag); eq.pag[p.id] = Object.assign({}, eq.pag[p.id]);
-      eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.obs ? {obs: o.obs} : {}, o.pagoEm ? {data: o.pagoEm} : {}, o.pago ? {pago: true} : {});
+      eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.obs ? {obs: o.obs} : {}, o.pagoEm ? {data: o.pagoEm} : {}, o.comp ? {comp: o.comp} : {}, o.pago ? {pago: true} : {});
       done.add(x.id); lan.push(p.nome + " (" + monthLong(o.mes).split(" ")[0] + ")");
     }
     if (FAT_PEND.length) { render(); toast("Chegou uma fatura de cartão para importar."); }
@@ -4185,6 +4185,7 @@ function contaCard(p) {
     ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix)}</p>` : ""}
     <div class="empbox"><h3>${esc(mesCap(mes))}</h3>
       ${r.anexo ? `<div class="pmhold ctdoc" data-ctahold="${esc(mes)}" title="Segure 3 segundos para abrir a conta">📄 <b>Conta de ${esc(monthLong(mes).split(" ")[0])}</b>${r.venc ? ` · vence ${esc(r.venc.slice(8, 10) + "/" + r.venc.slice(5, 7) + "/" + r.venc.slice(0, 4))}` : ""}<small>segure 3 s para abrir</small></div>` : ""}
+      ${ctCompBtn(r)}
       ${v === 0 ? `<p class="note fechadook">Sem cobrança em ${esc(monthLong(mes))}.</p>` : r.pago ? `<p class="note fechadook">✓ Conta de ${esc(monthLong(mes))} paga${v ? ` · <b class="num">${BRL.format(v)}</b>` : ""} · está no histórico <button class="docmore" type="button" data-prestdesfaz="1">desfazer</button></p>`
       : `<div class="emprow"><label>Valor da conta de ${esc(monthLong(mes).split(" ")[0])} (R$)<input type="text" inputmode="decimal" data-ctval="${esc(mes)}" value="${r.valor != null && r.valor !== "" ? esc(fmtMoeda(r.valor)) : ""}" placeholder="${p.variavel ? (media ? "média " + esc(fmtMoeda(media)) : "valor da fatura") : esc(fmtMoeda(+p.valor || 0))}"></label></div>
       <label class="empchk"><input type="checkbox" data-prestchk="pago"${p.variavel && !v ? " disabled" : ""}><span><b>Paguei a conta de ${esc(monthLong(mes).split(" ")[0])}${v ? ` · <span class="num">${BRL.format(v)}</span>` : ""}</b><small>${esc(venc)}${p.forma === "debito" ? " · confirme o débito no extrato" : ""}${p.variavel && !v ? " · informe o valor primeiro" : ""}</small></span></label>`}
@@ -4192,7 +4193,7 @@ function contaCard(p) {
     ${(() => { const px = addMonth(mes, 1), rx = prestMes(p, px), vx = rx.valor != null && rx.valor !== "" ? +rx.valor : null; if (!rx.anexo && vx == null) return "";
       return `<div class="empbox ctprox"><h3>Próxima conta · ${esc(mesCap(px))}</h3>
       ${rx.anexo ? `<div class="pmhold ctdoc" data-ctahold="${esc(px)}" title="Segure 3 segundos para abrir a conta">📄 <b>Conta de ${esc(monthLong(px).split(" ")[0])}</b>${rx.venc ? ` · vence ${esc(rx.venc.slice(8, 10) + "/" + rx.venc.slice(5, 7) + "/" + rx.venc.slice(0, 4))}` : ""}${vx != null ? ` · <b class="num">${BRL.format(vx)}</b>` : ""}<small>segure 3 s para abrir</small></div>` : `<p class="note" style="margin:0">${vx != null ? `<b class="num">${BRL.format(vx)}</b>` : ""}${rx.venc ? " · vence " + esc(rx.venc.slice(8, 10) + "/" + rx.venc.slice(5, 7) + "/" + rx.venc.slice(0, 4)) : ""}</p>`}
-      <div class="pmhold ctproxpg" data-ctpaghold="${esc(px)}" title="Segure 3 segundos">${rx.pago ? "✓ Paga · segure 3 s para desfazer" : "Já paguei esta conta · segure 3 s"}</div></div>`; })()}
+      ${ctCompBtn(rx)}<div class="pmhold ctproxpg" data-ctpaghold="${esc(px)}" title="Segure 3 segundos">${rx.pago ? "✓ Paga · segure 3 s para desfazer" : "Já paguei esta conta · segure 3 s"}</div></div>`; })()}
     ${ctAnaliseBox(p)}
     <div class="empbox"><h3>Histórico</h3>${H.length ? `<ul class="phlist">${H.slice(0, 12).map(([m, x]) => `<li${x.anexo ? ` class="pmhold" data-ctahold="${esc(m)}" title="Segure 3 segundos para abrir a conta"` : ""}><span class="phm">${x.anexo ? "📄 " : ""}${esc(monthLabel(m))}</span><span class="num">${ctValor(p, m) ? BRL.format(ctValor(p, m)) : "—"}</span>${ctValor(p, m) === 0 ? '<span class="vtag">sem cobrança</span>' : `<button type="button" class="vtag vtbtn ${x.pago ? "ok" : "warn"}" data-ctpaghold="${esc(m)}" title="Segure 3 segundos para marcar como ${x.pago ? "em aberto" : "paga"}">${x.pago ? "paga ✓" : "em aberto"}</button>`}</li>`).join("")}</ul>` : '<p class="note" style="margin:0">As contas pagas aparecem aqui mês a mês.</p>'}
       <p class="note" style="margin:6px 0 0">Pago em ${ano}: <b class="num">${BRL.format(pagAno)}</b>${media ? ` · média dos últimos meses <b class="num">${BRL.format(media)}</b>` : ""}</p>
@@ -4200,6 +4201,7 @@ function contaCard(p) {
     <p class="note" style="margin:6px 0 0"><button class="docmore" type="button" data-prestedit="1">Editar</button> · ${EQUI.encConf === p.id ? `<span class="eqdesconf">Encerrar a conta ${esc(p.nome)}?<button class="btn small primary" type="button" data-eqativo="0">Sim</button><button class="btn small" type="button" data-eqdesno="1">Não</button></span>` : `<button class="docmore enchold" type="button" data-encerra="${esc(p.id)}" title="Segure 3 segundos para encerrar">Encerrar conta</button>`}</p>
   </div></section>`;
 }
+const ctCompBtn = x => x && x.comp && x.comp.id ? `<div class="pmhold ctdoc" data-ctchold="${esc(x.comp.id)}" title="Segure 3 segundos para abrir">🧾 <b>Comprovante de pagamento</b>${x.data ? ` · pago em ${esc(x.data.slice(8, 10) + "/" + x.data.slice(5, 7) + "/" + x.data.slice(0, 4))}` : ""}<small>segure 3 s para abrir</small></div>` : "";
 function prestCard(p) {
   const mes = curMonth(), r = prestMes(p, mes), mesAnt = addMonth(mes, -1), ra = prestMes(p, mesAnt), ano = String(new Date().getFullYear());
   const pagAno = Object.entries((eqDados().pag || {})[p.id] || {}).filter(([m]) => m.startsWith(ano)).reduce((t, [m]) => t + prestPago(p, m), 0);
