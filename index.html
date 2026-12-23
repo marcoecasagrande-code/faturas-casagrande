@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v222"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v223"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -816,6 +816,7 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .servform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;margin:6px 0 12px}.servform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.servform select,.servform input:not([type=checkbox]){width:100%}.servform .svdesc{grid-column:1/-1}.servform .svpg{flex-direction:row;align-items:center}
 .servpanel .quem{margin:10px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .avisos{border-color:var(--accent,#f0a46b)}.avisos ul{margin:6px 0 10px;padding-left:18px}
+.eqhold{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;transition:opacity .2s}.eqhold.segurando{opacity:.55;transition:opacity 3s}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -3663,6 +3664,15 @@ document.addEventListener("pointerdown", e => {
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (cartHold && (ev !== "pointerleave" || e.target === cartHold.b)) cartHoldFim(); }, true));
 document.addEventListener("click", e => { if (cartSegurou && e.target.closest && e.target.closest('.modsw [data-mod="cartoes"], .modsw [data-mod="patrimonio"], .modsw [data-mod="ir"]')) { e.preventDefault(); e.stopImmediatePropagation(); cartSegurou = false; } }, true);
 document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest('.modsw [data-mod="cartoes"], .modsw [data-mod="patrimonio"], .modsw [data-mod="ir"]')) e.preventDefault(); });
+let eqSecHold = null;
+const eqSecHoldFim = () => { if (eqSecHold) { clearTimeout(eqSecHold.t); eqSecHold.b.classList.remove("segurando"); eqSecHold = null; } };
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest && e.target.closest("[data-eqhold]"); if (!b) return;
+  eqSecHoldFim(); b.classList.add("segurando");
+  eqSecHold = {b, t: setTimeout(() => { eqSecHold = null; b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} EQUI.form = b.dataset.eqhold; EQUI.edit = EQUI.ctPre = null; render(); const i = document.querySelector('[data-eqf="nome"]'); if (i) { i.scrollIntoView({block: "center"}); i.focus(); } }, 3000)};
+});
+["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (eqSecHold && (ev !== "pointerleave" || e.target === eqSecHold.b)) eqSecHoldFim(); }, true));
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-eqhold]")) e.preventDefault(); });
 let docHold = null;
 const docHoldFim = () => { if (docHold) { clearTimeout(docHold.t); docHold.b.classList.remove("segurando"); docHold = null; } };
 document.addEventListener("pointerdown", e => {
@@ -4328,13 +4338,12 @@ function renderEquipe(v) {
   const clt = ps.filter(p => p.tipo === "clt" && p.ativo), prest = ps.filter(p => p.tipo === "terceiro" && p.ativo !== false), contas = ps.filter(p => p.tipo === "conta" && p.ativo !== false), inat = ps.filter(p => p.tipo === "clt" ? !p.ativo : p.ativo === false);
   const custoCt = contas.reduce((t, p) => t + (ctValor(p, mes) || 0), 0);
   const custoClt = clt.reduce((t, p) => t + (+empDados(p.id).salario || 0), 0), custoPrest = prest.reduce((t, p) => t + prestValorMes(p, mes), 0);
-  const head = `<div class="panel dochead"><div><h2>Funcionários, fornecedores e contas da casa</h2><p class="hint">Funcionárias com carteira assinada, prestadores de serviço (terapias, aulas, diaristas) e contas da casa (água, luz, internet, escola). Marque cada pagamento quando fizer.</p></div>
-    <div class="docbar"><button class="btn small" type="button" data-eqnovo="terceiro">+ Prestador de serviço</button><button class="btn small" type="button" data-eqnovo="clt">+ Funcionária</button><button class="btn small" type="button" data-eqnovo="conta">+ Contas</button></div></div>`;
+  const head = "";
   const resumo = `<div class="strip eqstrip"><div><span class="lbl">Funcionárias · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoClt)}</b><small>${clt.length} ativa${clt.length === 1 ? "" : "s"} · salários</small></div><div><span class="lbl">Prestadores · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoPrest)}</b><small>${prest.length} ativo${prest.length === 1 ? "" : "s"}</small></div>${contas.length ? `<div><span class="lbl">Contas · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoCt)}</b><small>${contas.length} conta${contas.length === 1 ? "" : "s"}${contas.some(p => ctValor(p, mes) == null) ? " · falta valor" : ""}</small></div>` : ""}<div><span class="lbl">Total do mês</span><b class="num">${BRL.format(custoClt + custoPrest + custoCt)}</b><small>sem encargos</small></div></div>`;
   const secServ = servicosHTML();
-  const secClt = clt.length ? `<div class="docsec">Funcionárias ativas</div>${clt.map(empregadaPanel).join("")}` : `<div class="docsec">Funcionárias ativas</div><div class="panel empty">Nenhuma funcionária ativa. Reative uma abaixo ou cadastre uma nova.</div>`;
-  const secPrest = `<div class="docsec">Prestadores de serviço</div>${prest.length ? `<div class="docgrid g2">${prest.map(prestCard).join("")}</div>` : '<div class="panel empty">Nenhum prestador cadastrado. Use "+ Prestador de serviço" para incluir terapias, aulas, diaristas e outros.</div>'}`;
-  const secContas = `<div class="docsec">Contas da casa</div>${contas.length ? `<div class="docgrid g2">${ctOrdenadas(contas).map(contaCard).join("")}</div>` : '<div class="panel empty">Nenhuma conta cadastrada. Use "+ Contas" para incluir internet, energia, água, escola e outras.</div>'}`;
+  const secClt = clt.length ? `<div class="docsec eqhold" data-eqhold="clt" title="Segure 3 s para cadastrar">Funcionárias ativas</div>${clt.map(empregadaPanel).join("")}` : `<div class="docsec eqhold" data-eqhold="clt" title="Segure 3 s para cadastrar">Funcionárias ativas</div><div class="panel empty">Nenhuma funcionária ativa. Reative uma abaixo ou cadastre uma nova.</div>`;
+  const secPrest = `<div class="docsec eqhold" data-eqhold="terceiro" title="Segure 3 s para cadastrar">Prestadores de serviço</div>${prest.length ? `<div class="docgrid g2">${prest.map(prestCard).join("")}</div>` : '<div class="panel empty">Nenhum prestador cadastrado. Segure o título acima por 3 segundos para incluir terapias, aulas, diaristas e outros.</div>'}`;
+  const secContas = `<div class="docsec eqhold" data-eqhold="conta" title="Segure 3 s para cadastrar">Contas da casa</div>${contas.length ? `<div class="docgrid g2">${ctOrdenadas(contas).map(contaCard).join("")}</div>` : '<div class="panel empty">Nenhuma conta cadastrada. Segure o título acima por 3 segundos para incluir internet, energia, água, escola e outras.</div>'}`;
   const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : p.tipo === "conta" ? "conta encerrada" : esc(p.servico || "prestador")}</small></span><button class="docmore" type="button" data-eqinatver="${esc(p.id)}">${(EQUI.inatVer || {})[p.id] ? "Fechar" : "Ver arquivos"}</button><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>${(EQUI.inatVer || {})[p.id] ? `<div class="eqinatdet">${p.tipo === "clt" ? empregadaPanel(p) : p.tipo === "conta" ? contaCard(p) : prestCard(p)}</div>` : ""}`).join("")}</div></div>` : "";
   const resMes = eqResumo(clt, prest);
   v.innerHTML = head + pagarHojePanel() + eqForm() + secServ + resumo + resMes + secClt + secPrest + secContas + secInat;
