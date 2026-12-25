@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v230"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v231"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -2493,6 +2493,32 @@ function renderBatch() {
   $("#impSave").disabled = !okItems.length || B.some(it => it.status === "lendo");
   $("#impSave").textContent = okItems.length > 1 ? "Salvar " + okItems.length + " faturas" : "Salvar fatura";
 }
+/* fatura que chega pela caixa de entrada: importa sozinha com as senhas salvas; se não der, fica o aviso para importar à mão */
+let FAT_AUTO = false;
+async function fatAuto() {
+  if (FAT_AUTO) return; FAT_AUTO = true; const ok = [];
+  try {
+    for (const f of FAT_PEND.slice()) {
+      try {
+        const b = Uint8Array.from(atob(f.pdf), c => c.charCodeAt(0)), nome = f.nome || "fatura.pdf";
+        const it = {file: new File([b], nome, {type: "application/pdf"}), name: nome, card: "", month: "", rows: []};
+        await parseFileAny(it);
+        const card = (it.card || "").trim(), ref = it.month;
+        if (it.status !== "ok" || !card || !/^\d{4}-\d{2}$/.test(ref)) continue;
+        const tx = it.rows.filter(r => r.keep).map(r => ({id: uid(), date: toISO(r.d, ref), desc: r.desc.slice(0, 120), amount: Math.round(r.amount * 100) / 100, inst: r.inst || null, orig: r.orig || null, who: r.who || null, final: r.final || null, cat: null, ign: false})).filter(t => t.date).sort((a, c) => a.date.localeCompare(c.date));
+        if (!tx.length) continue;
+        const dup = STATE.statements.find(x => x.card === card && x.month === ref);
+        const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, fileName: nome, importedAt: new Date().toISOString(), tx};
+        if (it.meta && it.meta.iofSaved) st.iofSaved = it.meta.iofSaved;
+        if (JSON.stringify(st).length > 240000) continue;
+        Store.saveStatement(st); FAT_PEND.splice(FAT_PEND.indexOf(f), 1); fatPendDone(f.id); ok.push(card + " de " + monthLabel(ref) + " (" + tx.length + " lançamentos)");
+      } catch (e) {}
+    }
+  } finally { FAT_AUTO = false; }
+  render();
+  if (ok.length) toast("Fatura importada: " + ok.join(", ") + ".");
+  else if (FAT_PEND.length) toast("Chegou uma fatura de cartão para importar.");
+}
 function saveBatch() {
   batchKeyDupes();
   const ok = IMP.batch.filter(it => it.status === "ok" && it.card.trim() && /^\d{4}-\d{2}$/.test(it.month) && !it.dupInBatch);
@@ -4144,7 +4170,7 @@ async function ctInbox() {
       eq.pag[p.id][o.mes] = Object.assign({}, eq.pag[p.id][o.mes], o.valor != null ? {valor: +o.valor} : {}, o.anexo ? {anexo: o.anexo} : {}, o.venc ? {venc: o.venc} : {}, o.energia ? {energia: o.energia} : {}, o.obs ? {obs: o.obs} : {}, o.pagoEm ? {data: o.pagoEm} : {}, o.comp ? {comp: o.comp} : {}, o.pago ? {pago: true} : {});
       done.add(x.id); lan.push(p.nome + " (" + monthLong(o.mes).split(" ")[0] + ")");
     }
-    if (FAT_PEND.length) { render(); toast("Chegou uma fatura de cartão para importar."); }
+    if (FAT_PEND.length) fatAuto();
     if (lan.length || nFoto) { S.inbox.done = [...done].slice(-500); empSalva(); toast(lan.length ? "Conta recebida por e-mail: " + lan.join(", ") + "." : "Cadastro atualizado."); }
     ctRenIptu(); try { ctCartaoDia(); } catch (er) {}
     try { ctCartaoAuto(); } catch (er) {}
