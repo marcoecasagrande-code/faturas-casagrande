@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v235"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v236"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -935,6 +935,7 @@ label{min-width:0;max-width:100%}.phrow>label{flex:1 1 140px}.txgrid>*,.phrow>*,
 .servform .sf-btns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:2px}.servform .sf-btns .btn{height:46px;font-size:16px;justify-content:center}
 .sf-quem{border-top:1px solid var(--line);padding-top:12px;margin-top:12px!important}.sf-quem select{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg)}
 input[type=date],input[type=month]{color:var(--fg);background-color:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
+.stref{margin-top:2px}.stref b{color:var(--fg);font-weight:600}.stpago{color:var(--green,#22a55a);font-weight:600}.stbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.btn.stpagook{border-color:var(--green,#22a55a);color:var(--green,#22a55a)}
 </style>
 <script>
 (() => {
@@ -1447,6 +1448,15 @@ let FAT_ALINHADO = false;
 function fatAlinhaTodas() {
   if (FAT_ALINHADO || STATE.demo || !STATE.statements.length) return; FAT_ALINHADO = true;
   STATE.statements.slice().forEach(st => { const n = fatAlinha(st); if (n !== st) { Object.assign(st, {card: n.card, month: n.month}); Store.saveStatement(Object.assign({}, st, {tx: st.tx.slice()})); } });
+}
+function stVenc(st) {
+  if (st.venc) return st.venc;
+  const v = /-(\d{2})-(\d{2})-(\d{4})(?:\D|$)/.exec(st.fileName || ""); if (v) return v[3] + "-" + v[2] + "-" + v[1];
+  const ref = STATE.statements.find(x => x.card === st.card && x.id !== st.id && (x.venc || /-(\d{2})-(\d{2})-(\d{4})/.test(x.fileName || "")));
+  if (!ref) return null;
+  const rv = ref.venc || (() => { const w = /-(\d{2})-(\d{2})-(\d{4})/.exec(ref.fileName); return w[3] + "-" + w[2] + "-" + w[1]; })();
+  const off = mesDif(rv.slice(0, 7), ref.month), mv = addMonth(st.month, off);
+  return mv + "-" + rv.slice(8, 10);
 }
 function faturasFaltando() {
   try { fatAlinhaTodas(); } catch (e) {}
@@ -2083,9 +2093,9 @@ function renderStatements(v) {
   v.innerHTML = gapHTML + cfgHTML + `<div class="toolbar"><span class="note grow">${sts.length} fatura${sts.length === 1 ? "" : "s"} importada${sts.length === 1 ? "" : "s"}. Importar de novo o mesmo cartão e mês substitui a fatura anterior.</span></div>
   <div class="cards-list">${sts.map(s => { const sp = s.tx.filter(isSpend); const t = sp.reduce((a, x) => a + x.amount, 0);
     const r = rewardFor(s); const est = r && r.src !== "informado" && r.value != null ? fmtReward(Object.assign({}, r)) + (r.src === "fatura" ? " (fatura)" : " (estimado)") : "";
-    return `<div class="st" style="--tc:${cardColor(s.card)}"><i class="sw" style="width:12px;height:12px;background:${cardColor(s.card)}"></i><div><div class="t">${esc(s.card)} · ${esc(monthLong(s.month))}</div><div class="m">${sp.length} compras${(() => { const pp = sumBy(sp.filter(x => x.who), x => x.who); const ks = Object.keys(pp); return ks.length > 1 ? " · " + ks.sort().map(k => esc(k) + " " + BRL0.format(pp[k])).join(" · ") : ""; })()} · arquivo: ${esc(s.fileName || "—")}</div></div><div class="num" style="font-weight:600">${BRL.format(t)}</div>
+    return `<div class="st" style="--tc:${cardColor(s.card)}"><i class="sw" style="width:12px;height:12px;background:${cardColor(s.card)}"></i><div><div class="t">${esc(s.card)} · ${esc(monthLong(s.month))}</div><div class="m stref">Referência: <b>${esc(monthLong(s.month))}</b>${(() => { const vc = stVenc(s); return vc ? ` · vence <b>${esc(fmtDate(vc))}</b>` : ""; })()}${s.pago ? ` · <span class="stpago">✓ paga${s.pagoEm ? " em " + esc(fmtDate(s.pagoEm)) : ""}</span>` : ""}</div><div class="m">${sp.length} compras${(() => { const pp = sumBy(sp.filter(x => x.who), x => x.who); const ks = Object.keys(pp); return ks.length > 1 ? " · " + ks.sort().map(k => esc(k) + " " + BRL0.format(pp[k])).join(" · ") : ""; })()} · arquivo: ${esc(s.fileName || "—")}</div></div><div class="num" style="font-weight:600">${BRL.format(t)}</div>
     <label class="lbl rw">${r && r.type === "pts" ? "Pontos recebidos" : "Cashback recebido (R$)"}<input data-reward="${s.id}" inputmode="decimal" value="${esc(numStr(s.reward))}" placeholder="${esc(est || "valor real")}" ${dis} ${r || s.reward != null ? "" : "disabled title=\"Configure o cartão acima\""}></label>
-    <div>${STATE.demo ? "" : pendingDelete === s.id ? `<button class="btn small danger" type="button" data-del="${s.id}">Confirmar exclusão</button> <button class="btn small" type="button" data-undel="1">Cancelar</button>` : `<button class="btn small" type="button" data-askdel="${s.id}">Excluir</button>`}</div></div>`; }).join("") || '<div class="panel empty">Nenhuma fatura ainda.</div>'}</div>`;
+    <div class="stbtns">${STATE.demo ? "" : `<button class="btn small ${s.pago ? "stpagook" : "primary"}" type="button" data-stpago="${s.id}">${s.pago ? "✓ Paga" : "Pago"}</button> `}${STATE.demo ? "" : pendingDelete === s.id ? `<button class="btn small danger" type="button" data-del="${s.id}">Confirmar exclusão</button> <button class="btn small" type="button" data-undel="1">Cancelar</button>` : `<button class="btn small" type="button" data-askdel="${s.id}">Excluir</button>`}</div></div>`; }).join("") || '<div class="panel empty">Nenhuma fatura ainda.</div>'}</div>`;
   { const cp = v.querySelector(".cardcfg"); if (cp) irFoldAplica({querySelectorAll: () => [cp]}); }
 }
 
@@ -2341,11 +2351,12 @@ function guessMeta(text) {
     const tm = /\b(ULTRAVIOLETA|NANQUIM|THE ONE|PERSONNALITE|VISA INFINITE|MASTERCARD BLACK|INFINITE|BLACK|PLATINUM|SIGNATURE|GOLD)\b/.exec(n.slice(0, 2500));
     if (tm) card = card + " " + tm[1].toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase()).replace("Personnalite", "Personnalité");
   }
-  let month = null;
+  let month = null, venc = null;
+  { const vv = /VENCIMENTO[^0-9]{0,120}(\d{2})\/(\d{2})\/(\d{4})/.exec(n); if (vv) venc = vv[3] + "-" + vv[2] + "-" + vv[1]; }
   const m = /FATURA DE (JANEIRO|FEVEREIRO|MARCO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)(?: DE)? (\d{4})/.exec(n);
   if (m) month = m[2] + "-" + pad(MESES_LONGOS.map(norm).indexOf(m[1]) + 1);
   else { const v = /VENCIMENTO[^0-9]{0,120}(\d{2})\/(\d{2})\/(\d{4})/.exec(n); if (v) { month = v[3] + "-" + v[2]; if (card && /^XP/.test(card) && +v[1] <= 10) month = addMonth(month, -1); } }
-  return {card: matchCard(card), month};
+  return {card: matchCard(card), month, venc};
 }
 
 /* ---------- senhas de PDF lembradas neste aparelho ---------- */
@@ -2452,7 +2463,7 @@ function saveImport() {
   if (!card || !ref) return;
   const tx = IMP.rows.filter(r => r.keep).map(r => ({id: uid(), date: toISO(r.d, ref), desc: r.desc.slice(0, 120), amount: Math.round(r.amount * 100) / 100, inst: r.inst || null, orig: r.orig || null, who: r.who || null, final: r.final || null, cat: null, ign: false})).filter(t => t.date).sort((a, b) => a.date.localeCompare(b.date));
   const dup = STATE.statements.find(s => s.card === card && s.month === ref);
-  const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, fileName: IMP.fileName || "texto colado", importedAt: new Date().toISOString(), tx};
+  const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, venc: (IMP.meta && IMP.meta.venc) || null, fileName: IMP.fileName || "texto colado", importedAt: new Date().toISOString(), tx};
   if (IMP.meta && IMP.meta.iofSaved) st.iofSaved = IMP.meta.iofSaved;
   if (JSON.stringify(st).length > 240000) { msg("Esta fatura é grande demais para um único registro. Divida o arquivo em partes.", "err"); return; }
   Store.saveStatement(st);
@@ -2552,7 +2563,7 @@ async function fatAuto() {
         const tx = it.rows.filter(r => r.keep).map(r => ({id: uid(), date: toISO(r.d, ref), desc: r.desc.slice(0, 120), amount: Math.round(r.amount * 100) / 100, inst: r.inst || null, orig: r.orig || null, who: r.who || null, final: r.final || null, cat: null, ign: false})).filter(t => t.date).sort((a, c) => a.date.localeCompare(c.date));
         if (!tx.length) continue;
         const dup = STATE.statements.find(x => x.card === card && x.month === ref);
-        const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, fileName: nome, importedAt: new Date().toISOString(), tx};
+        const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, venc: (it.meta && it.meta.venc) || null, fileName: nome, importedAt: new Date().toISOString(), tx};
         if (it.meta && it.meta.iofSaved) st.iofSaved = it.meta.iofSaved;
         if (JSON.stringify(st).length > 240000) continue;
         try { const al = fatAlinha(st); if (al !== st) { st.card = al.card; st.month = al.month; } } catch (e) {}
@@ -2572,7 +2583,7 @@ function saveBatch() {
     const card = it.card.trim(), ref = it.month;
     const tx = it.rows.filter(r => r.keep).map(r => ({id: uid(), date: toISO(r.d, ref), desc: r.desc.slice(0, 120), amount: Math.round(r.amount * 100) / 100, inst: r.inst || null, orig: r.orig || null, who: r.who || null, final: r.final || null, cat: null, ign: false})).filter(t => t.date).sort((a, b) => a.date.localeCompare(b.date));
     const dup = STATE.statements.find(s => s.card === card && s.month === ref);
-    const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, fileName: it.name, importedAt: new Date().toISOString(), tx};
+    const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, venc: (it.meta && it.meta.venc) || null, fileName: it.name, importedAt: new Date().toISOString(), tx};
     if (it.meta && it.meta.iofSaved) st.iofSaved = it.meta.iofSaved;
     if (JSON.stringify(st).length > 240000) return;
     Store.saveStatement(st); n++; lanc += tx.length;
@@ -3132,7 +3143,7 @@ $("#btnImport").onclick = () => STATE.module === "patrimonio" ? openPat() : open
 $("#btnVoltar").addEventListener("click", () => { STATE.home = true; render(); window.scrollTo({top: 0}); });
 document.querySelector(".modsw").addEventListener("click", e => { const b = e.target.closest("button[data-mod]"); if (!b) return; STATE.home = false; STATE.module = b.dataset.mod; if (STATE.module === "ir") IRUI.ano = null; saveUi(); render(); window.scrollTo({top: 0}); });
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-qwho],[data-qmode],[data-fold],[data-act],[data-cat],[data-ign],[data-askdel],[data-del],[data-undel],[data-delrule],[data-delcat],[data-delcard],[data-patedit],[data-patask],[data-patdel],[data-evo],[data-gapign],[data-gapun],[data-accarch],[data-accun],[data-accdel],#aiBtn"); if (!t) return;
+  const t = e.target.closest("[data-qwho],[data-qmode],[data-fold],[data-act],[data-cat],[data-ign],[data-askdel],[data-stpago],[data-del],[data-undel],[data-delrule],[data-delcat],[data-delcard],[data-patedit],[data-patask],[data-patdel],[data-evo],[data-gapign],[data-gapun],[data-accarch],[data-accun],[data-accdel],#aiBtn"); if (!t) return;
   if (t.dataset.evo) { const id = t.dataset.evo; if (id === "__total") PAT_SHOW_TOTAL = !PAT_SHOW_TOTAL; else if (PAT_HIDE.has(id)) PAT_HIDE.delete(id); else PAT_HIDE.add(id); return render(); }
   if (t.dataset.act === "verFaltas") { STATE.view = "statements"; saveUi(); render(); const gp = $("#gapPanel"); if (gp) gp.scrollIntoView({behavior: "smooth", block: "start"}); return; }
   if (t.dataset.gapign) { STATE.settings.ignoredGaps = [...new Set((STATE.settings.ignoredGaps || []).concat([t.dataset.gapign]))]; Store.saveSettings(); render(); const [c, m] = t.dataset.gapign.split("|"); toast(c + ": " + monthLong(m) + " marcado como sem fatura."); return; }
@@ -3164,6 +3175,7 @@ document.addEventListener("click", e => {
   if (a === "goOthers") { STATE.view = "tx"; STATE.txCat = "Outros"; return render(); }
   if (t.dataset.cat != null) { STATE.focusCat = STATE.focusCat === t.dataset.cat ? null : t.dataset.cat; return render(); }
   if (t.dataset.ign) return toggleIgnore(t.dataset.st, t.dataset.ign);
+  if (t.dataset.stpago) { const s0 = STATE.statements.find(x => x.id === t.dataset.stpago); if (!s0) return; const pago = !s0.pago; Store.saveStatement(Object.assign({}, s0, {pago, pagoEm: pago ? todayISO() : null})); toast(pago ? "Fatura " + s0.card + " de " + monthLabel(s0.month) + " marcada como paga." : "Fatura desmarcada."); return render(); }
   if (t.dataset.askdel) { pendingDelete = t.dataset.askdel; return render(); }
   if (t.dataset.undel) { pendingDelete = null; return render(); }
   if (t.dataset.del) { const s = STATE.statements.find(x => x.id === t.dataset.del); Store.deleteStatement(t.dataset.del); pendingDelete = null; render(); if (s) toast("Fatura " + s.card + " de " + monthLabel(s.month) + " excluída."); return; }
