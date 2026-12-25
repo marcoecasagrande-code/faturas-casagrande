@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v234"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v235"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -2052,7 +2052,7 @@ function renderStatements(v) {
   const sts = (STATE.demo ? DEMO : STATE.statements).slice().sort((a, b) => b.month.localeCompare(a.month) || a.card.localeCompare(b.card));
   const ownCards = Object.keys(STATE.settings.cards || {}).length > 0;
   const cfgs = cardsCfg(); const showDemo = STATE.demo && !ownCards; const cardsList = showDemo ? Object.keys(DEMO_CARDS) : cardNames(); const dis = showDemo ? "disabled" : "";
-  const cfgHTML = (cardsList.length || !STATE.demo) ? `<div class="panel" style="margin-bottom:16px"><h2>Cartões e recompensas</h2><div class="row" style="margin:-4px 0 10px;align-items:center"><input type="text" id="newCard" maxlength="40" placeholder="Nome do cartão (ex.: Itaú Azul, XP Visa)" style="flex:1 1 220px"><button class="btn" type="button" id="addCard" style="flex:0 0 auto">Adicionar cartão</button></div><p class="hint">Como cada cartão rende. Use para estimar pontos e cashback quando a fatura não traz o valor.</p><div class="cfgs">${cardsList.map(c => { const g = cfgs[c] || {}; const t = g.type || "";
+  const cfgHTML = (cardsList.length || !STATE.demo) ? `<div class="panel cardcfg" data-foldini="fechado" style="margin-bottom:16px"><h2>Cartões e recompensas</h2><div class="row" style="margin:-4px 0 10px;align-items:center"><input type="text" id="newCard" maxlength="40" placeholder="Nome do cartão (ex.: Itaú Azul, XP Visa)" style="flex:1 1 220px"><button class="btn" type="button" id="addCard" style="flex:0 0 auto">Adicionar cartão</button></div><p class="hint">Como cada cartão rende. Use para estimar pontos e cashback quando a fatura não traz o valor.</p><div class="cfgs">${cardsList.map(c => { const g = cfgs[c] || {}; const t = g.type || "";
     const semFatura = !showDemo && !STATE.statements.some(x => x.card === c);
     return `<div class="cfg" data-card="${esc(c)}"><span class="cname"><i class="sw" style="background:${cardColor(c)}"></i>${esc(c)}${semFatura ? ' <span class="note" style="font-family:var(--f-body);font-weight:400">· sem faturas ainda</span>' : ""}</span>
     <select data-cfg="type" aria-label="Tipo de recompensa" ${dis}><option value="" ${!t ? "selected" : ""}>Não configurado</option><option value="pts" ${t === "pts" ? "selected" : ""}>Pontos</option><option value="cb" ${t === "cb" ? "selected" : ""}>Cashback</option><option value="none" ${t === "none" ? "selected" : ""}>Sem recompensa</option></select>
@@ -2086,6 +2086,7 @@ function renderStatements(v) {
     return `<div class="st" style="--tc:${cardColor(s.card)}"><i class="sw" style="width:12px;height:12px;background:${cardColor(s.card)}"></i><div><div class="t">${esc(s.card)} · ${esc(monthLong(s.month))}</div><div class="m">${sp.length} compras${(() => { const pp = sumBy(sp.filter(x => x.who), x => x.who); const ks = Object.keys(pp); return ks.length > 1 ? " · " + ks.sort().map(k => esc(k) + " " + BRL0.format(pp[k])).join(" · ") : ""; })()} · arquivo: ${esc(s.fileName || "—")}</div></div><div class="num" style="font-weight:600">${BRL.format(t)}</div>
     <label class="lbl rw">${r && r.type === "pts" ? "Pontos recebidos" : "Cashback recebido (R$)"}<input data-reward="${s.id}" inputmode="decimal" value="${esc(numStr(s.reward))}" placeholder="${esc(est || "valor real")}" ${dis} ${r || s.reward != null ? "" : "disabled title=\"Configure o cartão acima\""}></label>
     <div>${STATE.demo ? "" : pendingDelete === s.id ? `<button class="btn small danger" type="button" data-del="${s.id}">Confirmar exclusão</button> <button class="btn small" type="button" data-undel="1">Cancelar</button>` : `<button class="btn small" type="button" data-askdel="${s.id}">Excluir</button>`}</div></div>`; }).join("") || '<div class="panel empty">Nenhuma fatura ainda.</div>'}</div>`;
+  { const cp = v.querySelector(".cardcfg"); if (cp) irFoldAplica({querySelectorAll: () => [cp]}); }
 }
 
 /* ---------- regras ---------- */
@@ -3350,11 +3351,11 @@ function irFoldAplica(v) {
     if (top.parentElement !== pn) return;
     const k = "irf:" + h.textContent.replace(/\d+/g, "").replace(/\s+/g, " ").trim();
     top.classList.add("irfh");
-    const fechado = !!(STATE.fold || {})[k];
+    const fechado = k in (STATE.fold || {}) ? !!STATE.fold[k] : pn.dataset.foldini === "fechado";
     pn.classList.toggle("irfechado", fechado);
     const b = document.createElement("button"); b.type = "button"; b.className = "irfold"; b.setAttribute("aria-expanded", String(!fechado)); b.setAttribute("aria-label", fechado ? "Abrir o quadro" : "Fechar o quadro");
     b.innerHTML = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-    b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); const f = !pn.classList.contains("irfechado"); pn.classList.toggle("irfechado", f); b.setAttribute("aria-expanded", String(!f)); b.setAttribute("aria-label", f ? "Abrir o quadro" : "Fechar o quadro"); STATE.fold = Object.assign({}, STATE.fold); if (f) STATE.fold[k] = true; else delete STATE.fold[k]; try { saveUi(); } catch (er) {} });
+    b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); const f = !pn.classList.contains("irfechado"); pn.classList.toggle("irfechado", f); b.setAttribute("aria-expanded", String(!f)); b.setAttribute("aria-label", f ? "Abrir o quadro" : "Fechar o quadro"); STATE.fold = Object.assign({}, STATE.fold); if (f) STATE.fold[k] = true; else if (pn.dataset.foldini) STATE.fold[k] = false; else delete STATE.fold[k]; try { saveUi(); } catch (er) {} });
     h.classList.add("irfoldh"); h.appendChild(b);
     h.addEventListener("click", ev => { if (ev.target.closest("button,a,input,select,label") && ev.target.closest(".irfold") !== b) return; if (ev.target.closest(".irfold")) return; b.click(); });
   });
