@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v232"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v233"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -1416,7 +1416,28 @@ function sumBy(txs, keyFn) { const o = {}; txs.forEach(t => { const k = keyFn(t)
 
 /* ---------- faturas faltando ---------- */
 // Para cada cartão: do mês da primeira fatura até o mês atual (a partir do dia 20) ou o anterior.
+/* fatura de banco com vencimento no nome (ex.: 3094487-Xp-01-01-2027.pdf): usa o mesmo cartão e o mesmo jeito de contar o mês das faturas anteriores da mesma conta */
+const fatNomeInfo = n => { const m = /^(\d{4,})-([A-Za-z]+)-(\d{2})-(\d{2})-(\d{4})/.exec(n || ""); return m ? {conta: m[1] + "-" + m[2].toLowerCase(), venc: m[5] + "-" + m[4]} : null; };
+const mesDif = (a, b) => { const [ya, ma] = a.split("-").map(Number), [yb, mb] = b.split("-").map(Number); return (ya - yb) * 12 + (ma - mb); };
+function fatAlinha(st) {
+  const inf = fatNomeInfo(st.fileName); if (!inf) return st;
+  const irmas = STATE.statements.filter(x => x.id !== st.id && (fatNomeInfo(x.fileName) || {}).conta === inf.conta);
+  if (!irmas.length) return st;
+  const conta = {}, desl = {};
+  irmas.forEach(x => { conta[x.card] = (conta[x.card] || 0) + 1; const d = mesDif(fatNomeInfo(x.fileName).venc, x.month); desl[d] = (desl[d] || 0) + 1; });
+  const card = Object.entries(conta).sort((a, b) => b[1] - a[1])[0][0], d = +Object.entries(desl).sort((a, b) => b[1] - a[1])[0][0];
+  const month = addMonth(inf.venc, -d);
+  if (card === st.card && month === st.month) return st;
+  if (STATE.statements.some(x => x.id !== st.id && x.card === card && x.month === month)) return st;
+  return Object.assign({}, st, {card, month});
+}
+let FAT_ALINHADO = false;
+function fatAlinhaTodas() {
+  if (FAT_ALINHADO || STATE.demo || !STATE.statements.length) return; FAT_ALINHADO = true;
+  STATE.statements.slice().forEach(st => { const n = fatAlinha(st); if (n !== st) { Object.assign(st, {card: n.card, month: n.month}); Store.saveStatement(Object.assign({}, st, {tx: st.tx.slice()})); } });
+}
 function faturasFaltando() {
+  try { fatAlinhaTodas(); } catch (e) {}
   if (STATE.demo) return [];
   const hoje = new Date(); let lim = curMonth(); if (hoje.getDate() < 20) lim = addMonth(lim, -1);
   const ign = new Set(STATE.settings.ignoredGaps || []), out = [];
@@ -2521,6 +2542,7 @@ async function fatAuto() {
         const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, fileName: nome, importedAt: new Date().toISOString(), tx};
         if (it.meta && it.meta.iofSaved) st.iofSaved = it.meta.iofSaved;
         if (JSON.stringify(st).length > 240000) continue;
+        try { const al = fatAlinha(st); if (al !== st) { st.card = al.card; st.month = al.month; } } catch (e) {}
         Store.saveStatement(st); FAT_PEND.splice(FAT_PEND.indexOf(f), 1); fatPendDone(f.id); ok.push(card + " de " + monthLabel(ref) + " (" + tx.length + " lançamentos)");
       } catch (e) {}
     }
@@ -4278,7 +4300,9 @@ const icoConta = (mes, r) => r && r.anexo ? `<span class="dico" data-ctahold="${
 const icoComp = r => r && r.comp && r.comp.id ? `<span class="dico dicook" data-ctchold="${esc(r.comp.id)}" title="Comprovante de pagamento${r.data ? " · pago em " + esc(r.data.slice(8, 10) + "/" + r.data.slice(5, 7) + "/" + r.data.slice(0, 4)) : ""} · segure 3 segundos para abrir">🧾</span>` : "";
 const ctCompBtn = x => x && x.comp && x.comp.id ? `<div class="pmhold ctdoc" data-ctchold="${esc(x.comp.id)}" title="Segure 3 segundos para abrir">🧾 <b>Comprovante de pagamento</b>${x.data ? ` · pago em ${esc(x.data.slice(8, 10) + "/" + x.data.slice(5, 7) + "/" + x.data.slice(0, 4))}` : ""}<small>segure 3 s para abrir</small></div>` : "";
 /* quem usa este aparelho (para avisar o Marco do que a Moema cadastrou) */
-function devQuem() { try { return localStorage.getItem("fat.quem") || ""; } catch (e) { return ""; } }
+function devQuemAuto() { const u = window.__fbUser; if (!u || !u.email) return ""; const e = u.email.toLowerCase(); if (/marco/.test(e)) return "Marco"; if (/moema/.test(e)) return "Moema"; return (u.nome || e).split(/[\s@.]/)[0].replace(/^./, c => c.toUpperCase()); }
+function devQuem() { const a = devQuemAuto(); if (a) return a; try { return localStorage.getItem("fat.quem") || ""; } catch (e) { return ""; } }
+window.addEventListener("fbuser", () => { try { if (!localStorage.getItem("fat.avisosVistos")) localStorage.setItem("fat.avisosVistos", String(Date.now())); } catch (e) {} });
 function devQuemSet(v) { try { localStorage.setItem("fat.quem", v); if (!localStorage.getItem("fat.avisosVistos")) localStorage.setItem("fat.avisosVistos", String(Date.now())); } catch (e) {} }
 function avisosNovos() {
   const eu = devQuem(); if (!eu) return [];
@@ -4309,7 +4333,7 @@ function servicosHTML() { try { servMigra(); } catch (e) {}
   const av = avisosNovos();
   return `${av.length ? `<div class="panel avisos"><b>Novidades</b><ul>${av.map(x => `<li>${x.txt}</li>`).join("")}</ul><button class="btn small" type="button" data-avisook="1">Ok, vi</button></div>` : ""}
   <div class="servbar"><button class="btn small primary" type="button" data-svnovo="1">+ Registrar serviço</button></div>${EQUI.servForm ? `<div class="panel servpanel">${pres.length ? form : '<p class="note">Cadastre um prestador para registrar serviços.</p>'}
-  <p class="note quem sf-quem">Este aparelho é de: <select id="devQuem"><option value="">—</option>${["Marco", "Moema"].map(n => `<option${devQuem() === n ? " selected" : ""}>${n}</option>`).join("")}</select>${devQuem() === "Marco" && "Notification" in window && Notification.permission === "default" ? ' <button class="docmore" type="button" data-notifok="1">Ativar notificações</button>' : ""}</p></div>` : ""}`;
+  <p class="note quem sf-quem">${devQuemAuto() ? `Registrando como <b>${esc(devQuem())}</b> (${esc(window.__fbUser.email)})` : `Este aparelho é de: <select id="devQuem"><option value="">—</option>${["Marco", "Moema"].map(n => `<option${devQuem() === n ? " selected" : ""}>${n}</option>`).join("")}</select>`}${devQuem() === "Marco" && "Notification" in window && Notification.permission === "default" ? ' <button class="docmore" type="button" data-notifok="1">Ativar notificações</button>' : ""}</p></div>` : ""}`;
 }
 function prestCard(p) {
   const mes = curMonth(), r = prestMes(p, mes), mesAnt = addMonth(mes, -1), ra = prestMes(p, mesAnt), ano = String(new Date().getFullYear());

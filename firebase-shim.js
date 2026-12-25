@@ -107,7 +107,7 @@
       window.__fbModoAlice = u.email; atual = u; if (tela) tela.hidden = true;
       aberto = true; liberar(); addSair(u); return;
     }
-    atual = u;
+    atual = u; try { window.__fbUser = {email: u.email || "", nome: u.displayName || ""}; window.dispatchEvent(new Event("fbuser")); } catch (e) {}
     if (tela) tela.hidden = true;
     setTimeout(mostraInstalar, 1500);
     await portaPin();
