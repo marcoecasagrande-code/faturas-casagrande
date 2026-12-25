@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v231"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v232"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -815,7 +815,6 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .adhist{margin-top:6px}.adhist summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:6px 0}
 .ctprox{border-color:color-mix(in srgb,var(--orange) 45%,var(--line))}.ctproxpg{margin-top:8px;padding:8px 10px;font-size:13px;font-weight:600;border:1px dashed var(--line);text-align:center;cursor:pointer}
 .servpanel{margin-bottom:12px}.servbar{display:flex;margin:0 0 12px}.servbar .btn{flex:1;width:100%;justify-content:center;text-align:center;padding-block:12px;font-size:15px}.servpanel .servhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.servpanel h2{margin:0}
-.servform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;margin:6px 0 12px}.servform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.servform select,.servform input:not([type=checkbox]){width:100%}.servform .svdesc{grid-column:1/-1}.servform .svpg{flex-direction:row;align-items:center}
 .servpanel .quem{margin:10px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .avisos{border-color:var(--accent,#f0a46b)}.avisos ul{margin:6px 0 10px;padding-left:18px}
 .eqhold{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;transition:opacity .2s}.eqhold.segurando{opacity:.55;transition:opacity 3s}
@@ -925,6 +924,17 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 label{min-width:0;max-width:100%}.phrow>label{flex:1 1 140px}.txgrid>*,.phrow>*,.emprow>*,.servform>*,.irdates>*{min-width:0}
 .atwrap{display:flex;align-items:center;gap:8px}.atwrap>label{flex:1;min-width:0}
 .abrebar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;gap:8px;padding:10px;border-radius:16px;background:var(--surface,#1e2638);border:1px solid var(--line,#33405a);box-shadow:0 10px 30px rgba(0,0,0,.45)}.abrebar .btn{font-size:16px;padding:12px 18px;text-decoration:none}
+.servform{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:4px 0 6px}
+.servform>label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
+.servform .sf-full{grid-column:1/-1}
+.servform select,.servform input:not([type=checkbox]){width:100%;box-sizing:border-box;height:46px;padding:0 12px;font-size:16px;color:var(--fg);background:var(--surface-2);border:1.5px solid var(--line);border-radius:12px;-webkit-appearance:none;appearance:none}
+.servform select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+.servform input:focus,.servform select:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px var(--orange-soft)}
+.servform input::placeholder{color:var(--muted);opacity:.7}
+.servform .sf-chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--fg);font-weight:500}.servform .sf-chk input{width:22px;height:22px;margin:0;accent-color:var(--orange)}
+.servform .sf-btns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:2px}.servform .sf-btns .btn{height:46px;font-size:16px;justify-content:center}
+.sf-quem{border-top:1px solid var(--line);padding-top:12px;margin-top:12px!important}.sf-quem select{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg)}
+input[type=date],input[type=month]{color:var(--fg);background-color:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
 </style>
 <script>
 (() => {
@@ -4289,14 +4299,17 @@ function servMigra() { const eq = eqDados(); if (!(eq.servicos || []).length) re
 function servicosHTML() { try { servMigra(); } catch (e) {}
   const eq = eqDados(), pres = (eq.pessoas || []).filter(p => p.tipo === "terceiro" && p.ativo !== false), S = (eq.servicos || []).slice().sort((a, b) => (b.data || "").localeCompare(a.data || "") || (+b.criadoEm || 0) - (+a.criadoEm || 0));
   const nome = id => { const p = (eq.pessoas || []).find(q => q.id === id); return p ? p.nome : "prestador"; };
-  const form = EQUI.servForm ? `<div class="servform"><label>Prestador<select id="svP">${pres.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}${p.servico ? " · " + esc(p.servico) : ""}</option>`).join("")}</select></label>
-    <label>Data<input id="svD" type="date" value="${todayISO()}"></label><label>Valor (R$)<input id="svV" inputmode="decimal" placeholder="${pres[0] && pres[0].valor ? esc(numIn(pres[0].valor)) : "0,00"}"></label>
-    <label class="svdesc">O que foi feito<input id="svT" placeholder="ex.: banho e tosa, sessão, aula"></label><label class="vtdesc svpg"><input type="checkbox" id="svPg"><span>Já foi pago</span></label>
-    <span class="phbtns"><button class="btn small primary" type="button" data-svsalva="1">Salvar serviço</button><button class="btn small" type="button" data-svcancela="1">Cancelar</button></span></div>` : "";
+  const form = EQUI.servForm ? `<div class="servform">
+    <label class="sf-full">Prestador<select id="svP">${pres.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}${p.servico ? " · " + esc(p.servico) : ""}</option>`).join("")}</select></label>
+    <label>Data<input id="svD" type="date" value="${todayISO()}"></label>
+    <label>Valor (R$)<input id="svV" inputmode="decimal" placeholder="${pres[0] && pres[0].valor ? esc(numIn(pres[0].valor)) : "0,00"}"></label>
+    <label class="sf-full">O que foi feito<input id="svT" placeholder="ex.: banho e tosa, sessão, aula"></label>
+    <label class="sf-full sf-chk"><input type="checkbox" id="svPg"><span>Já foi pago</span></label>
+    <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn primary" type="button" data-svsalva="1">Salvar serviço</button></div></div>` : "";
   const av = avisosNovos();
   return `${av.length ? `<div class="panel avisos"><b>Novidades</b><ul>${av.map(x => `<li>${x.txt}</li>`).join("")}</ul><button class="btn small" type="button" data-avisook="1">Ok, vi</button></div>` : ""}
   <div class="servbar"><button class="btn small primary" type="button" data-svnovo="1">+ Registrar serviço</button></div>${EQUI.servForm ? `<div class="panel servpanel">${pres.length ? form : '<p class="note">Cadastre um prestador para registrar serviços.</p>'}
-  <p class="note quem">Este aparelho é de: <select id="devQuem"><option value="">—</option>${["Marco", "Moema"].map(n => `<option${devQuem() === n ? " selected" : ""}>${n}</option>`).join("")}</select>${devQuem() === "Marco" && "Notification" in window && Notification.permission === "default" ? ' <button class="docmore" type="button" data-notifok="1">Ativar notificações</button>' : ""}</p></div>` : ""}`;
+  <p class="note quem sf-quem">Este aparelho é de: <select id="devQuem"><option value="">—</option>${["Marco", "Moema"].map(n => `<option${devQuem() === n ? " selected" : ""}>${n}</option>`).join("")}</select>${devQuem() === "Marco" && "Notification" in window && Notification.permission === "default" ? ' <button class="docmore" type="button" data-notifok="1">Ativar notificações</button>' : ""}</p></div>` : ""}`;
 }
 function prestCard(p) {
   const mes = curMonth(), r = prestMes(p, mes), mesAnt = addMonth(mes, -1), ra = prestMes(p, mesAnt), ano = String(new Date().getFullYear());
