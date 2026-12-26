@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v236"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v237"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -1447,6 +1447,13 @@ function fatAlinha(st) {
 let FAT_ALINHADO = false;
 function fatAlinhaTodas() {
   if (FAT_ALINHADO || STATE.demo || !STATE.statements.length) return; FAT_ALINHADO = true;
+  /* BTG: as faturas antigas estavam no mês do vencimento (dia 1); passam para o mês anterior, uma vez só */
+  STATE.statements.filter(st => /^BTG/i.test(st.card || "") && !st.refOk).sort((a, b) => a.month.localeCompare(b.month)).forEach(st => {
+    const novo = addMonth(st.month, -1);
+    if (STATE.statements.some(x => x.id !== st.id && x.card === st.card && x.month === novo)) return;
+    const n = Object.assign({}, st, {month: novo, venc: st.venc || st.month + "-01", refOk: true, tx: st.tx.slice()});
+    Object.assign(st, {month: n.month, venc: n.venc, refOk: true}); Store.saveStatement(n);
+  });
   STATE.statements.slice().forEach(st => { const n = fatAlinha(st); if (n !== st) { Object.assign(st, {card: n.card, month: n.month}); Store.saveStatement(Object.assign({}, st, {tx: st.tx.slice()})); } });
 }
 function stVenc(st) {
@@ -2355,7 +2362,9 @@ function guessMeta(text) {
   { const vv = /VENCIMENTO[^0-9]{0,120}(\d{2})\/(\d{2})\/(\d{4})/.exec(n); if (vv) venc = vv[3] + "-" + vv[2] + "-" + vv[1]; }
   const m = /FATURA DE (JANEIRO|FEVEREIRO|MARCO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)(?: DE)? (\d{4})/.exec(n);
   if (m) month = m[2] + "-" + pad(MESES_LONGOS.map(norm).indexOf(m[1]) + 1);
-  else { const v = /VENCIMENTO[^0-9]{0,120}(\d{2})\/(\d{2})\/(\d{4})/.exec(n); if (v) { month = v[3] + "-" + v[2]; if (card && /^XP/.test(card) && +v[1] <= 10) month = addMonth(month, -1); } }
+  else if (venc) month = venc.slice(0, 7);
+  // XP e BTG: fatura que vence até o dia 10 é do mês anterior (vence 01/12 → referência novembro)
+  if (month && venc && card && /^(XP|BTG)/.test(card) && +venc.slice(8, 10) <= 10 && month === venc.slice(0, 7)) month = addMonth(month, -1);
   return {card: matchCard(card), month, venc};
 }
 
@@ -2463,7 +2472,7 @@ function saveImport() {
   if (!card || !ref) return;
   const tx = IMP.rows.filter(r => r.keep).map(r => ({id: uid(), date: toISO(r.d, ref), desc: r.desc.slice(0, 120), amount: Math.round(r.amount * 100) / 100, inst: r.inst || null, orig: r.orig || null, who: r.who || null, final: r.final || null, cat: null, ign: false})).filter(t => t.date).sort((a, b) => a.date.localeCompare(b.date));
   const dup = STATE.statements.find(s => s.card === card && s.month === ref);
-  const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, venc: (IMP.meta && IMP.meta.venc) || null, fileName: IMP.fileName || "texto colado", importedAt: new Date().toISOString(), tx};
+  const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, venc: (IMP.meta && IMP.meta.venc) || null, refOk: true, fileName: IMP.fileName || "texto colado", importedAt: new Date().toISOString(), tx};
   if (IMP.meta && IMP.meta.iofSaved) st.iofSaved = IMP.meta.iofSaved;
   if (JSON.stringify(st).length > 240000) { msg("Esta fatura é grande demais para um único registro. Divida o arquivo em partes.", "err"); return; }
   Store.saveStatement(st);
@@ -2563,7 +2572,7 @@ async function fatAuto() {
         const tx = it.rows.filter(r => r.keep).map(r => ({id: uid(), date: toISO(r.d, ref), desc: r.desc.slice(0, 120), amount: Math.round(r.amount * 100) / 100, inst: r.inst || null, orig: r.orig || null, who: r.who || null, final: r.final || null, cat: null, ign: false})).filter(t => t.date).sort((a, c) => a.date.localeCompare(c.date));
         if (!tx.length) continue;
         const dup = STATE.statements.find(x => x.card === card && x.month === ref);
-        const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, venc: (it.meta && it.meta.venc) || null, fileName: nome, importedAt: new Date().toISOString(), tx};
+        const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, venc: (it.meta && it.meta.venc) || null, refOk: true, fileName: nome, importedAt: new Date().toISOString(), tx};
         if (it.meta && it.meta.iofSaved) st.iofSaved = it.meta.iofSaved;
         if (JSON.stringify(st).length > 240000) continue;
         try { const al = fatAlinha(st); if (al !== st) { st.card = al.card; st.month = al.month; } } catch (e) {}
@@ -2583,7 +2592,7 @@ function saveBatch() {
     const card = it.card.trim(), ref = it.month;
     const tx = it.rows.filter(r => r.keep).map(r => ({id: uid(), date: toISO(r.d, ref), desc: r.desc.slice(0, 120), amount: Math.round(r.amount * 100) / 100, inst: r.inst || null, orig: r.orig || null, who: r.who || null, final: r.final || null, cat: null, ign: false})).filter(t => t.date).sort((a, b) => a.date.localeCompare(b.date));
     const dup = STATE.statements.find(s => s.card === card && s.month === ref);
-    const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, venc: (it.meta && it.meta.venc) || null, fileName: it.name, importedAt: new Date().toISOString(), tx};
+    const st = {kind: "statement", id: dup ? dup.id : "st-" + uid(), card, month: ref, venc: (it.meta && it.meta.venc) || null, refOk: true, fileName: it.name, importedAt: new Date().toISOString(), tx};
     if (it.meta && it.meta.iofSaved) st.iofSaved = it.meta.iofSaved;
     if (JSON.stringify(st).length > 240000) return;
     Store.saveStatement(st); n++; lanc += tx.length;
