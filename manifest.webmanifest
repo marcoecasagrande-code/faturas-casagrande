@@ -29,5 +29,20 @@
     }
   ],
   "id": "/faturas-casagrande/",
-  "description": "Faturas de cartão e patrimônio da família Casagrande"
+  "description": "Faturas de cartão e patrimônio da família Casagrande",
+  "shortcuts": [
+    {
+      "name": "Registrar serviço",
+      "short_name": "Serviço",
+      "description": "Abre o formulário de registrar serviço",
+      "url": "./#servico",
+      "icons": [
+        {
+          "src": "icon-servico.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }
