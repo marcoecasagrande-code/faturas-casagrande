@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v244"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v245"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -941,6 +941,7 @@ input[type=date],input[type=month]{color:var(--fg);background-color:var(--surfac
 .ctxl{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px}.ctx{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}.ctx>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column}.ctx small{color:var(--muted)}.ctxh{color:var(--muted);font-weight:400}
 .ctxrow .phm b{font-weight:600}.ctxrow{opacity:.95}
 #filters #periodSeg[hidden],#filters #personSeg[hidden]{display:none!important}#filters #personSel:not([hidden]){display:block}
+.servquick{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 12px;padding:14px 16px;border-radius:16px;border:0;background:var(--orange,#f0a46b);color:#2a1606;font-size:16px;font-weight:700;cursor:pointer}.servquick[hidden]{display:none}.servquick svg{width:20px;height:20px}
 </style>
 <script>
 (() => {
@@ -983,6 +984,7 @@ input[type=date],input[type=month]{color:var(--fg);background-color:var(--surfac
       <button type="button" role="tab" data-mod="equipe" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.3c2.4.1 4.2 1.7 4.9 4.7"/></svg><span>Funcionários<span class="irlong">, fornecedores e contas da casa</span></span></button>
       <button type="button" role="tab" data-mod="transacoes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><span>Transações financeiras</span><span class="modhint">Alice</span></button>
     </div>
+    <button type="button" class="servquick" id="btnServQuick" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar serviço</button>
     <div class="voltarbar" id="voltarBar" hidden><button type="button" class="voltarbtn" id="btnVoltar" aria-label="Voltar para o menu">← Voltar</button><div class="modatual" id="modAtual" aria-live="polite"></div></div>
     <div class="improw"><span class="impwrap"><span class="dots" aria-hidden="true"><svg viewBox="0 0 300 330"><defs><pattern id="dotp" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2.1"/></pattern><mask id="dolm"><text x="150" y="282" text-anchor="middle" font-size="340" font-weight="700" font-family="Bricolage Grotesque, Inter, Arial, sans-serif" fill="#fff">$</text></mask></defs><rect width="300" height="330" fill="url(#dotp)" mask="url(#dolm)"/></svg></span><button class="btn primary" id="btnImport" type="button">+ Importar fatura</button></span></div>
     <nav class="tabs" role="tablist" id="tabs">
@@ -1607,7 +1609,7 @@ function render() {
   if (window.__fbModoAlice) { STATE.home = false; STATE.module = "transacoes"; }
   const home = STATE.home !== false;
   { const protegido = !window.__fbModoAlice && !home && OCU_MODS.includes(STATE.module); OCULTO = OCULTO_ESC && protegido; const eb = $("#eyeBtn"); if (eb) eb.hidden = !!window.__fbModoAlice || !(home || protegido); }
-  document.querySelector(".modsw").hidden = !home; $("#voltarBar").hidden = home;
+  document.querySelector(".modsw").hidden = !home; $("#voltarBar").hidden = home; $("#btnServQuick").hidden = !home || !!window.__fbModoAlice;
   if (home) {
     $("#tabs").hidden = true; $("#filters").hidden = true; $("#bannerArea").innerHTML = ""; document.querySelector(".improw").hidden = true;
     $("#view").innerHTML = (() => { try { const a = avisosNovos(); return a.length ? `<div class="panel avisos"><b>Novidades da Moema</b><ul>${a.map(x => `<li>${x.txt}</li>`).join("")}</ul><button class="btn small" type="button" data-avisook="1">Ok, vi</button></div>` : ""; } catch (e) { return ""; } })() + (typeof pagarHojeBanner === "function" ? pagarHojeBanner() : "") + (typeof mercadoHome === "function" ? mercadoHome() : "");
@@ -1621,7 +1623,7 @@ function render() {
   const isDoc = STATE.module === "docs", isEq = STATE.module === "equipe";
   if (STATE.module === "transacoes") {
     document.querySelector(".improw").hidden = true; $("#tabs").hidden = true; $("#filters").hidden = true; $("#bannerArea").innerHTML = "";
-    if (window.__fbModoAlice) { document.querySelector(".modsw").hidden = true; $("#voltarBar").hidden = true; }
+    if (window.__fbModoAlice) { document.querySelector(".modsw").hidden = true; $("#voltarBar").hidden = true; $("#btnServQuick").hidden = true; }
     return renderTx2($("#view"));
   }
   if (isEq) {
@@ -3159,6 +3161,7 @@ $("#cardSel").onchange = e => { STATE.card = e.target.value; STATE.txMonth = "al
 $("#personSeg").addEventListener("click", e => { const b = e.target.closest("button[data-person]"); if (!b) return; STATE.person = b.getAttribute("data-person"); render(); });
 $("#btnImport").onclick = () => STATE.module === "patrimonio" ? openPat() : openImport();
 $("#btnVoltar").addEventListener("click", () => { STATE.home = true; render(); window.scrollTo({top: 0}); });
+document.getElementById("btnServQuick").addEventListener("click", () => { STATE.home = false; STATE.module = "equipe"; EQUI.servForm = true; saveUi(); render(); setTimeout(() => { const f = document.querySelector(".servform"); if (f) { f.scrollIntoView({block: "center", behavior: "smooth"}); const sp = document.getElementById("svP"); if (sp) sp.focus(); } }, 60); });
 document.querySelector(".modsw").addEventListener("click", e => { const b = e.target.closest("button[data-mod]"); if (!b) return; STATE.home = false; STATE.module = b.dataset.mod; if (STATE.module === "ir") IRUI.ano = null; saveUi(); render(); window.scrollTo({top: 0}); });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-qwho],[data-qmode],[data-fold],[data-act],[data-cat],[data-ign],[data-askdel],[data-stpago],[data-del],[data-undel],[data-delrule],[data-delcat],[data-delcard],[data-patedit],[data-patask],[data-patdel],[data-evo],[data-gapign],[data-gapun],[data-accarch],[data-accun],[data-accdel],#aiBtn"); if (!t) return;
