@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v242"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v243"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -605,6 +605,8 @@ select,input[type=text],input[type=month],input[type=password],input[type=search
   #filters .seg button{width:100%;min-width:0;padding-inline:4px;justify-content:center;text-align:center;white-space:nowrap}
   #filters select{width:100%;min-width:0}
   #filters #rangeNote{grid-column:1/-1}
+  #filters.filters:has(#personSel:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #filters select{padding-inline:8px;font-size:12.5px}
 }
 #filters #rangeNote{display:none!important}
 .filters select.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -938,6 +940,7 @@ input[type=date],input[type=month]{color:var(--fg);background-color:var(--surfac
 .stref{margin-top:2px}.stref b{color:var(--fg);font-weight:600}.stpago{color:var(--green,#22a55a);font-weight:600}.stbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.btn.stpagook{border-color:var(--green,#22a55a);color:var(--green,#22a55a)}
 .ctxl{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px}.ctx{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}.ctx>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column}.ctx small{color:var(--muted)}.ctxh{color:var(--muted);font-weight:400}
 .ctxrow .phm b{font-weight:600}.ctxrow{opacity:.95}
+#filters #periodSeg[hidden],#filters #personSeg[hidden]{display:none!important}#filters #personSel:not([hidden]){display:block}
 </style>
 <script>
 (() => {
@@ -993,15 +996,15 @@ input[type=date],input[type=month]{color:var(--fg);background-color:var(--surfac
 
 <main class="wrap">
   <div class="filters" id="filters">
-    <div class="seg" id="periodSeg" aria-label="Período">
+    <div class="seg" id="periodSeg" aria-label="Período" hidden>
       <button type="button" data-p="1" aria-pressed="false">Último mês</button>
       <button type="button" data-p="3" aria-pressed="false">3 meses</button>
       <button type="button" data-p="6" aria-pressed="true">6 meses</button>
       <button type="button" data-p="12" aria-pressed="false">12 meses</button>
     </div>
-    <select id="monthSel" aria-label="Escolher mês"><option value="">Escolher mês…</option></select>
+    <select id="monthSel" aria-label="Período"></select>
     <select id="cardSel" aria-label="Cartão"><option value="all">Todos os cartões</option></select>
-    <div class="seg" id="personSeg" aria-label="Pessoa" hidden></div>
+    <div class="seg" id="personSeg" aria-label="Pessoa" hidden></div><select id="personSel" aria-label="Pessoa" hidden></select>
     <span class="note" id="rangeNote"></span>
   </div>
   <div id="bannerArea"></div>
@@ -1657,15 +1660,18 @@ function render() {
   sel.value = STATE.card;
   const people = peopleNames();
   if (STATE.person !== "all" && !people.includes(STATE.person)) STATE.person = "all";
-  const ps = $("#personSeg"); ps.hidden = people.length < 2;
+  const ps = $("#personSeg"); ps.hidden = true;
   ps.innerHTML = people.length < 2 ? "" : ['<button type="button" data-person="all" aria-pressed="' + (STATE.person === "all") + '">Todos</button>'].concat(people.map(n => '<button type="button" data-person="' + esc(n) + '" aria-pressed="' + (STATE.person === n) + '"><i class="sw" style="background:' + personColor(n) + ';margin-right:6px;border-radius:50%"></i>' + esc(n) + '</button>')).join("");
   document.querySelectorAll("#periodSeg button").forEach(b => b.setAttribute("aria-pressed", String(!STATE.pickMonth && +b.dataset.p === STATE.period)));
   const mlist = [...new Set(allTx().filter(t => STATE.card === "all" || t.card === STATE.card).map(t => t.month))].sort().reverse();
   if (STATE.pickMonth && !mlist.includes(STATE.pickMonth)) STATE.pickMonth = null;
   const msel = $("#monthSel");
-  msel.innerHTML = '<option value="">Escolher mês…</option>' + mlist.map(m => '<option value="' + m + '">' + monthLong(m).replace(/^./, c => c.toUpperCase()) + "</option>").join("");
-  msel.value = STATE.pickMonth || "";
+  msel.innerHTML = [[1, "Último mês"], [3, "Últimos 3 meses"], [6, "Últimos 6 meses"], [12, "Últimos 12 meses"]].map(([n, t]) => '<option value="p:' + n + '">' + t + "</option>").join("") + (mlist.length ? '<optgroup label="Um mês">' + mlist.map(m => '<option value="' + m + '">' + monthLong(m).replace(/^./, c => c.toUpperCase()) + "</option>").join("") + "</optgroup>" : "");
+  msel.value = STATE.pickMonth || "p:" + STATE.period;
   msel.classList.toggle("on", !!STATE.pickMonth);
+  const psel = $("#personSel"); psel.hidden = people.length < 2;
+  psel.innerHTML = people.length < 2 ? "" : '<option value="all">Todas as pessoas</option>' + people.map(n => '<option value="' + esc(n) + '">' + esc(n) + "</option>").join("");
+  if (people.length >= 2) psel.value = STATE.person;
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === STATE.view)));
   $("#filters").hidden = STATE.view === "statements" || STATE.view === "rules";
   // banner
@@ -3145,7 +3151,8 @@ document.addEventListener("scroll", () => tip.hidden = true, true);
 /* ---------- eventos ---------- */
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (!b) return; STATE.view = b.dataset.view; pendingDelete = null; saveUi(); render(); });
 $("#periodSeg").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (!b) return; STATE.period = +b.dataset.p; STATE.pickMonth = null; STATE.txMonth = "all"; saveUi(); render(); });
-$("#monthSel").onchange = e => { STATE.pickMonth = e.target.value || null; STATE.txMonth = "all"; render(); };
+$("#monthSel").onchange = e => { const v = e.target.value || ""; if (v.startsWith("p:")) { STATE.period = +v.slice(2); STATE.pickMonth = null; } else STATE.pickMonth = v || null; STATE.txMonth = "all"; saveUi(); render(); };
+$("#personSel").onchange = e => { STATE.person = e.target.value || "all"; render(); };
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".tap[data-act]")) { e.preventDefault(); e.target.click(); }
   if (e.key === "Enter" && e.target.id === "metaIn") { e.preventDefault(); const b = document.querySelector('[data-act="metaSave"]'); if (b) b.click(); } });
 $("#cardSel").onchange = e => { STATE.card = e.target.value; STATE.txMonth = "all"; render(); };
