@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v243"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v244"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4217,7 +4217,7 @@ async function ctInbox() {
     for (const x of novos) {
       let o; try { o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b64d(x.iv)}, k, b64d(x.ct)))); } catch (e) { continue; }
       /* transações da Alice vindas de extrato: grava na coleção dela (id fixo = não duplica) */
-      if (Array.isArray(o.txAlice)) { if (!TX.col) continue; let okTx = true; for (const it of o.txAlice) { try { const b = Object.assign({}, it); const id = b.id; delete b.id; await TX.col.doc(id).set(b); } catch (er) { okTx = false; } } if (okTx) { done.add(x.id); nFoto++; } continue; }
+      if (Array.isArray(o.txAlice)) { if (!TX.col || !TX.pronto) continue; let okTx = true; for (const it of o.txAlice) { try { const b = Object.assign({}, it); const id = b.id; delete b.id; const igual = TX.itens.some(q => q.id === id || (q.data === b.data && q.tipo === b.tipo && Math.abs((+q.valor || 0) - (+b.valor || 0)) < 0.005 && (!q.hora || !b.hora || q.hora === b.hora))); if (igual) continue; await TX.col.doc(id).set(b); TX.itens.push(Object.assign({id}, b)); } catch (er) { okTx = false; } } if (okTx) { done.add(x.id); nFoto++; } continue; }
       /* fatura de cartão enviada pela caixa: fica aguardando o "Revisar e importar" */
       if (o.fatura && typeof o.pdf === "string") { if (!FAT_PEND.some(f => f.id === x.id)) FAT_PEND.push({id: x.id, nome: o.nome, pdf: o.pdf}); continue; }
       /* datas da família (aniversários e casamento) para as decorações */
