@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v241"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v242"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4224,6 +4224,7 @@ async function ctInbox() {
       if (typeof o.avKey === "string" && o.avKey) { STATE.settings.avKey = o.avKey; done.add(x.id); nFoto++; setTimeout(() => carregaMercado(true), 500); continue; }
       if (o.irDarfs && typeof o.irDarfs === "object") { const ir = irS(); const D = Object.assign({}, ir.darfs); Object.entries(o.irDarfs).forEach(([ano, L]) => { if (Array.isArray(L)) { const m = {}; (D[ano] || []).forEach(d => m[d.mes] = d); L.forEach(d => { const v = m[d.mes]; m[d.mes] = Object.assign({}, d, v && v.paga ? {paga: true} : {}); }); D[ano] = Object.values(m); } }); ir.darfs = D; done.add(x.id); nFoto++; continue; }
       if (Array.isArray(o.aniversarios)) { eq.aniversarios = o.aniversarios.filter(a => a && a.nome && /^\d{4}-\d{2}-\d{2}$/.test(a.data || "")); done.add(x.id); nFoto++; FESTA.chave = null; setTimeout(festaAplica, 300); continue; }
+      if (o.ordemDepois && o.ordemDepois.id && o.ordemDepois.busca) { const nz2 = t => norm(t || "").replace(/[^a-z0-9]/g, ""), lst = ctOrdenadas((eq.pessoas || []).filter(q => q.tipo === "conta" && q.ativo !== false)), me = lst.find(q => q.id === o.ordemDepois.id), ref = lst.find(q => q.id !== o.ordemDepois.id && nz2(q.nome).includes(nz2(o.ordemDepois.busca))); if (me && ref) { const L2 = lst.filter(q => q !== me); L2.splice(L2.indexOf(ref) + 1, 0, me); L2.forEach((q, k) => { q.ordem = k; }); } done.add(x.id); nFoto++; continue; }
       if (o.removeConta) { eq.pessoas = (eq.pessoas || []).filter(q => q.id !== o.removeConta); if (eq.pag) { eq.pag = Object.assign({}, eq.pag); delete eq.pag[o.removeConta]; } done.add(x.id); nFoto++; continue; }
       /* miniatura de veículo */
       if (o.foto && /^data:image\/(jpeg|png|webp);base64,/.test(o.data || "")) { eq.fotos = Object.assign({}, eq.fotos); if (o.troca || !eq.fotos[o.foto]) eq.fotos[o.foto] = o.data; done.add(x.id); nFoto++; continue; }
