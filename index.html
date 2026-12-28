@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v247"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v248"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -2405,6 +2405,10 @@ function guessMeta(text) {
   const m = /FATURA DE (JANEIRO|FEVEREIRO|MARCO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)(?: DE)? (\d{4})/.exec(n);
   if (m) month = m[2] + "-" + pad(MESES_LONGOS.map(norm).indexOf(m[1]) + 1);
   else if (venc) month = venc.slice(0, 7);
+  // período de compras (BTG: "27/11 até 28/12"): a referência é o mês do fechamento; vencimento sem ano ganha o ano certo
+  { const pc = /PERIODO DE COMPRAS:? ?(\d{2})\/(\d{2}) ATE (\d{2})\/(\d{2})/.exec(n);
+    if (pc) { const cm = +pc[4], hoje = new Date(); let y = hoje.getFullYear(); if (cm > hoje.getMonth() + 2) y--; month = y + "-" + pc[4];
+      if (!venc) { const vs = /VENCIMENTO:? ?(\d{2})\/(\d{2})(?!\/\d)/.exec(n); if (vs) venc = (+vs[2] < cm ? y + 1 : y) + "-" + vs[2] + "-" + vs[1]; } } }
   // XP e BTG: fatura que vence até o dia 10 é do mês anterior (vence 01/12 → referência novembro)
   if (month && venc && card && /^(XP|BTG)/.test(card) && +venc.slice(8, 10) <= 10 && month === venc.slice(0, 7)) month = addMonth(month, -1);
   return {card: matchCard(card), month, venc};
