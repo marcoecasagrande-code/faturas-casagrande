@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v257"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v258"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4273,6 +4273,7 @@ async function ctInbox() {
       /* fatura de cartão enviada pela caixa: fica aguardando o "Revisar e importar" */
       if (o.fatura && typeof o.pdf === "string") { if (!FAT_PEND.some(f => f.id === x.id)) FAT_PEND.push({id: x.id, nome: o.nome, pdf: o.pdf}); continue; }
       /* datas da família (aniversários e casamento) para as decorações */
+      if (Array.isArray(o.irComp)) { const ir = irS(); const m = {}; (ir.comprovantes || []).forEach(c => m[c.id] = c); o.irComp.forEach(c => { if (c && c.id && /^\d{4}-\d{2}-\d{2}$/.test(c.data || "")) m[c.id] = Object.assign({}, m[c.id], c, {valor: +c.valor || 0}); }); ir.comprovantes = Object.values(m); done.add(x.id); nFoto++; continue; }
       if (o.irDedut && typeof o.irDedut === "object") { const ir = irS(); const D = Object.assign({}, ir.dedut); Object.entries(o.irDedut).forEach(([ano, L]) => { if (Array.isArray(L)) { const m = {}; (D[ano] || []).forEach(d => m[d.id] = d); L.forEach(d => { if (d && d.id) m[d.id] = Object.assign({}, m[d.id], d); }); D[ano] = Object.values(m); } }); ir.dedut = D; done.add(x.id); nFoto++; continue; }
       /* arquivo do IR vindo pela caixa (ex.: DARF da MyCapital): guarda no banco e liga ao item */
       if (o.irArq && o.irArq.ano && o.irArq.item && typeof o.irArq.b64 === "string") { const col = irArqCol(); if (!col) continue; try { const A = o.irArq, ano = String(A.ano), ir = irS(); const velho = (ir.arq[ano] || {})[A.item]; if (velho && velho.nome === A.nome) { done.add(x.id); continue; } const fid = "a" + uid(), pd = IRA.pedaco, n = Math.max(1, Math.ceil(A.b64.length / pd)); for (let q = 0; q < n; q++) await col.doc(fid + "_" + q).set({nome: A.nome, tipo: A.tipo || "application/pdf", parte: q, de: n, b64: A.b64.slice(q * pd, (q + 1) * pd)}); ir.arq = Object.assign({}, ir.arq); ir.arq[ano] = Object.assign({}, ir.arq[ano], {[A.item]: {fid, n, nome: A.nome, tipo: A.tipo || "application/pdf", tam: Math.round(A.b64.length * 3 / 4), em: todayISO()}}); if (velho) irArqApaga(velho); done.add(x.id); nFoto++; } catch (er) {} continue; }
