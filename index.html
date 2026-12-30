@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v258"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v259"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -826,6 +826,12 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .dicos{display:inline-flex;gap:4px;margin-left:auto;flex:none}.dicoh{display:flex;align-items:center;gap:8px}.dicoln{display:flex;align-items:center;gap:8px}
 .svlog{display:grid;gap:4px;margin:0 0 8px}.svlogrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted,#9aa4b8)}
 .reabhold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:6px;background-image:linear-gradient(90deg,color-mix(in srgb,var(--orange) 25%,transparent) 0 0);background-repeat:no-repeat;background-size:0% 100%}.reabhold.segurando{background-size:100% 100%;transition:background-size 5s linear}
+.evo-svg .evogrid{stroke:var(--line);stroke-width:1;stroke-dasharray:none;opacity:.55}.evo-svg .evoyear{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}.evo-svg .ax.evoyr{font-weight:600;fill:var(--fg)}
+.evo-svg .evoarea-a{stop-color:var(--accent);stop-opacity:.22}.evo-svg .evoarea-b{stop-color:var(--accent);stop-opacity:0}
+.evo-svg .evoline{stroke-width:1.8;opacity:.85}.evo-svg .evoline.tot{stroke:var(--accent);stroke-width:3.2;stroke-dasharray:none;opacity:1;animation:none}
+.evo-svg .evodot-tot{fill:var(--accent);stroke:var(--surface);stroke-width:2}.evo-svg .evodot-tot.marco{fill:var(--surface);stroke:var(--accent);stroke-width:2.6}
+.evo-svg .evomarco{font:600 12px var(--f-num);fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}.evo-svg .evolab.tot{font-weight:700}
+.evochip.tot i{background:var(--accent)}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1226,7 +1232,7 @@ const Store = {
     this.col.onSnapshot(snap => {
       const sts = [], pats = [], st = {rules: {}, customCats: [], cards: {}};
       snap.docs.forEach(d => { const b = d.data(); if (!b) return; if (b.kind === "statement") sts.push(b); else if (b.kind === "patrimonio") pats.push(b); else if (b.kind === "settings") Object.assign(st, b); });
-      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], btcCold: st.btcCold || null, avKey: st.avKey || "", fmpKey: st.fmpKey || "", obras: st.obras || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}, rev: st.rev || 0};
+      STATE.statements = sts; STATE.pats = pats; STATE.settings = {rules: st.rules || {}, customCats: st.customCats || [], cards: st.cards || {}, patMetas: st.patMetas || {}, patMarcos: st.patMarcos || [], ignoredGaps: st.ignoredGaps || [], patAssets: st.patAssets || [], patArch: st.patArch || [], btcCold: st.btcCold || null, avKey: st.avKey || "", fmpKey: st.fmpKey || "", obras: st.obras || [], ir: st.ir || {}, docs: st.docs || null, empregada: st.empregada || {}, equipe: st.equipe || {}, inbox: st.inbox || {}, rev: st.rev || 0};
       if (!snap.metadata.hasPendingWrites) this.revLocal = Math.max(this.revLocal || 0, st.rev || 0);
       if (!snap.metadata.fromCache) { first = false; this.servidorOk = true; clearTimeout(timer); setTimeout(() => ctInbox(), 1500); }
       STATE.mode = "cloud"; setStatus("ok", this.family ? "Salvo para a família" : "Salvo na sua conta (privado)");
@@ -1270,7 +1276,7 @@ const Store = {
     if (this.local) return this.persistLocal();
     /* nunca grava as configurações antes de receber os dados do servidor: evita que um aparelho com dados velhos apague os novos */
     if (!this.servidorOk) { toast("Aguardando sincronizar com a nuvem. Tente de novo em instantes."); return; }
-    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], btcCold: STATE.settings.btcCold || null, avKey: STATE.settings.avKey || "", fmpKey: STATE.settings.fmpKey || "", obras: STATE.settings.obras || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
+    const body = {kind: "settings", rules: STATE.settings.rules, customCats: STATE.settings.customCats, cards: STATE.settings.cards || {}, patMetas: STATE.settings.patMetas || {}, patMarcos: STATE.settings.patMarcos || [], ignoredGaps: STATE.settings.ignoredGaps || [], patAssets: STATE.settings.patAssets || [], patArch: STATE.settings.patArch || [], btcCold: STATE.settings.btcCold || null, avKey: STATE.settings.avKey || "", fmpKey: STATE.settings.fmpKey || "", obras: STATE.settings.obras || [], ir: STATE.settings.ir || {}, docs: STATE.settings.docs || null, empregada: STATE.settings.empregada || {}, equipe: STATE.settings.equipe || {}, inbox: STATE.settings.inbox || {}};
     const ref = this.col.doc("settings");
     if (typeof ref.setRev !== "function") return this.enqueue("settings", () => ref.set(body));
     this.enqueue("settings", () => ref.setRev(body, this.revLocal || 0).then(r => { this.revLocal = r; }).catch(e => {
@@ -2739,7 +2745,7 @@ function renderPat(v) {
   const sumBy = key => { const o = {}; PAT_ASSETS.forEach(a => { if (lv[a.id] != null) o[a[key]] = (o[a[key]] || 0) + lv[a.id]; }); return o; };
   const byWho = sumBy("who"), byInst = sumBy("inst");
   const intl = (lv["btg-marco-us"] || 0) + (lv["btc"] || 0);
-  const first = recs[0], dFirst = recs.length > 1 ? total - patTotal(first) : null;
+  const m0 = patMarcos(recs)[0], first = m0 ? {date: m0.date} : recs[0], dFirst = m0 ? total - m0.total : recs.length > 1 ? total - patTotal(first) : null;
   // os mesmos saldos, somados com o dólar e o bitcoin de hoje
   const hojeQ = COT.hoje && last.date < todayISO() ? COT.hoje : null;
   const totalHoje = hojeQ ? patTotal(Object.assign({}, last, {fx: hojeQ.fx, btcPrice: hojeQ.btc})) : null;
@@ -2752,11 +2758,11 @@ function renderPat(v) {
         : `<div><div class="eyebrow">Patrimônio total</div><div class="v">${BRL0.format(total)}</div><div class="s">registro de ${fmtDate(last.date)}${last.fx ? " · dólar " + BRL.format(last.fx) : ""}${last.btcPrice ? " · BTC " + BRL0.format(last.btcPrice) : ""}</div></div>`}
       <div><div class="eyebrow">Desde o registro anterior</div><div class="v ${d == null ? "" : d >= 0 ? "down" : "up"}">${d == null ? "—" : (d >= 0 ? "+" : "−") + BRL0.format(Math.abs(d))}</div><div class="s">${d == null ? "faça o próximo registro para comparar" : fmtPct(dp) + " desde " + fmtDate(prev.date)}</div></div>
       <div><div class="eyebrow">Fora do real</div><div class="v">${BRL0.format(intl)}</div><div class="s">${total ? (intl / total * 100).toLocaleString("pt-BR", {maximumFractionDigits: 1}) + "% · dólar e bitcoin" : ""}</div></div>
-      <div><div class="eyebrow">Desde o início</div><div class="v ${dFirst == null ? "" : dFirst >= 0 ? "down" : "up"}">${dFirst == null ? "—" : (dFirst >= 0 ? "+" : "−") + BRL0.format(Math.abs(dFirst))}</div><div class="s">${recs.length} registro${recs.length > 1 ? "s" : ""} desde ${fmtDate(first.date)}</div></div>
+      <div><div class="eyebrow">Desde o início</div><div class="v ${dFirst == null ? "" : dFirst >= 0 ? "down" : "up"}">${dFirst == null ? "—" : (dFirst >= 0 ? "+" : "−") + BRL0.format(Math.abs(dFirst))}</div><div class="s">${dFirst != null && m0 ? fmtPct(dFirst / m0.total * 100) + " desde " + fmtDate(m0.date) : recs.length + " registro" + (recs.length > 1 ? "s" : "") + " desde " + fmtDate(first.date)}</div></div>
     </section>
     ${metaPanel(totalHoje != null ? totalHoje : total, recs)}
     <div class="panel c12 evo">
-      <div class="ph"><div><h2>Evolução do patrimônio</h2><p class="hint">Cada linha é um ativo, em reais, a cada registro · toque nos nomes para mostrar ou esconder</p></div><button class="btn small primary" type="button" data-act="newPat">+ Novo registro</button></div>
+      <div class="ph"><div><h2>Evolução do patrimônio</h2><p class="hint">A área é o patrimônio total da família; as linhas finas são cada ativo · toque nos nomes para mostrar ou esconder</p></div><button class="btn small primary" type="button" data-act="newPat">+ Novo registro</button></div>
       <div class="evochips">${PAT_ASSETS.filter(a => recs.some(r => patVals(r)[a.id] != null)).map(a => `<button type="button" class="evochip" data-evo="${a.id}" aria-pressed="${!PAT_HIDE.has(a.id)}" style="--lc:${assetColor(a)}"><i></i><span>${esc(a.nome)}${a.sub ? " " + esc(subCurto(a.sub)) : ""}</span></button>`).join("")}<button type="button" class="evochip tot" data-evo="__total" aria-pressed="${PAT_SHOW_TOTAL}" style="--lc:var(--fg)"><i></i><span>Total da família</span></button></div>
       <div class="evowrap" id="evoWrap">${patSVG(recs)}<div class="evotip" id="evoTip" hidden></div></div>
     </div>
@@ -2884,7 +2890,9 @@ function metaPanel(atual, recs) {
 
 const ASSET_COLOR = {"btg-cc-marco": "var(--c13)", "btg-cc-alice": "var(--c7)", "itau-marco": "var(--c9)", "itau-moema": "var(--c14)", "btg-marco-br": "var(--c0)", "btg-marco-us": "var(--c8)", "btg-alice": "var(--c2)", "btg-moema": "var(--c3)", "btc": "#F7931A", "xp-moema": "var(--c10)", "xp-alice": "var(--c11)", "xp-marco": "var(--c4)"};
 const PAT_HIDE = new Set();
-let PAT_SHOW_TOTAL = false;
+let PAT_SHOW_TOTAL = true;
+/* marcos: patrimônio total levantado em datas antigas, sem o detalhe por ativo (entra só na linha do total) */
+const patMarcos = recs => (STATE.settings.patMarcos || []).filter(m => m && m.date && +m.total > 0 && (!recs.length || m.date < recs[0].date)).sort((a, b) => a.date.localeCompare(b.date));
 let EVO = null;  // geometria do último gráfico, usada pela dica
 // curva suave que não passa do valor dos pontos (monotone cubic)
 function smoothPath(pts) {
@@ -2901,53 +2909,71 @@ function smoothPath(pts) {
 function patSVG(recs) {
   const phone = window.innerWidth < 600;
   const vis = PAT_ASSETS.filter(a => !PAT_HIDE.has(a.id) && recs.some(r => patVals(r)[a.id] != null));
-  // altura cresce com o número de linhas, para todos os nomes caberem no fim das linhas
+  const marcos = patMarcos(recs);
+  // pontos da linha do total: marcos antigos + cada registro
+  const P = marcos.map(m => ({date: m.date, total: +m.total, marco: true})).concat(recs.map(r => ({date: r.date, total: patTotal(r), rec: r})));
   const nSer = vis.length + (PAT_SHOW_TOTAL ? 1 : 0), umaLinha = !phone && nSer > 9, passo = umaLinha ? 21 : 31;
-  const W = phone ? 420 : 1000, T = 22, B = 34, L = phone ? 62 : 70, R = phone ? 16 : (umaLinha ? 250 : 190);
-  const H = phone ? 300 : Math.max(380, T + B + nSer * passo + 8);
-  const vals = recs.map(patVals), totals = recs.map(patTotal);
+  const W = phone ? 420 : 1000, T = 30, B = 34, L = phone ? 58 : 70, R = phone ? 16 : (umaLinha ? 250 : 190);
+  const H = phone ? 320 : Math.max(400, T + B + nSer * passo + 8);
+  const vals = recs.map(patVals);
   const metaV = PAT_SHOW_TOTAL ? (STATE.settings.patMetas || {})[new Date().getFullYear()] : null;
   let maxV = 0; vis.forEach(a => vals.forEach(v => { if (v[a.id] != null) maxV = Math.max(maxV, v[a.id]); }));
-  if (PAT_SHOW_TOTAL) maxV = Math.max(maxV, ...totals, metaV || 0);
-  const max = niceMax(maxV || 1), n = recs.length, iw = W - L - R, ih = H - T - B;
-  const t0 = new Date(recs[0].date + "T12:00:00").getTime(), t1 = new Date(recs[n - 1].date + "T12:00:00").getTime();
-  const x = i => n === 1 ? L + iw / 2 : L + (new Date(recs[i].date + "T12:00:00").getTime() - t0) / (t1 - t0 || 1) * iw;
+  if (PAT_SHOW_TOTAL) maxV = Math.max(maxV, ...P.map(p => p.total), metaV || 0);
+  const max = niceMax(maxV * 1.04 || 1), n = P.length, iw = W - L - R, ih = H - T - B;
+  const tt = d => new Date(d + "T12:00:00").getTime(), t0 = tt(P[0].date), t1 = tt(P[n - 1].date);
+  const xd = d => n === 1 ? L + iw / 2 : L + (tt(d) - t0) / (t1 - t0 || 1) * iw;
   const y = v => T + ih - v / max * ih;
-  const lbl = v => OCULTO ? OCU : v >= 1e6 ? (v / 1e6).toLocaleString("pt-BR", {maximumFractionDigits: 2}) + " mi" : v >= 1e3 ? Math.round(v / 1e3).toLocaleString("pt-BR") + " mil" : Math.round(v).toLocaleString("pt-BR");
-  let g = `<svg class="chart evo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução de cada ativo do patrimônio"><defs>`;
-  vis.forEach(a => g += `<linearGradient id="gf-${a.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${assetColor(a)};stop-opacity:.16"/><stop offset="1" style="stop-color:${assetColor(a)};stop-opacity:0"/></linearGradient>`);
-  g += `<pattern id="evotex" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r=".9" class="evotexdot"/></pattern></defs>`;
-  g += `<rect x="${L - 4}" y="${T - 10}" width="${W - R - L + (phone ? 8 : 16)}" height="${H - T - B + 14}" rx="12" class="evobg"/><rect x="${L - 4}" y="${T - 10}" width="${W - R - L + (phone ? 8 : 16)}" height="${H - T - B + 14}" rx="12" fill="url(#evotex)"/>`;
-  for (let i = 0; i <= 4; i++) { const v = max * i / 4; g += `<line class="${i ? "evogrid" : "evobase"}" x1="${L}" x2="${W - R + (phone ? 0 : 8)}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ax" x="${L - 10}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${i ? lbl(v) : "R$ 0"}</text>`; }
-  const step = n > (phone ? 5 : 10) ? Math.ceil(n / (phone ? 5 : 10)) : 1;
-  recs.forEach((r, i) => { if (i % step === 0 || i === n - 1) g += `<text class="ax" x="${x(i).toFixed(1)}" y="${H - 10}" text-anchor="${n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle"}">${fmtDate(r.date)}</text>`; });
+  const lbl = v => OCULTO ? OCU : v >= 1e6 ? "R$ " + (v / 1e6).toLocaleString("pt-BR", {maximumFractionDigits: 1}) + " mi" : v >= 1e3 ? "R$ " + Math.round(v / 1e3).toLocaleString("pt-BR") + " mil" : "R$ " + Math.round(v).toLocaleString("pt-BR");
+  const curto = v => OCULTO ? OCU : v >= 1e6 ? "R$ " + (v / 1e6).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " mi" : BRL0.format(v);
+  let g = `<svg class="chart evo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução do patrimônio total e de cada ativo"><defs><linearGradient id="gf-tot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="evoarea-a"/><stop offset="1" class="evoarea-b"/></linearGradient></defs>`;
+  for (let i = 0; i <= 4; i++) { const v = max * i / 4; g += `<line class="${i ? "evogrid" : "evobase"}" x1="${L}" x2="${W - R + (phone ? 0 : 8)}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ax" x="${L - 10}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${i ? lbl(v) : "0"}</text>`; }
+  // eixo do tempo: anos quando passa de um ano; senão as datas dos registros
+  if (t1 - t0 > 400 * 86400000) {
+    const y0 = new Date(t0).getFullYear(), y1 = new Date(t1).getFullYear();
+    for (let a = y0 + 1; a <= y1; a++) { const xx = xd(a + "-01-01"); g += `<line class="evoyear" x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${T}" y2="${T + ih}"/><text class="ax evoyr" x="${xx.toFixed(1)}" y="${H - 10}" text-anchor="middle">${a}</text>`; }
+  } else {
+    const step = n > (phone ? 5 : 10) ? Math.ceil(n / (phone ? 5 : 10)) : 1;
+    P.forEach((p, i) => { if (i % step === 0 || i === n - 1) g += `<text class="ax" x="${xd(p.date).toFixed(1)}" y="${H - 10}" text-anchor="${n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle"}">${fmtDate(p.date)}</text>`; });
+  }
   if (metaV) g += `<line x1="${L}" x2="${W - R}" y1="${y(metaV).toFixed(1)}" y2="${y(metaV).toFixed(1)}" class="evometa"/><text x="${L + 6}" y="${(y(metaV) - 7).toFixed(1)}" class="evometa-t">Meta ${BRL0.format(metaV)}</text>`;
-  const series = vis.map(a => ({a, pts: recs.map((r, i) => vals[i][a.id] == null ? null : [x(i), y(vals[i][a.id]), vals[i][a.id]]).filter(Boolean)}));
-  if (PAT_SHOW_TOTAL) series.push({a: {id: "__total", nome: "Total da família"}, pts: recs.map((r, i) => [x(i), y(totals[i]), totals[i]]), total: true});
-  // área suave só sob cada linha (bem leve) + linha + ponto final
-  series.forEach(({a, pts, total}) => {
+  const series = vis.map(a => ({a, pts: recs.map((r, i) => vals[i][a.id] == null ? null : [xd(r.date), y(vals[i][a.id]), vals[i][a.id]]).filter(Boolean)}));
+  const totPts = P.map(p => [xd(p.date), y(p.total), p.total]);
+  // total: área suave + linha mais forte; ativos: linhas finas por cima
+  if (PAT_SHOW_TOTAL && totPts.length) {
+    const d = smoothPath(totPts);
+    if (d) g += `<path class="evoarea" d="${d} L${totPts[totPts.length - 1][0].toFixed(1)},${(T + ih).toFixed(1)} L${totPts[0][0].toFixed(1)},${(T + ih).toFixed(1)} Z" fill="url(#gf-tot)"/>`;
+  }
+  series.forEach(({a, pts}) => {
     if (!pts.length) return;
-    const col = total ? "var(--fg)" : assetColor(a), d = smoothPath(pts);
-    if (d) g += `<path class="evoline${total ? " tot" : ""}" d="${d}" pathLength="1" style="stroke:${col}"/>`;
-    pts.forEach((p, i) => { const end = i === pts.length - 1; if (end || n <= 12) g += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${end ? 4.6 : 2.6}" style="fill:${end ? col : "var(--surface)"};stroke:${col};stroke-width:${end ? 2.4 : 1.8}"/>`; });
+    const col = assetColor(a), d = smoothPath(pts);
+    if (d) g += `<path class="evoline" d="${d}" pathLength="1" style="stroke:${col}"/>`;
+    const p = pts[pts.length - 1]; g += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.4" style="fill:${col};stroke:var(--surface);stroke-width:1.5"/>`;
   });
-  // rótulos no fim de cada linha, sem se sobrepor (computador)
+  if (PAT_SHOW_TOTAL && totPts.length) {
+    const d = smoothPath(totPts);
+    if (d) g += `<path class="evoline tot" d="${d}"/>`;
+    P.forEach((p, i) => { const q = totPts[i], end = i === n - 1;
+      g += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${end || p.marco ? 5 : 2.8}" class="evodot-tot${p.marco ? " marco" : ""}"/>`;
+      if (p.marco || end) g += `<text class="evomarco" x="${Math.min(Math.max(q[0], L + 40), W - R - 40).toFixed(1)}" y="${(q[1] - 12).toFixed(1)}" text-anchor="middle">${curto(p.total)}</text>`; });
+  }
+  // nomes no fim das linhas (computador), sem se sobrepor
   if (!phone) {
-    const ends = series.filter(s3 => s3.pts.length).map(s3 => ({s: s3, y: s3.pts[s3.pts.length - 1][1], v: s3.pts[s3.pts.length - 1][2]})).sort((a, b) => a.y - b.y);
-    const gap = passo, yMin = T + 4, yMax = H - B + 4;
+    const S = series.filter(s3 => s3.pts.length).map(s3 => ({s: s3, y: s3.pts[s3.pts.length - 1][1], v: s3.pts[s3.pts.length - 1][2]}));
+    if (PAT_SHOW_TOTAL && totPts.length) S.push({s: {a: {id: "__total", nome: "Total da família"}, total: true}, y: totPts[n - 1][1], v: totPts[n - 1][2]});
+    const ends = S.sort((a, b) => a.y - b.y), gap = passo, yMin = T + 4, yMax = H - B + 4;
     for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < gap) ends[i].y = ends[i - 1].y + gap;
     const over = ends.length ? ends[ends.length - 1].y - yMax : 0; if (over > 0) ends.forEach(e => e.y -= over);
     for (let i = ends.length - 2; i >= 0; i--) if (ends[i + 1].y - ends[i].y < gap) ends[i].y = ends[i + 1].y - gap;
     if (ends.length && ends[0].y < yMin) ends.forEach((e, i) => e.y = yMin + i * gap);
     const lx = W - R + 18;
-    ends.forEach(e => { const a = e.s.a, col = e.s.total ? "var(--fg)" : assetColor(a), px = e.s.pts[e.s.pts.length - 1];
+    ends.forEach(e => { const a = e.s.a, col = e.s.total ? "var(--accent)" : assetColor(a), cls = e.s.total ? "evolab tot" : "evolab";
       const nome = esc(a.nome) + (a.sub ? " " + esc(subCurto(a.sub)) : "");
       g += umaLinha
-        ? `<text x="${lx}" y="${(e.y + 4).toFixed(1)}" class="evolab"><tspan style="fill:${col}">●</tspan> ${nome}<tspan class="evoval" dx="8">${BRL0.format(e.v)}</tspan></text>`
-        : `<text x="${lx}" y="${(e.y - 3).toFixed(1)}" class="evolab"><tspan style="fill:${col}">●</tspan> ${nome}</text><text x="${lx + 13}" y="${(e.y + 12).toFixed(1)}" class="evoval">${BRL0.format(e.v)}</text>`; });
+        ? `<text x="${lx}" y="${(e.y + 4).toFixed(1)}" class="${cls}"><tspan style="fill:${col}">●</tspan> ${nome}<tspan class="evoval" dx="8">${BRL0.format(e.v)}</tspan></text>`
+        : `<text x="${lx}" y="${(e.y - 3).toFixed(1)}" class="${cls}"><tspan style="fill:${col}">●</tspan> ${nome}</text><text x="${lx + 13}" y="${(e.y + 12).toFixed(1)}" class="evoval">${BRL0.format(e.v)}</text>`; });
   }
   g += `<line id="evoX" class="evox" x1="0" x2="0" y1="${T}" y2="${T + ih}" style="opacity:0"/><rect id="evoHit" x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/>`;
-  EVO = {W, L, iw, xs: recs.map((r, i) => x(i)), recs, series};
+  EVO = {W, L, iw, xs: P.map(p => xd(p.date)), P, series};
   return g + "</svg>";
 }
 function wireEvo() {
@@ -2956,7 +2982,10 @@ function wireEvo() {
   const show = ev => {
     const rc = svg.getBoundingClientRect(), sx = (ev.clientX - rc.left) / rc.width * EVO.W;
     let i = 0, best = Infinity; EVO.xs.forEach((xx, k) => { const dd = Math.abs(xx - sx); if (dd < best) { best = dd; i = k; } });
-    const r = EVO.recs[i], v = patVals(r), pv = i > 0 ? patVals(EVO.recs[i - 1]) : null;
+    const pt = EVO.P[i], r = pt.rec, ant = i > 0 ? EVO.P[i - 1].rec : null;
+    xl.setAttribute("x1", EVO.xs[i]); xl.setAttribute("x2", EVO.xs[i]); xl.style.opacity = 1;
+    if (!r) { tip.innerHTML = `<div class="th">${fmtDate(pt.date)}<b class="num">${BRL0.format(pt.total)}</b></div><div class="note">Patrimônio total levantado nessa data, sem o detalhe por ativo.</div>`; tip.hidden = false; const wr0 = wrap.getBoundingClientRect(), px0 = EVO.xs[i] / EVO.W * rc.width + (rc.left - wr0.left), tw0 = tip.offsetWidth; let l0 = px0 + 14; if (l0 + tw0 > wr0.width) l0 = px0 - tw0 - 14; tip.style.left = Math.max(0, l0) + "px"; return; }
+    const v = patVals(r), pv = ant ? patVals(ant) : null;
     xl.setAttribute("x1", EVO.xs[i]); xl.setAttribute("x2", EVO.xs[i]); xl.style.opacity = 1;
     const rows = PAT_ASSETS.filter(a => !PAT_HIDE.has(a.id) && v[a.id] != null).sort((a, b) => v[b.id] - v[a.id]).map(a => {
       const dd = pv && pv[a.id] != null ? v[a.id] - pv[a.id] : null;
@@ -4273,6 +4302,7 @@ async function ctInbox() {
       /* fatura de cartão enviada pela caixa: fica aguardando o "Revisar e importar" */
       if (o.fatura && typeof o.pdf === "string") { if (!FAT_PEND.some(f => f.id === x.id)) FAT_PEND.push({id: x.id, nome: o.nome, pdf: o.pdf}); continue; }
       /* datas da família (aniversários e casamento) para as decorações */
+      if (Array.isArray(o.patMarcos)) { const m = {}; (STATE.settings.patMarcos || []).forEach(x => m[x.date] = x); o.patMarcos.forEach(x => { if (x && /^\d{4}-\d{2}-\d{2}$/.test(x.date || "") && +x.total > 0) m[x.date] = {date: x.date, total: +x.total, obs: x.obs || ""}; }); STATE.settings.patMarcos = Object.values(m).sort((a, b) => a.date.localeCompare(b.date)); done.add(x.id); nFoto++; continue; }
       if (Array.isArray(o.irComp)) { const ir = irS(); const m = {}; (ir.comprovantes || []).forEach(c => m[c.id] = c); o.irComp.forEach(c => { if (c && c.id && /^\d{4}-\d{2}-\d{2}$/.test(c.data || "")) m[c.id] = Object.assign({}, m[c.id], c, {valor: +c.valor || 0}); }); ir.comprovantes = Object.values(m); done.add(x.id); nFoto++; continue; }
       if (o.irDedut && typeof o.irDedut === "object") { const ir = irS(); const D = Object.assign({}, ir.dedut); Object.entries(o.irDedut).forEach(([ano, L]) => { if (Array.isArray(L)) { const m = {}; (D[ano] || []).forEach(d => m[d.id] = d); L.forEach(d => { if (d && d.id) m[d.id] = Object.assign({}, m[d.id], d); }); D[ano] = Object.values(m); } }); ir.dedut = D; done.add(x.id); nFoto++; continue; }
       /* arquivo do IR vindo pela caixa (ex.: DARF da MyCapital): guarda no banco e liga ao item */
