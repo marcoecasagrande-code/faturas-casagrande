@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v256"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v257"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4424,6 +4424,26 @@ function avisosNotifica() {
 function servMigra() { const eq = eqDados(); if (!(eq.servicos || []).length) return; eq.pag = Object.assign({}, eq.pag); eq.servicos.forEach(x => { const m = (x.data || todayISO()).slice(0, 7); eq.pag[x.pid] = Object.assign({}, eq.pag[x.pid]); const r = Object.assign({}, eq.pag[x.pid][m]); if (!(r.at || []).some(a => a.id === x.id)) r.at = (r.at || []).concat({id: x.id, d: x.data, v: +x.valor || 0, pago: !!x.pago, obs: x.desc || "", criadoPor: x.criadoPor, criadoEm: x.criadoEm}); r.pago = r.at.every(a => a.pago); eq.pag[x.pid][m] = r; }); delete eq.servicos; Store.saveSettings(); }
 /* prestador por sessão (pago no mês seguinte): o serviço do botão conta como 1 atendimento do mês da data; svLog guarda quem registrou */
 function servSessaoFix() { const eq = eqDados(); let mudou = false; (eq.pessoas || []).forEach(p => { if (p.cobranca !== "sessao" || prestCada(p)) return; const ms = (eq.pag || {})[p.id] || {}; Object.keys(ms).forEach(m => { const r = ms[m]; if (r && (r.svLog || []).length > (+r.n || 0)) { eq.pag = Object.assign({}, eq.pag); eq.pag[p.id] = Object.assign({}, eq.pag[p.id], {[m]: Object.assign({}, r, {svLog: r.svLog.slice(0, +r.n || 0)})}); mudou = true; return; } if (!r || !(r.at || []).length) return; const at = r.at; const nr = Object.assign({}, r, {n: (+r.n || 0) + at.length, svLog: (r.svLog || []).concat(at.map(a => ({id: a.id, d: a.d, v: +a.v || 0, obs: a.obs || "", criadoPor: a.criadoPor, criadoEm: a.criadoEm})))}); delete nr.at; eq.pag = Object.assign({}, eq.pag); eq.pag[p.id] = Object.assign({}, eq.pag[p.id], {[m]: nr}); mudou = true; }); }); if (mudou) Store.saveSettings(); }
+/* avisos por notificação (web push): o robô "Avisos do Financeiro" (GitHub) envia; aqui só se inscreve e limpa a bolinha */
+const VAPID_PUB = "BNbeRo4EMuwFSXXUYKT9_lymRz9kWTzrUVcp-aRkokPq69E3PEiQ5T5uTnwD3tmZcSToipgchVJo69aGwZfeJps";
+const pushPode = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushLigado = () => { try { return Notification.permission === "granted" && localStorage.getItem("pushId"); } catch (e) { return false; } };
+const b64uBytes = t => { const s = atob((t + "===".slice((t.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+async function pushGrava(pedir) {
+  if (!pushPode() || !Store.col) return false;
+  if (pedir && Notification.permission !== "granted") { const r = await Notification.requestPermission(); if (r !== "granted") { toast("Sem permissão para avisos. Libere as notificações do app nas configurações do celular."); return false; } }
+  if (Notification.permission !== "granted") return false;
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUB)});
+  let id = null; try { id = localStorage.getItem("pushId"); } catch (e) {}
+  if (!id) { id = "push_" + uid(); try { localStorage.setItem("pushId", id); } catch (e) {} }
+  await Store.col.doc(id).set({kind: "push", sub: sub.toJSON(), quem: devQuem() || "", em: Date.now(), ua: (navigator.userAgent || "").slice(0, 120)});
+  return true;
+}
+async function pushLimpa() { try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); if (pushPode()) { const reg = await navigator.serviceWorker.ready; (await reg.getNotifications({tag: "financeiro-registros"})).forEach(n => n.close()); } } catch (e) {} }
+document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-pushon]"); if (!b) return; b.disabled = true; try { if (await pushGrava(true)) { toast("Avisos ativados neste celular."); render(); } } catch (er) { toast("Não deu para ativar os avisos: " + (er && er.message || er)); } b.disabled = false; });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pushLimpa(); });
+setTimeout(() => { pushLimpa(); if (pushLigado()) pushGrava(false).catch(() => {}); }, 8000);
 function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(); } catch (e) {}
   const eq = eqDados(), pres = (eq.pessoas || []).filter(p => p.tipo === "terceiro" && p.ativo !== false), S = (eq.servicos || []).slice().sort((a, b) => (b.data || "").localeCompare(a.data || "") || (+b.criadoEm || 0) - (+a.criadoEm || 0));
   const nome = id => { const p = (eq.pessoas || []).find(q => q.id === id); return p ? p.nome : "prestador"; };
@@ -4436,7 +4456,7 @@ function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(
     <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn primary" type="button" data-svsalva="1">Salvar serviço</button></div></div>` : "";
   const av = avisosNovos();
   return `${av.length ? `<div class="panel avisos"><b>Novidades</b><ul>${av.map(x => `<li>${x.txt}</li>`).join("")}</ul><button class="btn small" type="button" data-avisook="1">Ok, vi</button></div>` : ""}
-  <div class="servbar"><button class="btn small primary" type="button" data-svnovo="1">+ Registrar serviço</button></div>${EQUI.servForm ? `<div class="panel servpanel">${pres.length ? form : '<p class="note">Cadastre um prestador para registrar serviços.</p>'}
+  <div class="servbar"><button class="btn small primary" type="button" data-svnovo="1">+ Registrar serviço</button></div>${pushPode() && !pushLigado() ? `<div class="servbar"><button class="btn small" type="button" data-pushon="1">🔔 Ativar avisos neste celular</button></div>` : ""}${EQUI.servForm ? `<div class="panel servpanel">${pres.length ? form : '<p class="note">Cadastre um prestador para registrar serviços.</p>'}
   <p class="note quem sf-quem">${devQuemAuto() ? `Registrando como <b>${esc(devQuem())}</b> (${esc(window.__fbUser.email)})` : `Este aparelho é de: <select id="devQuem"><option value="">—</option>${["Marco", "Moema"].map(n => `<option${devQuem() === n ? " selected" : ""}>${n}</option>`).join("")}</select>`}${devQuem() === "Marco" && "Notification" in window && Notification.permission === "default" ? ' <button class="docmore" type="button" data-notifok="1">Ativar notificações</button>' : ""}</p></div>` : ""}`;
 }
 function prestCard(p) {
