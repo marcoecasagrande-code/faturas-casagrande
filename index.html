@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v294"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v295"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -856,6 +856,7 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .avnome .avref{font-size:12px}
 .panel.avpagas{padding:4px 14px}.avpagas .avrow{padding:6px 2px}.avrow .avchev{width:28px;height:28px}
 body.inmod #cotBox,body.inmod #newsBtn,body.inmod #modAtual{display:none!important}body.inmod .voltarbar{grid-template-columns:auto;justify-content:start}
+.servmodal{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top,0px) 0 0}.servmodalin{width:min(640px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.35)}.servmodalhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.servmodalhd b{font-size:17px}.servmodal .servpanel{margin:0}@media (min-width:700px){.servmodal{align-items:center}.servmodalin{border-radius:18px}}body.modalab{overflow:hidden}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1661,6 +1662,7 @@ function atalhoAplica() {
   if (!ATALHO || STATE.mode === "loading" || window.__fbModoAlice) return;
   const a = ATALHO; ATALHO = ""; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   if (a !== "servico" && a !== "conta") return;
+  if (a === "servico") { STATE.home = true; EQUI.servForm = true; EQUI.servModal = true; EQUI.servTipo = "prest"; return; }
   STATE.home = false; STATE.module = "equipe";
   if (a === "servico") { EQUI.servForm = true; EQUI.servTipo = "prest"; } else { EQUI.form = "conta"; EQUI.edit = EQUI.ctPre = null; }
   setTimeout(() => { const f = document.querySelector(a === "servico" ? ".servform" : '[data-eqf="nome"]'); if (f) { f.scrollIntoView({block: "center"}); if (a === "conta") f.focus(); } }, 80);
@@ -1830,7 +1832,20 @@ function regAlerta(home) {
   if (novos && !t) { t = document.createElement("span"); t.className = "regalert"; t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 22.4 20.5H1.6z" fill="#E5484D" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 9v5.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.35" fill="#fff"/></svg>'; let w = b.querySelector(".modico"); if (!w) { const ic = b.querySelector("svg"); w = document.createElement("span"); w.className = "modico"; ic.replaceWith(w); w.appendChild(ic); } w.appendChild(t); }
   if (t) { t.hidden = !novos; t.title = novos ? novos + (novos === 1 ? " registro novo a pagar" : " registros novos a pagar") : ""; b.setAttribute("aria-label", "Funcionários, fornecedores e contas da casa" + (novos ? " · " + t.title : "")); }
 }
+function servModalSync() {
+  let m = document.getElementById("servModal");
+  const quer = EQUI.servModal && EQUI.servForm && STATE.home !== false;
+  if (!quer) { if (m) m.remove(); if (!EQUI.servForm) EQUI.servModal = false; document.body.classList.remove("modalab"); return; }
+  const tmp = document.createElement("div"); tmp.innerHTML = servicosHTML(); const pn = tmp.querySelector(".servpanel"); if (!pn) return;
+  const foco = document.activeElement && document.activeElement.id, vals = {}; if (m) m.querySelectorAll("input[id],select[id]").forEach(el => { if (el.type !== "file" && el.type !== "checkbox") vals[el.id] = el.value; });
+  if (!m) { m = document.createElement("div"); m.id = "servModal"; m.className = "servmodal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Registrar serviço ou conta"); document.body.appendChild(m);
+    m.addEventListener("click", e => { if (e.target === m) { EQUI.servForm = false; EQUI.servModal = false; render(); } }); }
+  m.innerHTML = `<div class="servmodalin"><div class="servmodalhd"><b>Registrar serviço ou conta</b><button type="button" class="docmore" data-svcancela="1">fechar</button></div>${pn.outerHTML}</div>`;
+  Object.entries(vals).forEach(([id, v]) => { const el = m.querySelector("#" + CSS.escape(id)); if (el && v && el.tagName !== "SELECT") el.value = v; });
+  document.body.classList.add("modalab"); if (foco) { const f = document.getElementById(foco); if (f) try { f.focus(); } catch (e) {} }
+}
 function render() {
+  setTimeout(() => { try { servModalSync(); } catch (e) {} }, 0);
   try { atalhoAplica(); } catch (e) {}
   try { regAlerta(STATE.home !== false && !window.__fbModoAlice); } catch (e) {}
   STATE.demo = STATE.mode !== "loading" && STATE.statements.length === 0;
@@ -3418,7 +3433,7 @@ $("#cardSel").onchange = e => { STATE.card = e.target.value; STATE.txMonth = "al
 $("#personSeg").addEventListener("click", e => { const b = e.target.closest("button[data-person]"); if (!b) return; STATE.person = b.getAttribute("data-person"); render(); });
 $("#btnImport").onclick = () => STATE.module === "patrimonio" ? openPat() : openImport();
 $("#btnVoltar").addEventListener("click", () => { STATE.home = true; render(); window.scrollTo({top: 0}); });
-document.getElementById("btnServQuick").addEventListener("click", () => { STATE.home = false; STATE.module = "equipe"; EQUI.servForm = true; EQUI.servTipo = "prest"; saveUi(); render(); setTimeout(() => { const f = document.querySelector(".servform"); if (f) { f.scrollIntoView({block: "center", behavior: "smooth"}); const sp = document.getElementById("svP"); if (sp) sp.focus(); } }, 60); });
+document.getElementById("btnServQuick").addEventListener("click", () => { EQUI.servForm = true; EQUI.servModal = true; EQUI.servTipo = "prest"; EQUI.servNovo = false; render(); });
 document.querySelector(".modsw").addEventListener("click", e => { const b = e.target.closest("button[data-mod]"); if (!b) return; STATE.home = false; STATE.module = b.dataset.mod; if (STATE.module === "ir") IRUI.ano = null; saveUi(); render(); window.scrollTo({top: 0}); });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-qwho],[data-qmode],[data-fold],[data-act],[data-cat],[data-ign],[data-askdel],[data-stpago],[data-del],[data-undel],[data-delrule],[data-delcat],[data-delcard],[data-patedit],[data-patask],[data-patdel],[data-evo],[data-gapign],[data-gapun],[data-accarch],[data-accun],[data-accdel],#aiBtn"); if (!t) return;
@@ -4858,7 +4873,7 @@ document.addEventListener("change", ev => {
   if (t.dataset.empaf) { U[t.dataset.empaf] = t.value; }
 });
 document.addEventListener("click", ev => {
-  if (STATE.module !== "equipe") return;
+  if ((STATE.module !== "equipe" || STATE.home !== false) && !(ev.target.closest && ev.target.closest("#servModal"))) return;
   const t = ev.target.closest("button"); if (!t) return;
   const ds = t.dataset;
   if (ds.copiar) return copiar(ds.copiar, "Chave PIX copiada.");
