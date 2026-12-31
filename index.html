@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v277"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v278"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4667,7 +4667,7 @@ function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(
   const nome = id => { const p = (eq.pessoas || []).find(q => q.id === id); return p ? p.nome : "profissional"; };
   const tipo = EQUI.servTipo === "avulsa" ? "avulsa" : "prest";
   const escolha = `<div class="sf-tipo" role="tablist"><button type="button" role="tab" class="${tipo === "prest" ? "on" : ""}" data-svtipo="prest" aria-selected="${tipo === "prest"}">Profissional</button><button type="button" role="tab" class="${tipo === "avulsa" ? "on" : ""}" data-svtipo="avulsa" aria-selected="${tipo === "avulsa"}">Conta avulsa</button></div>`;
-  const clts = (eq.pessoas || []).filter(p => p.tipo === "clt" && p.ativo !== false);
+  const clts = eqPessoas().filter(p => p.tipo === "clt" && p.ativo);
   const opcs = pres.map(p => ({v: p.id, n: p.nome, t: p.servico || "", p})).concat(clts.map(p => ({v: "clt:" + p.id, n: p.nome, t: "funcionária", p}))).sort((a, b) => a.n.localeCompare(b.n, "pt-BR", {sensitivity: "base"}));
   const selO = opcs.find(o => o.v === EQUI.servSel) || opcs[0], sel = selO && !selO.v.startsWith("clt:") ? selO.p : null, selClt = selO && selO.v.startsWith("clt:") ? selO.p : null, k = EQUI.servK === "extra" ? "extra" : "adiant";
   const cltCampos = `<label class="sf-full">Lançamento<select id="svK"><option value="adiant"${k === "adiant" ? " selected" : ""}>Adiantamento · desconta</option><option value="extra"${k === "extra" ? " selected" : ""}>Pagamento extra · não desconta</option></select></label>
