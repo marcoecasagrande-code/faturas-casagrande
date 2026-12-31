@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v285"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v286"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -850,6 +850,7 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .avphead{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.avphead h2{margin:0;font-size:17px}.avlist{list-style:none;margin:0;padding:0}.avrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:11px 4px;border-top:1px solid var(--line);font-size:14px;cursor:default}.avrow:first-child{border-top:0}.avrn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.avrd{color:var(--muted)}.avrs{color:#1f9d55;font-weight:600;white-space:nowrap}.avlopen{list-style:none;margin:8px 0}.avlopen>.panel{margin:0}
 .empchk .triwrap{display:inline-flex;flex:none;align-self:center;margin-left:auto;padding-left:8px}.empchk .tri{width:20px;height:20px}.fotowrap{position:relative;display:inline-flex;flex:none}.fototri{position:absolute;top:-6px;right:-8px;display:inline-flex;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}.fototri .tri{width:22px;height:22px}
 .h3tri{display:inline-flex;vertical-align:-3px;margin-left:6px}.h3tri .tri{width:20px;height:20px}
+.avhist{list-style:none;margin:0;padding:0}.avhist li{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:6px}.avhist li:first-child{border-top:0}.avhl{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1712,7 +1713,7 @@ document.addEventListener("change", e => {
   if (t.id === "svM2") { EQUI.servM = /^\d{4}$/.test(t.value) ? t.value + "-" + curMonth().slice(5) : t.value; return render(); }
   if (t.id === "svK") { EQUI.servK = t.value; const keep = ["svD", "svV", "svT"].map(i => (document.getElementById(i) || {}).value); render(); ["svD", "svV", "svT"].forEach((i, n) => { const el = document.getElementById(i); if (el && keep[n]) el.value = keep[n]; }); }
   if (t.id === "avN") { const p = eqPessoas().find(q => q.tipo === "terceiro" && (q.nome || "").trim().toLowerCase() === t.value.trim().toLowerCase()); if (!p) return;
-    const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; }; put("avP", p.pix); put("avF2", p.pixNome); put("avV", p.valor ? numIn(p.valor) : ""); put("avT", p.servico); }
+    const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; }; put("avP", p.pix); put("avF2", p.pixNome); const ult = avuLista().filter(x => (x.nome || "").trim().toLowerCase() === (p.nome || "").trim().toLowerCase()).sort((x, y) => (+y.criadoEm || 0) - (+x.criadoEm || 0))[0]; put("avV", ult && ult.valor ? numIn(ult.valor) : p.valor ? numIn(p.valor) : ""); put("avT", p.servico); }
 });
 /* enviar comprovante pela janela de compartilhar do celular (WhatsApp → Moema) */
 function compTexto(a) { return "Comprovante · " + a.nome + (a.desc ? " (" + a.desc + ")" : "") + " · " + BRL_RAW.format(+a.valor || 0) + " · pago em " + avuData(a.pagoEm || todayISO()); }
@@ -1778,6 +1779,7 @@ document.addEventListener("click", async e => {
   if (ds.aesalva) { const g = id => ((document.getElementById(id) || {}).value || "").trim(), nome = g("aeN"), valor = parseMoeda(g("aeV"));
     if (!nome) return toast("Escreva para quem é o pagamento."); if (!(valor > 0)) return toast("Escreva o valor.");
     avuMuda(ds.aesalva, x => Object.assign({nome, pix: g("aeP"), pixNome: g("aeF"), valor, venc: g("aeD"), desc: g("aeT"), editPor: devQuem() || "Alguém", editEm: Date.now()}, x.pago && g("aeG") ? {pagoEm: g("aeG")} : {}));
+    { const eqx = eqDados(), nm = nome.toLowerCase(); eqx.pessoas = (eqx.pessoas || []).map(x => x.tipo === "terceiro" && (x.nome || "").trim().toLowerCase() === nm ? Object.assign({}, x, {valor, pix: g("aeP") || x.pix, pixNome: g("aeF") || x.pixNome}) : x); }
     AVU.edit = null; toast("Conta avulsa atualizada."); return empSalva(); }
   if (ds.avpix && a) return copiar(a.pix, "Chave Pix copiada.");
   if (ds.avenvia && a) { t.textContent = "abrindo…"; try { const f = await arqArquivo(a.comp); compBarra(f, compTexto(a)); } catch (er) { compBarra(null, compTexto(a)); } t.textContent = "📤 enviar"; return; }
@@ -1795,7 +1797,7 @@ document.addEventListener("click", async e => {
     if (gr && gr.checked) { const eqg = eqDados(); eqg.pessoas = (eqg.pessoas || []).slice(); const dados = {nome, servico: item.desc, pix: item.pix, pixNome: item.pixNome, valor};
       const i = eqg.pessoas.findIndex(x => x.tipo === "terceiro" && (x.nome || "").trim().toLowerCase() === nome.toLowerCase());
       if (i >= 0) eqg.pessoas[i] = Object.assign({}, eqg.pessoas[i], {ativo: true}, Object.fromEntries(Object.entries(dados).filter(([k, v]) => v)));
-      else eqg.pessoas.push(Object.assign({id: "q" + uid(), tipo: "terceiro", ativo: true, criado: curMonth(), criadoPor: devQuem(), criadoEm: Date.now(), cobranca: "sessao", ref: "cada", dia: null, diaSem: 5}, dados)); }
+      else eqg.pessoas.push(Object.assign({id: "q" + uid(), origem: "avulsa", tipo: "terceiro", ativo: true, criado: curMonth(), criadoPor: devQuem(), criadoEm: Date.now(), cobranca: "sessao", ref: "cada", dia: null, diaSem: 5}, dados)); }
     const eq = eqDados(); eq.avulsas = (eq.avulsas || []).concat(item); EQUI.servForm = false; toast("Conta avulsa registrada."); return empSalva();
   }
 });
@@ -4725,12 +4727,18 @@ function prestCard(p) {
   const pagAno = Object.entries((eqDados().pag || {})[p.id] || {}).filter(([m]) => m.startsWith(ano)).reduce((t, [m]) => t + prestPago(p, m), 0);
   const saude = p.ir || SERV_SAUDE.test(p.servico || "");
   const semanal = p.cobranca === "semanal", sessao = p.cobranca === "sessao", cada = prestCada(p), valMes = prestValorMes(p, mes), refM = prestRef(p, mes), nRef = +prestMes(p, refM).n || 0;
-  const atrasoAnt = p.criado && p.criado <= mesAnt && !ra.pago && prestValorMes(p, mesAnt) > 0 && !((semanal || cada) && prestPago(p, mesAnt) >= prestValorMes(p, mesAnt));
+  const nk = x => (x || "").trim().toLowerCase(), avs = (eqDados().avulsas || []).filter(a => a.profId === p.id || nk(a.nome) === nk(p.nome)).sort((a, b) => ((b.pagoEm || b.venc || "") + b.criadoEm).localeCompare((a.pagoEm || a.venc || "") + a.criadoEm));
+  const avProf = avs.length > 0 && (p.origem === "avulsa" || !Object.keys(((eqDados().pag || {})[p.id]) || {}).length);
+  const avArq = (a, k, ico, rot) => a[k] ? `<button type="button" class="avarq${k === "comp" ? " ok" : ""}" data-avver="${esc(a.id)}" data-avk="${k}" title="Abrir ${rot}">${ico}<span>${rot}</span></button>` : "";
+  const avHist = avProf ? `<p class="note" style="margin:0 0 6px">Pago em ${ano}: <b class="num">${BRL.format(avs.filter(a => a.pago && (a.pagoEm || "").startsWith(ano)).reduce((t, a) => t + (+a.valor || 0), 0))}</b></p>
+    <div class="empbox"><h3>Histórico de pagamentos</h3><ul class="avhist">${avs.map(a => `<li><div class="avhl"><b class="num">${a.pago ? avuData(a.pagoEm) : a.venc ? "vence " + avuData(a.venc) : "em aberto"}</b><span class="num">${BRL.format(+a.valor || 0)}</span><span class="${a.pago ? "avrs" : "vtag warn"}">${a.pago ? "✓ Pago" : "a pagar"}</span></div>${a.desc ? `<small class="note">${esc(a.desc)}</small>` : ""}<div class="avbtns">${avArq(a, "comp", "🧾", "Comprovante")}${avArq(a, "anexo", "📄", "Cobrança")}${a.pago && a.comp ? `<button class="docmore" type="button" data-avenvia="${esc(a.id)}">📤 enviar</button>` : ""}</div></li>`).join("")}</ul></div>` : "";
+  const atrasoAnt = !avProf && p.criado && p.criado <= mesAnt && !ra.pago && prestValorMes(p, mesAnt) > 0 && !((semanal || cada) && prestPago(p, mesAnt) >= prestValorMes(p, mesAnt));
   return `<section class="panel prestcard" data-pid="${esc(p.id)}">
     <div class="emphead">${fotoBox(p.id, p.nome)}<div class="emptit"><button type="button" class="empnome" data-fold="pc:${esc(p.id)}" aria-expanded="${isOpen("pc:" + p.id)}"><h2>${esc(p.nome)}</h2></button><div class="emptags">${p.servico ? `<span class="vtag">${esc(p.servico)}</span>` : ""}${saude ? '<span class="vtag ok" title="Gasto com saúde: guarde o recibo com CPF/CNPJ para o IR">dedutível IR</span>' : ""}</div></div><button type="button" class="empchev" data-fold="pc:${esc(p.id)}" aria-expanded="${isOpen("pc:" + p.id)}" aria-label="Abrir ou fechar os dados"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="empcorpo"${isOpen("pc:" + p.id) ? "" : " hidden"}>
-    <p class="note" style="margin:0 0 4px">${p.valor ? BRL.format(+p.valor) + (sessao ? " por atendimento" : semanal ? " por semana" : " por mês") : "valor não informado"}${semanal ? " · paga toda " + DSEM[+(p.diaSem ?? 5)] : cada ? " · paga após cada atendimento" : p.dia ? " · paga dia " + diaTxt(p.dia) : ""}${p.para ? " · para " + esc(p.para) : ""}${p.doc ? " · " + esc(fmtDoc(p.doc)) : ""}</p>
+    ${avProf ? `<p class="note" style="margin:0 0 4px">Conta avulsa · último valor <b class="num">${BRL.format(+avs[0].valor || 0)}</b></p>` : ""}<p class="note" style="margin:0 0 4px"${avProf ? " hidden" : ""}>${p.valor ? BRL.format(+p.valor) + (sessao ? " por atendimento" : semanal ? " por semana" : " por mês") : "valor não informado"}${semanal ? " · paga toda " + DSEM[+(p.diaSem ?? 5)] : cada ? " · paga após cada atendimento" : p.dia ? " · paga dia " + diaTxt(p.dia) : ""}${p.para ? " · para " + esc(p.para) : ""}${p.doc ? " · " + esc(fmtDoc(p.doc)) : ""}</p>
     ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix, p.pixNome)}</p>` : '<p class="note" style="margin:0 0 8px">Sem chave PIX · <button class="docmore" type="button" data-prestedit="1">adicionar</button></p>'}
+    ${avProf ? avHist : (() => `
     ${atrasoAnt ? `<p class="emppend"><span class="vtag bad">${esc(monthLong(mesAnt))}</span> sem marcar como pago. <button class="docmore" type="button" data-prestant="1">Marcar como pago</button></p>` : ""}
     <div class="empbox"><h3${sessao && !cada && refM !== mes && prestFechado(p, refM) && !r.pago ? ` class="reabhold" data-reabhold="${esc(refM)}" title="Segure 5 segundos para reabrir os atendimentos de ${esc(monthLong(refM))}"` : ""}>${esc(mesCap(mes))}</h3>
       ${cada ? `${prestAt(p, mes).length ? `<div class="semlist">${prestAt(p, mes).map(a => EQUI.atConf === a.id ? `<div class="docrmconf atconf"><span>Tirar o atendimento de <b>${esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7) + "/" + a.d.slice(0, 4))}</b>?</span><button class="btn small primary" type="button" data-prestatdel="${esc(a.id)}">Sim</button><button class="btn small" type="button" data-atno="1">Não</button></div>` : `<div class="atwrap"><label class="empchk athold" data-athold="${esc(a.id)}" title="Segure 3 segundos para tirar"><input type="checkbox" data-prestat="${esc(a.id)}" ${a.pago ? "checked" : ""}><span><b>${esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7) + "/" + a.d.slice(0, 4))} · <span class="num">${BRL.format(+a.v || 0)}</span>${a.obs ? ` <span class="note">${esc(a.obs)}</span>` : ""}</b><small>${a.pago ? "pago" : "a pagar"}</small></span></label>${(() => { const r = prestMes(p, mes), c = a.comp || (r.comp && r.data === a.d && (prestAt(p, mes).find(x => x.d === a.d && !x.comp) || {}).id === a.id ? r.comp : null); return c && c.id ? `<span class="compico dico dicook" data-ctchold="${esc(c.id)}" title="Comprovante · segure 3 segundos para abrir">🧾</span>` : ""; })()}</div>`).join("")}</div><p class="note" style="margin:2px 0 6px;font-size:12px">Segure um atendimento por 3 segundos para tirar.</p><div hidden></div>` : '<p class="note" style="margin:0 0 6px">Nenhum atendimento neste mês.</p>'}
@@ -4746,6 +4754,7 @@ function prestCard(p) {
     </div>
     <p class="note" style="margin:8px 0 0">Pago em ${ano}: <b class="num">${BRL.format(pagAno)}</b></p>
     ${prestHist(p)}
+`)()}
     <p class="note" style="margin:6px 0 0"><button class="docmore" type="button" data-prestedit="1">Editar</button> · ${EQUI.encConf === p.id ? `<span class="eqdesconf">Encerrar o serviço de ${esc(p.nome.split(" ")[0])}?<button class="btn small primary" type="button" data-eqativo="0">Sim</button><button class="btn small" type="button" data-eqdesno="1">Não</button></span>` : `<button class="docmore enchold" type="button" data-encerra="${esc(p.id)}" title="Segure 3 segundos para encerrar">Encerrar serviço</button>`}</p>
   </div></section>`;
 }
