@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v300"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v301"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4895,7 +4895,7 @@ document.addEventListener("change", ev => {
   if (t.dataset.empaf) { U[t.dataset.empaf] = t.value; }
 });
 document.addEventListener("click", ev => {
-  if ((STATE.module !== "equipe" || STATE.home !== false) && !(ev.target.closest && ev.target.closest("#servModal"))) return;
+  if ((STATE.module !== "equipe" || STATE.home !== false) && !(ev.target.closest && ev.target.closest("#servModal, [data-avisook], [data-pushon]"))) return;
   const t = ev.target.closest("button"); if (!t) return;
   const ds = t.dataset;
   if (ds.copiar) return copiar(ds.copiar, "Chave PIX copiada.");
