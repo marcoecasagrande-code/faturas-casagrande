@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v301"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v302"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -860,6 +860,7 @@ body.inmod #cotBox,body.inmod #newsBtn,body.inmod #modAtual{display:none!importa
 body.inmod #voltarBar{display:none!important}.voltarmini{flex:none;width:36px;height:36px;margin-right:-2px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--orange);display:inline-grid;place-items:center;cursor:pointer;padding:0}.voltarmini svg{width:20px;height:20px}.voltarmini[hidden]{display:none}
 .atrow{grid-template-columns:minmax(0,1fr) auto auto auto}.atrow .avrn small{display:block;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atrow .avpg{height:32px;padding:0 10px 0 6px}
 @media (max-width:520px){.atrow{grid-template-columns:auto 1fr auto;grid-template-areas:"n n p" "d v p"}.atrow .avrn{grid-area:n}.atrow .avrd{grid-area:d}.atrow .avrv{grid-area:v}.atrow .avpg{grid-area:p;align-self:center}}
+.atcompb{padding:4px 8px;font-size:13px;margin-left:6px}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1723,6 +1724,7 @@ document.addEventListener("change", e => {
   if (t.id === "svP") { if (t.value === "__novo") { EQUI.servNovo = true; render(); setTimeout(() => { const i = document.getElementById("ntN"); if (i) i.focus(); }, 50); return; }
     const era = String(EQUI.servSel || "").startsWith("clt:"); EQUI.servSel = t.value; if (era || t.value.startsWith("clt:")) return render();
     const p = eqPessoas().find(q => q.id === t.value), v = document.getElementById("svV"); if (v) v.value = p && p.valor ? numIn(p.valor) : ""; }
+  if (t.id === "svPg") { const f = t.closest(".servform"), c = f && f.querySelector(".svcompl"); if (c) c.hidden = !t.checked; return; }
   if (t.id === "svM2") { EQUI.servM = /^\d{4}$/.test(t.value) ? t.value + "-" + curMonth().slice(5) : t.value; return render(); }
   if (t.id === "svK") { EQUI.servK = t.value; const keep = ["svD", "svV", "svT"].map(i => (document.getElementById(i) || {}).value); render(); ["svD", "svV", "svT"].forEach((i, n) => { const el = document.getElementById(i); if (el && keep[n]) el.value = keep[n]; }); }
   if (t.id === "avN") { const p = eqPessoas().find(q => q.tipo === "terceiro" && (q.nome || "").trim().toLowerCase() === t.value.trim().toLowerCase()); if (!p) return;
@@ -1758,6 +1760,8 @@ document.addEventListener("pointerdown", e => { const b = e.target.closest && e.
   AVPG.x = e.clientX; AVPG.y = e.clientY; AVPG.t = setTimeout(() => { const id = b.dataset.avpagotg; avpgFim(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} AVPG.feito = id; AVPG.ign = Date.now(); b.click(); }, 2000); });
 document.addEventListener("pointermove", e => { if (AVPG.el && Math.hypot(e.clientX - AVPG.x, e.clientY - AVPG.y) > 18) avpgFim(); });
 ["pointerup", "pointercancel"].forEach(k => document.addEventListener(k, () => { if (AVPG.el) { avpgFim(); AVPG.solto = Date.now(); } }));
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-atcomp]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const [pid, m, id] = b.dataset.atcomp.split("|"), r = (((eqDados().pag || {})[pid]) || {})[m] || {}, a = (r.at || []).find(x => x.id === id); if (a && a.comp) irArqAbre(a.comp); }, true);
 let avHold = null;
 const avHoldFim = () => { if (avHold) { clearTimeout(avHold.t); avHold.el.classList.remove("segurando"); avHold = null; } };
 document.addEventListener("pointerdown", e => {
@@ -1857,11 +1861,13 @@ function servModalSync() {
   let m = document.getElementById("servModal");
   const quer = EQUI.servModal && EQUI.servForm && STATE.home !== false;
   if (!quer) { if (m) m.remove(); if (!EQUI.servForm) EQUI.servModal = false; document.body.classList.remove("modalab"); return; }
+  const sig = [EQUI.servTipo, EQUI.servSel, EQUI.servK, EQUI.servM, EQUI.servNovo, (eqDados().pessoas || []).length, avuLista().length].join("|");
+  if (m && m.dataset.sig === sig) return;
   const tmp = document.createElement("div"); tmp.innerHTML = servicosHTML(); const pn = tmp.querySelector(".servpanel"); if (!pn) return;
   const foco = document.activeElement && document.activeElement.id, vals = {}; if (m) m.querySelectorAll("input[id],select[id]").forEach(el => { if (el.type !== "file" && el.type !== "checkbox") vals[el.id] = el.value; });
   if (!m) { m = document.createElement("div"); m.id = "servModal"; m.className = "servmodal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Registrar serviço ou conta"); document.body.appendChild(m);
     m.addEventListener("click", e => { if (e.target === m) { EQUI.servForm = false; EQUI.servModal = false; render(); } }); }
-  m.innerHTML = `<div class="servmodalin"><div class="servmodalhd"><b>Registrar serviço ou conta</b><button type="button" class="docmore" data-svcancela="1">fechar</button></div>${pn.outerHTML}</div>`;
+  m.dataset.sig = sig; m.innerHTML = `<div class="servmodalin"><div class="servmodalhd"><b>Registrar serviço ou conta</b><button type="button" class="docmore" data-svcancela="1">fechar</button></div>${pn.outerHTML}</div>`;
   Object.entries(vals).forEach(([id, v]) => { const el = m.querySelector("#" + CSS.escape(id)); if (el && v && el.tagName !== "SELECT") el.value = v; });
   document.body.classList.add("modalab"); if (foco) { const f = document.getElementById(foco); if (f) try { f.focus(); } catch (e) {} }
 }
@@ -4444,7 +4450,7 @@ function pagarHojePanel() {
 function prestDet(p, m) {
   const r = prestMes(p, m), linha = (d, txt, v, ok) => `<div class="phdl"><span>${d}</span><span>${txt}</span><span class="num">${BRL.format(v)}</span><span class="vtag ${ok ? "ok" : "warn"}">${ok ? "pago" : "a pagar"}</span></div>`;
   let h = "";
-  if (prestAt(p, m).length) h = prestAt(p, m).map(a => linha(esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7) + "/" + a.d.slice(0, 4)), "atendimento" + (a.obs ? " · " + esc(a.obs) : ""), +a.v || 0, a.pago)).join("");
+  if (prestAt(p, m).length) h = prestAt(p, m).map(a => linha(esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7) + "/" + a.d.slice(0, 4)), "atendimento" + (a.obs ? " · " + esc(a.obs) : "") + (a.comp && a.comp.fid ? ` <button type="button" class="avarq ok atcompb" data-atcomp="${esc(p.id + "|" + m + "|" + a.id)}" title="Abrir comprovante">🧾 comprovante</button>` : ""), +a.v || 0, a.pago)).join("");
   else if (p.cobranca === "semanal") h = prestSemanas(p, m).map(d => linha(esc(d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4)), "semana", +p.valor || 0, !!(r.sem || {})[d])).join("");
   else { const ref = prestRef(p, m), n = +prestMes(p, ref).n || 0; h = linha(p.dia ? pad(p.dia) + "/" + m.slice(5, 7) : esc(monthLabel(m)), p.cobranca === "sessao" ? n + (n === 1 ? " atendimento" : " atendimentos") + " de " + esc(monthLong(ref)) + (p.valor ? " × " + BRL.format(+p.valor) : "") : "mensalidade", prestValorMes(p, m), !!r.pago); }
   return `<div class="phdet">${h || '<span class="note">Nenhum pagamento registrado.</span>'}${r.anexo ? `<div class="phdl"><span></span><span><a class="anexo" href="https://drive.google.com/file/d/${esc(r.anexo.id)}/view" target="_blank" rel="noopener">${esc(r.anexo.n || "Recibo")} ↗</a></span></div>` : ""}</div>`;
@@ -4759,6 +4765,7 @@ function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(
     <label>Valor (R$)<input id="svV" inputmode="decimal" value="${sel && sel.valor ? esc(numIn(sel.valor)) : ""}" placeholder="0,00"></label>
     <label class="sf-full">O que foi feito<input id="svT" placeholder="ex.: banho e tosa, sessão, aula"></label>
     <label class="sf-full sf-chk"><input type="checkbox" id="svPg"><span>Já foi pago</span></label>
+    <label class="sf-full svcompl" hidden>Comprovante de pagamento (foto ou PDF, opcional)<input id="svComp" type="file" accept="image/*,application/pdf,.pdf"></label>
     <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn primary" type="button" data-svsalva="1">Salvar serviço</button></div></div>`}` : "";
   const av = avisosNovos();
   return `${av.length ? `<div class="panel avisos"><b>Novidades</b><ul>${av.map(x => `<li>${x.txt}</li>`).join("")}</ul><button class="btn small" type="button" data-avisook="1">Ok, vi</button></div>` : ""}
@@ -4784,7 +4791,7 @@ function prestCard(p) {
     ${avProf ? avHist : (() => `
     ${atrasoAnt ? `<p class="emppend"><span class="vtag bad">${esc(monthLong(mesAnt))}</span> sem marcar como pago. <button class="docmore" type="button" data-prestant="1">Marcar como pago</button></p>` : ""}
     <div class="empbox"><h3${sessao && !cada && refM !== mes && prestFechado(p, refM) && !r.pago ? ` class="reabhold" data-reabhold="${esc(refM)}" title="Segure 5 segundos para reabrir os atendimentos de ${esc(monthLong(refM))}"` : ""}>${esc(mesCap(mes))}</h3>
-      ${cada ? `${prestAt(p, mes).length ? `<div class="semlist">${prestAt(p, mes).map(a => EQUI.atConf === a.id ? `<div class="docrmconf atconf"><span>Tirar o atendimento de <b>${esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7) + "/" + a.d.slice(0, 4))}</b>?</span><button class="btn small primary" type="button" data-prestatdel="${esc(a.id)}">Sim</button><button class="btn small" type="button" data-atno="1">Não</button></div>` : `<div class="atwrap"><label class="empchk athold" data-athold="${esc(a.id)}" title="Segure 3 segundos para tirar"><input type="checkbox" data-prestat="${esc(a.id)}" ${a.pago ? "checked" : ""}><span><b>${esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7) + "/" + a.d.slice(0, 4))} · <span class="num">${BRL.format(+a.v || 0)}</span>${a.obs ? ` <span class="note">${esc(a.obs)}</span>` : ""}</b><small>${a.pago ? "pago" : "a pagar"}</small></span></label>${(() => { const r = prestMes(p, mes), c = a.comp || (r.comp && r.data === a.d && (prestAt(p, mes).find(x => x.d === a.d && !x.comp) || {}).id === a.id ? r.comp : null); return c && c.id ? `<span class="compico dico dicook" data-ctchold="${esc(c.id)}" title="Comprovante · segure 3 segundos para abrir">🧾</span>` : ""; })()}</div>`).join("")}</div><p class="note" style="margin:2px 0 6px;font-size:12px">Segure um atendimento por 3 segundos para tirar.</p><div hidden></div>` : '<p class="note" style="margin:0 0 6px">Nenhum atendimento neste mês.</p>'}
+      ${cada ? `${prestAt(p, mes).length ? `<div class="semlist">${prestAt(p, mes).map(a => EQUI.atConf === a.id ? `<div class="docrmconf atconf"><span>Tirar o atendimento de <b>${esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7) + "/" + a.d.slice(0, 4))}</b>?</span><button class="btn small primary" type="button" data-prestatdel="${esc(a.id)}">Sim</button><button class="btn small" type="button" data-atno="1">Não</button></div>` : `<div class="atwrap"><label class="empchk athold" data-athold="${esc(a.id)}" title="Segure 3 segundos para tirar"><input type="checkbox" data-prestat="${esc(a.id)}" ${a.pago ? "checked" : ""}><span><b>${esc(a.d.slice(8, 10) + "/" + a.d.slice(5, 7) + "/" + a.d.slice(0, 4))} · <span class="num">${BRL.format(+a.v || 0)}</span>${a.obs ? ` <span class="note">${esc(a.obs)}</span>` : ""}</b><small>${a.pago ? "pago" : "a pagar"}</small></span></label>${(() => { const r = prestMes(p, mes), c = a.comp || (r.comp && r.data === a.d && (prestAt(p, mes).find(x => x.d === a.d && !x.comp) || {}).id === a.id ? r.comp : null); return c && c.fid ? `<button type="button" class="avarq ok atcompb" data-atcomp="${esc(p.id + "|" + mes + "|" + a.id)}" title="Abrir comprovante">🧾</button>` : c && c.id ? `<span class="compico dico dicook" data-ctchold="${esc(c.id)}" title="Comprovante · segure 3 segundos para abrir">🧾</span>` : ""; })()}</div>`).join("")}</div><p class="note" style="margin:2px 0 6px;font-size:12px">Segure um atendimento por 3 segundos para tirar.</p><div hidden></div>` : '<p class="note" style="margin:0 0 6px">Nenhum atendimento neste mês.</p>'}
       ${EQUI.atForm === p.id ? `<div class="pheditor"><div class="phrow"><label>Data<input type="date" data-atf="d" value="${esc(isoD(new Date()))}"></label><label>Valor (R$)<input type="number" step="0.01" min="0" inputmode="decimal" data-atf="v" value="${p.valor || ""}"></label></div><label>Observação<input type="text" data-atf="obs" placeholder="opcional"></label><label class="empchk vtdesc"><input type="checkbox" data-atf="pago" checked><span><b>Já paguei</b></span></label><div class="phbtns"><button class="btn small primary" type="button" data-atsalva="1">Salvar</button><button class="btn small" type="button" data-atcancel="1">Cancelar</button></div></div>` : `<button class="docmore" type="button" data-atnovo="1">+ Registrar atendimento</button>`}
       <p class="note" style="margin:6px 0 6px">${prestAt(p, mes).length} atendimento${prestAt(p, mes).length === 1 ? "" : "s"} · pago <b class="num">${BRL.format(prestPago(p, mes))}</b> de <b class="num">${BRL.format(prestAt(p, mes).reduce((t, x) => t + (+x.v || 0), 0))}</b></p>` : ""}
       ${sessao && !cada && refM !== mes ? (prestFechado(p, refM) ? "" : `<div class="fechabox"><b>Fechar ${esc(monthLong(refM))}</b><small>Confira o número de atendimentos de ${esc(monthLong(refM).split(" ")[0])} e feche para liberar o pagamento.</small><div class="sessoes"><span>Atendimentos em ${esc(monthLong(refM))}</span><button class="btn small" type="button" data-prestn="-1" data-mes="${esc(refM)}" aria-label="Menos um atendimento">−</button><input class="sessn" type="number" min="0" max="99" inputmode="numeric" data-prestnum="1" data-mes="${esc(refM)}" value="${nRef}" aria-label="Número de atendimentos em ${esc(monthLong(refM))}"><button class="btn small" type="button" data-prestn="1" data-mes="${esc(refM)}" aria-label="Mais um atendimento">+</button></div><button class="btn small primary" type="button" data-prestfecha="${esc(refM)}">Fechar ${esc(monthLong(refM).split(" ")[0])} · ${BRL.format(nRef * (+p.valor || 0))}</button></div>`) : ""}
@@ -4938,8 +4945,12 @@ document.addEventListener("click", ev => {
     let v = vt ? +vt.replace(/\./g, "").replace(",", ".") : (p && +p.valor) || 0; if (!isFinite(v)) v = 0;
     eq.pag = Object.assign({}, eq.pag); eq.pag[pid] = Object.assign({}, eq.pag[pid]); const r = Object.assign({}, eq.pag[pid][m]);
     if (p && p.cobranca === "sessao" && !prestCada(p)) { r.n = (+r.n || 0) + 1; r.svLog = (r.svLog || []).concat({id: "t" + uid(), d, v, obs: g("svT").trim(), criadoPor: devQuem(), criadoEm: Date.now()}); eq.pag[pid][m] = r; EQUI.servForm = false; toast("1 atendimento a mais em " + monthLong(m) + " para " + p.nome + (p.ref !== "atual" ? " · entra no pagamento de " + monthLong(addMonth(m, 1)) : "") + "."); return empSalva(); }
-    r.at = (r.at || []).concat({id: "t" + uid(), d, v, pago: !!(document.getElementById("svPg") || {}).checked, obs: g("svT").trim(), criadoPor: devQuem(), criadoEm: Date.now()}); r.pago = r.at.every(x => x.pago); eq.pag[pid][m] = r;
-    EQUI.servForm = false; toast("Serviço registrado em " + (p ? p.nome : "profissional") + "."); return empSalva();
+    const pgo = !!(document.getElementById("svPg") || {}).checked, fc = pgo && (document.getElementById("svComp") || {}).files, arq = fc && fc[0];
+    const novoAt = {id: "t" + uid(), d, v, pago: pgo, obs: g("svT").trim(), criadoPor: devQuem(), criadoEm: Date.now()}; if (pgo) { novoAt.pagoEm = todayISO(); novoAt.pagoPor = devQuem() || "Alguém"; }
+    const grava = () => { const eq2 = eqDados(); eq2.pag = Object.assign({}, eq2.pag); eq2.pag[pid] = Object.assign({}, eq2.pag[pid]); const r2 = Object.assign({}, eq2.pag[pid][m]);
+      r2.at = (r2.at || []).concat(novoAt); r2.pago = r2.at.every(x => x.pago); eq2.pag[pid][m] = r2; EQUI.servForm = false; toast("Serviço registrado em " + (p ? p.nome : "profissional") + (novoAt.comp ? " com comprovante." : ".")); return empSalva(); };
+    if (arq) { t.disabled = true; t.textContent = "Enviando comprovante…"; arqSobe(arq).then(meta => { novoAt.comp = meta; grava(); }).catch(er => { toast((er.message || "Não consegui enviar o comprovante.") + " O serviço foi salvo sem ele."); grava(); }); return; }
+    return grava();
   }
   if (ds.svpago) { const x = (eqDados().servicos || []).find(q => q.id === ds.svpago); if (x) { x.pago = !x.pago; x.pagoEm = x.pago ? todayISO() : null; } return empSalva(); }
   if (ds.svdel) { if (EQUI.svDel !== ds.svdel) { EQUI.svDel = ds.svdel; return toast("Toque no × de novo para excluir."); } const eq = eqDados(); eq.servicos = (eq.servicos || []).filter(q => q.id !== ds.svdel); EQUI.svDel = null; return empSalva(); }
