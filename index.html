@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v263"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v264"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -838,6 +838,7 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .avcard{display:grid;gap:8px}.avtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.avnome{display:grid;gap:2px;min-width:0}.avnome b{font-size:17px}.avnome small{color:var(--muted)}.avval{font-size:18px;white-space:nowrap}
 .avmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.avbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.avarq{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}.avarq.ok{border-color:#22a55a}
 .avcard .pixrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.avpagas .phlist li{flex-wrap:wrap;gap:6px 10px}
+.eqres2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.eqres2>.panel{margin:0}@media (max-width:820px){.eqres2{grid-template-columns:1fr}}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -4244,8 +4245,8 @@ function copiar(txt, ok) {
   function fallback() { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); feito(); } catch (er) { toast("Não deu para copiar; selecione o texto."); } ta.remove(); }
 }
 /* resumo do que pagar no mês: funcionárias + prestadores, em ordem de dia */
-function eqResumo(clt, prest) {
-  const m = curMonth(), ma = addMonth(m, -1), itens = [];
+function eqResumo(clt, prest, mx) {
+  const m = mx || curMonth(), ma = addMonth(m, -1), itens = [];
   clt.forEach(p => { const E = empDados(p.id), sal = +E.salario || 0, pg = (E.pagos || {})[m] || {}, nm = p.nome.split(" ")[0];
     const vi = vtInfo(E, m), ad = adiantMes(E, m) + (vi ? vi.desc : 0);
     itens.push({dia: 1, nome: nm, o: "Salário de " + monthLong(ma).split(" ")[0] + " · 2ª metade" + (ad ? " (já com descontos de " + BRL_RAW.format(ad) + ")" : ""), v: Math.max(0, sal / 2 - ad), pago: !!pg.sal1, pix: E.pix, ref: {eid: p.id, k: "sal1"}, pend: sal ? "" : "falta o salário"});
@@ -4260,15 +4261,17 @@ function eqResumo(clt, prest) {
     itens.push({dia: +p.dia || 10, nome: p.nome, o: (p.servico || "Serviço") + (p.cobranca === "sessao" ? " · " + n + " atendimento" + (n === 1 ? "" : "s") + " de " + monthLong(ref) + (ref !== m && !prestFechado(p, ref) && !r.pago ? " (falta fechar o mês)" : "") : " · mensal"), v: prestValorMes(p, m), pago: !!r.pago, pix: p.pix, ref: {pid: p.id}, pend: p.cobranca === "sessao" && ref !== m && !prestFechado(p, ref) && !r.pago ? "fechar " + monthLong(ref).split(" ")[0] : ""}); });
   eqPessoas().filter(p => p.tipo === "conta" && p.ativo !== false).forEach(p => { const r = prestMes(p, m), v = ctValor(p, m); if (v === 0) return;
     itens.push({dia: +p.dia || 10, nome: p.nome, o: ctCat(p) + " · " + ctForma(p), v, pago: !!r.pago, pix: p.pix, ref: p.forma === "debito" ? null : {pid: p.id}, pend: v ? "" : "falta o valor da conta", conta: 1}); });
-  EQUI.itens = itens;
+  (eqDados().avulsas || []).forEach(a => { const mv = a.pago ? (a.pagoEm || "").slice(0, 7) : (a.venc || todayISO()).slice(0, 7) < curMonth() ? curMonth() : (a.venc || todayISO()).slice(0, 7); if (mv !== m) return;
+    itens.push({dia: a.venc && a.venc.slice(0, 7) === m ? +a.venc.slice(8, 10) : +todayISO().slice(8, 10), nome: a.nome, o: "Conta avulsa" + (a.desc ? " · " + a.desc : ""), v: +a.valor || 0, pago: !!a.pago, pix: a.pix, conta: 1}); });
+  if (!mx) EQUI.itens = itens;
   if (!itens.length) return "";
   itens.sort((a, b) => a.dia - b.dia || a.nome.localeCompare(b.nome));
   const tot = itens.reduce((t, i) => t + (i.v || 0), 0), falta = itens.filter(i => !i.pago).reduce((t, i) => t + (i.v || 0), 0);
-  EQUI.resumoTxt = "Pagamentos de " + monthLong(m) + "\n" + itens.map(i => `dia ${diaTxt(i.dia)} · ${i.nome} · ${i.o}${i.v ? " · " + BRL_RAW.format(i.v) : ""}${i.pix ? " · PIX " + fmtDoc(i.pix) : ""}${i.pago ? " · pago" : ""}`).join("\n") + "\nTotal: " + BRL_RAW.format(tot);
-  const k = "eq:resumo";
+  EQUI[mx ? "resumoTxtProx" : "resumoTxt"] = "Pagamentos de " + monthLong(m) + "\n" + itens.map(i => `dia ${diaTxt(i.dia)} · ${i.nome} · ${i.o}${i.v ? " · " + BRL_RAW.format(i.v) : ""}${i.pix ? " · PIX " + fmtDoc(i.pix) : ""}${i.pago ? " · pago" : ""}`).join("\n") + "\nTotal: " + BRL_RAW.format(tot);
+  const k = mx ? "eq:resumo:prox" : "eq:resumo";
   return `<section class="panel eqresumo ${foldCls(k)}">${foldHead(k, "Pagamentos de " + monthLong(m), itens.filter(i => !i.pago).length ? "falta pagar " + BRL.format(falta) : "tudo pago")}${foldBody(k)}
     <div class="tablewrap"><table class="eqrtab"><tbody>${itens.map(i => `<tr class="${i.pago ? "ok" : ""}"><td class="num">dia ${diaTxt(i.dia)}</td><td><b>${esc(i.nome)}</b><small>${esc(i.o)}</small>${i.pix ? `<small>${pixBtn(i.pix)}</small>` : ""}</td><td class="r num">${i.v ? BRL.format(i.v) : i.v === null && !i.conta ? "ver eSocial" : "valor a lançar"}</td><td class="r">${i.pago ? '<span class="vtag ok">pago</span>' : '<span class="vtag warn">a pagar</span>'}</td></tr>`).join("")}</tbody></table></div>
-    <div class="eqrtot"><span>Total do mês <b class="num">${BRL.format(tot)}</b></span><span>Falta pagar <b class="num">${BRL.format(falta)}</b></span><button class="btn small" type="button" data-copiaresumo="1">Copiar resumo</button></div>
+    <div class="eqrtot"><span>Total do mês <b class="num">${BRL.format(tot)}</b></span><span>Falta pagar <b class="num">${BRL.format(falta)}</b></span><button class="btn small" type="button" data-copiaresumo="${mx ? "prox" : "1"}">Copiar resumo</button></div>
     <p class="note" style="margin:6px 0 0">Para marcar como pago, use as caixas nos cartões abaixo. "Copiar resumo" leva a lista com os PIX para colar no WhatsApp ou no banco.</p></div></section>`;
 }
 function pagarHojeBanner() {
@@ -4679,7 +4682,7 @@ function renderEquipe(v) {
   const secPrest = `<div class="docsec eqhold" data-eqhold="terceiro" title="Segure 3 s para cadastrar">Prestadores de serviço</div>${prest.length ? `<div class="docgrid g2">${prest.map(prestCard).join("")}</div>` : '<div class="panel empty">Nenhum prestador cadastrado. Segure o título acima por 3 segundos para incluir terapias, aulas, diaristas e outros.</div>'}`;
   const secContas = `<div class="docsec eqhold" data-eqhold="conta" title="Segure 3 s para cadastrar">Contas da casa</div>${contas.length ? `<div class="docgrid g2">${ctOrdenadas(contas).map(contaCard).join("")}</div>` : '<div class="panel empty">Nenhuma conta cadastrada. Segure o título acima por 3 segundos para incluir internet, energia, água, escola e outras.</div>'}`;
   const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : p.tipo === "conta" ? "conta encerrada" : esc(p.servico || "prestador")}</small></span><button class="docmore" type="button" data-eqinatver="${esc(p.id)}">${(EQUI.inatVer || {})[p.id] ? "Fechar" : "Ver arquivos"}</button><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>${(EQUI.inatVer || {})[p.id] ? `<div class="eqinatdet">${p.tipo === "clt" ? empregadaPanel(p) : p.tipo === "conta" ? contaCard(p) : prestCard(p)}</div>` : ""}`).join("")}</div></div>` : "";
-  const resMes = eqResumo(clt, prest);
+  const resMes = (() => { const a = eqResumo(clt, prest), b = eqResumo(clt, prest, addMonth(curMonth(), 1)); return a || b ? `<div class="eqres2">${a}${b}</div>` : ""; })();
   v.innerHTML = head + pagarHojePanel() + eqForm() + secServ + resMes + secClt + secPrest + secContas + avulsasHTML() + secInat + resumo;
 }
 function eqAlvo(t) { const s = t.closest("[data-eid],[data-pid]"); return s ? {id: s.dataset.eid || s.dataset.pid, prest: !!s.dataset.pid} : null; }
@@ -4712,7 +4715,7 @@ document.addEventListener("click", ev => {
   const t = ev.target.closest("button"); if (!t) return;
   const ds = t.dataset;
   if (ds.copiar) return copiar(ds.copiar, "Chave PIX copiada.");
-  if (ds.copiaresumo) return copiar(EQUI.resumoTxt || "", "Resumo copiado.");
+  if (ds.copiaresumo) return copiar((ds.copiaresumo === "prox" ? EQUI.resumoTxtProx : EQUI.resumoTxt) || "", "Resumo copiado.");
   if (ds.copiahoje) return copiar(EQUI.hojeTxt || "", "Resumo de hoje copiado.");
   if (ds.pagahoje) { const m = curMonth(), eq = eqDados(); pagarHojeInfo().prontos.forEach(i => { if (i.ref.eid) { const E = empDados(i.ref.eid); E.pagos = Object.assign({}, E.pagos); E.pagos[m] = Object.assign({}, E.pagos[m], {[i.ref.k]: true}); } else { eq.pag = Object.assign({}, eq.pag); const mm = i.ref.m || m; eq.pag[i.ref.pid] = Object.assign({}, eq.pag[i.ref.pid]); eq.pag[i.ref.pid][mm] = Object.assign({}, eq.pag[i.ref.pid][mm], {pago: true}); } }); toast("Pagamentos de hoje marcados."); return empSalva(); }
   if (ds.svnovo) { EQUI.servForm = !EQUI.servForm; return render(); }
