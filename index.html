@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v268"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v269"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -1667,7 +1667,7 @@ const avuCampos = () => `<label class="sf-full">Para quem<input id="avN" list="a
     <label>Vencimento<input id="avD" type="date"></label>
     <label class="sf-full">O que é<input id="avT" placeholder="ex.: conserto do portão, frete, presente"></label>
     <label class="sf-full">Cobrança ou recibo do valor (foto ou PDF, opcional)<input id="avF" type="file" accept="image/*,application/pdf,.pdf"></label>
-    <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn" type="button" data-avgrava="1" title="Guarda nome, Pix e valor como terceirizado, para vir preenchido da próxima vez">Gravar dados</button><button class="btn primary" type="button" data-avsalva="1">Salvar conta avulsa</button></div>`;
+    <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn" type="button" data-avgrava="1" title="Guarda nome, Pix e valor como profissional, para vir preenchido da próxima vez">Gravar dados</button><button class="btn primary" type="button" data-avsalva="1">Salvar conta avulsa</button></div>`;
 const avuData = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
 function avulsasHTML() {
   const L = avuLista(), ab = L.filter(a => !a.pago).sort((a, b) => (a.venc || "9").localeCompare(b.venc || "9")), pg = L.filter(a => a.pago).sort((a, b) => (b.pagoEm || "").localeCompare(a.pagoEm || "")), hoje = todayISO();
@@ -4546,9 +4546,9 @@ function avisosNovos() {
   const eu = devQuem(); if (!eu) return [];
   let visto = 0; try { visto = +localStorage.getItem("fat.avisosVistos") || 0; } catch (e) {}
   const eq = eqDados(), L = [];
-  (eq.pessoas || []).forEach(p => { if (p.criadoPor && p.criadoPor !== eu && (+p.criadoEm || 0) > visto) L.push({t: +p.criadoEm, txt: `${p.criadoPor} cadastrou ${p.tipo === "conta" ? "a conta" : p.tipo === "clt" ? "a funcionária" : "o prestador"} <b>${esc(p.nome)}</b>`}); });
+  (eq.pessoas || []).forEach(p => { if (p.criadoPor && p.criadoPor !== eu && (+p.criadoEm || 0) > visto) L.push({t: +p.criadoEm, txt: `${p.criadoPor} cadastrou ${p.tipo === "conta" ? "a conta" : p.tipo === "clt" ? "a funcionária" : "o profissional"} <b>${esc(p.nome)}</b>`}); });
   Object.entries(eq.pag || {}).forEach(([pid, ms]) => Object.entries(ms || {}).forEach(([mk, r]) => { if (r && r.regPor && r.regPor !== eu && (+r.regEm || 0) > visto) { const p = (eq.pessoas || []).find(q => q.id === pid); L.push({t: +r.regEm, txt: `${r.regPor} registrou a conta <b>${esc(p ? p.nome : "conta")}</b> de ${esc(monthLong(mk))}${r.valor ? " · " + BRL.format(+r.valor) : ""}`}); } }));
-  Object.entries(eq.pag || {}).forEach(([pid, ms]) => Object.values(ms || {}).forEach(r => (r.at || []).forEach(x => { if (x.criadoPor && x.criadoPor !== eu && (+x.criadoEm || 0) > visto) { const p = (eq.pessoas || []).find(q => q.id === pid); L.push({t: +x.criadoEm, txt: `${x.criadoPor} registrou um serviço de <b>${esc(p ? p.nome : "prestador")}</b> em ${esc(fmtDate(x.d))}${x.v ? " · " + BRL.format(+x.v) : ""}`}); } })));
+  Object.entries(eq.pag || {}).forEach(([pid, ms]) => Object.values(ms || {}).forEach(r => (r.at || []).forEach(x => { if (x.criadoPor && x.criadoPor !== eu && (+x.criadoEm || 0) > visto) { const p = (eq.pessoas || []).find(q => q.id === pid); L.push({t: +x.criadoEm, txt: `${x.criadoPor} registrou um serviço de <b>${esc(p ? p.nome : "profissional")}</b> em ${esc(fmtDate(x.d))}${x.v ? " · " + BRL.format(+x.v) : ""}`}); } })));
   return L.sort((a, b) => b.t - a.t);
 }
 let AVISO_NOTIF = 0;
@@ -4583,19 +4583,19 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setTimeout(() => { pushLimpa(); if (pushLigado()) pushGrava(false).catch(() => {}); }, 8000);
 function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(); } catch (e) {}
   const eq = eqDados(), pres = (eq.pessoas || []).filter(p => p.tipo === "terceiro" && p.ativo !== false), S = (eq.servicos || []).slice().sort((a, b) => (b.data || "").localeCompare(a.data || "") || (+b.criadoEm || 0) - (+a.criadoEm || 0));
-  const nome = id => { const p = (eq.pessoas || []).find(q => q.id === id); return p ? p.nome : "prestador"; };
+  const nome = id => { const p = (eq.pessoas || []).find(q => q.id === id); return p ? p.nome : "profissional"; };
   const tipo = EQUI.servTipo === "avulsa" ? "avulsa" : "prest";
-  const escolha = `<div class="sf-tipo" role="tablist"><button type="button" role="tab" class="${tipo === "prest" ? "on" : ""}" data-svtipo="prest" aria-selected="${tipo === "prest"}">Terceirizado</button><button type="button" role="tab" class="${tipo === "avulsa" ? "on" : ""}" data-svtipo="avulsa" aria-selected="${tipo === "avulsa"}">Conta avulsa</button></div>`;
+  const escolha = `<div class="sf-tipo" role="tablist"><button type="button" role="tab" class="${tipo === "prest" ? "on" : ""}" data-svtipo="prest" aria-selected="${tipo === "prest"}">Profissional</button><button type="button" role="tab" class="${tipo === "avulsa" ? "on" : ""}" data-svtipo="avulsa" aria-selected="${tipo === "avulsa"}">Conta avulsa</button></div>`;
   const sel = pres.find(p => p.id === EQUI.servSel) || pres[0];
-  const novoT = `<div class="servform sf-novo"><b class="sf-full">Novo terceirizado</b>
+  const novoT = `<div class="servform sf-novo"><b class="sf-full">Novo profissional</b>
     <label class="sf-full">Nome<input id="ntN" placeholder="profissional ou empresa"></label>
     <label class="sf-full">Serviço<input id="ntS" placeholder="ex.: banho e tosa, diarista, aula"></label>
     <label class="sf-full">Chave Pix<input id="ntP" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"></label>
     <label>Valor (R$)<input id="ntV" inputmode="decimal" placeholder="0,00"></label>
     <label class="sf-full">Cobrança<select id="ntC"><option value="cada">Paga a cada atendimento</option><option value="sessao">Soma no mês, paga no mês seguinte</option><option value="mensal">Valor fixo por mês</option></select></label>
-    <div class="sf-full sf-btns"><button class="btn" type="button" data-ntcancela="1">Cancelar</button><button class="btn primary" type="button" data-ntsalva="1">Salvar terceirizado</button></div></div>`;
+    <div class="sf-full sf-btns"><button class="btn" type="button" data-ntcancela="1">Cancelar</button><button class="btn primary" type="button" data-ntsalva="1">Salvar profissional</button></div></div>`;
   const form = EQUI.servForm && tipo === "avulsa" ? `<div class="servform">${avuCampos()}</div>` : EQUI.servForm && (EQUI.servNovo || !pres.length) ? novoT : EQUI.servForm ? `<div class="servform">
-    <label class="sf-full">Prestador<select id="svP">${pres.map(p => `<option value="${esc(p.id)}"${sel && p.id === sel.id ? " selected" : ""}>${esc(p.nome)}${p.servico ? " · " + esc(p.servico) : ""}</option>`).join("")}<option value="__novo">+ Cadastrar novo terceirizado</option></select></label>
+    <label class="sf-full">Profissional<select id="svP">${pres.map(p => `<option value="${esc(p.id)}"${sel && p.id === sel.id ? " selected" : ""}>${esc(p.nome)}${p.servico ? " · " + esc(p.servico) : ""}</option>`).join("")}<option value="__novo">+ Cadastrar novo profissional</option></select></label>
     <label>Data<input id="svD" type="date" value="${todayISO()}"></label>
     <label>Valor (R$)<input id="svV" inputmode="decimal" value="${sel && sel.valor ? esc(numIn(sel.valor)) : ""}" placeholder="0,00"></label>
     <label class="sf-full">O que foi feito<input id="svT" placeholder="ex.: banho e tosa, sessão, aula"></label>
@@ -4666,7 +4666,7 @@ function eqForm() {
   if (EQUI.form === "clt") return `<section class="panel eqform"><h3>Nova funcionária (carteira assinada)</h3>
     <div class="emprow"><label>Nome<input type="text" data-eqf="nome" value="${esc(p.nome || "")}" placeholder="Nome completo"></label></div>
     <div class="emprow"><button class="btn small primary" type="button" data-eqsalvar="clt">Salvar</button><button class="btn small" type="button" data-eqcancel="1">Cancelar</button></div></section>`;
-  return `<section class="panel eqform"><h3>${EQUI.edit ? "Editar prestador" : "Novo prestador de serviço"}</h3>
+  return `<section class="panel eqform"><h3>${EQUI.edit ? "Editar profissional" : "Novo profissional"}</h3>
     <div class="emprow">
       <label>Nome<input type="text" data-eqf="nome" value="${esc(p.nome || "")}" placeholder="Profissional ou empresa"></label>
       <label>Serviço<input type="text" list="eqServicos" data-eqf="servico" value="${esc(p.servico || "")}" placeholder="Ex.: Terapia ocupacional"></label>
@@ -4694,12 +4694,12 @@ function renderEquipe(v) {
   const custoCt = contas.reduce((t, p) => t + (ctValor(p, mes) || 0) + ctExtrasV(p, mes), 0);
   const custoClt = clt.reduce((t, p) => t + (+empDados(p.id).salario || 0), 0), custoPrest = prest.reduce((t, p) => t + prestValorMes(p, mes), 0);
   const head = "";
-  const resumo = `<div class="strip eqstrip"><div><span class="lbl">Funcionárias · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoClt)}</b><small>${clt.length} ativa${clt.length === 1 ? "" : "s"} · salários</small></div><div><span class="lbl">Prestadores · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoPrest)}</b><small>${prest.length} ativo${prest.length === 1 ? "" : "s"}</small></div>${contas.length ? `<div><span class="lbl">Contas · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoCt)}</b><small>${contas.length} conta${contas.length === 1 ? "" : "s"}${contas.some(p => ctValor(p, mes) == null) ? " · falta valor" : ""}</small></div>` : ""}<div><span class="lbl">Total do mês</span><b class="num">${BRL.format(custoClt + custoPrest + custoCt)}</b><small>sem encargos</small></div></div>`;
+  const resumo = `<div class="strip eqstrip"><div><span class="lbl">Funcionárias · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoClt)}</b><small>${clt.length} ativa${clt.length === 1 ? "" : "s"} · salários</small></div><div><span class="lbl">Profissionais · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoPrest)}</b><small>${prest.length} ativo${prest.length === 1 ? "" : "s"}</small></div>${contas.length ? `<div><span class="lbl">Contas · ${esc(monthLong(mes))}</span><b class="num">${BRL.format(custoCt)}</b><small>${contas.length} conta${contas.length === 1 ? "" : "s"}${contas.some(p => ctValor(p, mes) == null) ? " · falta valor" : ""}</small></div>` : ""}<div><span class="lbl">Total do mês</span><b class="num">${BRL.format(custoClt + custoPrest + custoCt)}</b><small>sem encargos</small></div></div>`;
   const secServ = servicosHTML();
   const secClt = clt.length ? `<div class="docsec eqhold" data-eqhold="clt" title="Segure 3 s para cadastrar">Funcionárias ativas</div>${clt.map(empregadaPanel).join("")}` : `<div class="docsec eqhold" data-eqhold="clt" title="Segure 3 s para cadastrar">Funcionárias ativas</div><div class="panel empty">Nenhuma funcionária ativa. Reative uma abaixo ou cadastre uma nova.</div>`;
-  const secPrest = `<div class="docsec eqhold" data-eqhold="terceiro" title="Segure 3 s para cadastrar">Prestadores de serviço</div>${prest.length ? `<div class="docgrid g2">${prest.map(prestCard).join("")}</div>` : '<div class="panel empty">Nenhum prestador cadastrado. Segure o título acima por 3 segundos para incluir terapias, aulas, diaristas e outros.</div>'}`;
+  const secPrest = `<div class="docsec eqhold" data-eqhold="terceiro" title="Segure 3 s para cadastrar">Profissionais</div>${prest.length ? `<div class="docgrid g2">${prest.map(prestCard).join("")}</div>` : '<div class="panel empty">Nenhum profissional cadastrado. Segure o título acima por 3 segundos para incluir terapias, aulas, diaristas e outros.</div>'}`;
   const secContas = `<div class="docsec eqhold" data-eqhold="conta" title="Segure 3 s para cadastrar">Contas da casa</div>${contas.length ? `<div class="docgrid g2">${ctOrdenadas(contas).map(contaCard).join("")}</div>` : '<div class="panel empty">Nenhuma conta cadastrada. Segure o título acima por 3 segundos para incluir internet, energia, água, escola e outras.</div>'}`;
-  const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : p.tipo === "conta" ? "conta encerrada" : esc(p.servico || "prestador")}</small></span><button class="docmore" type="button" data-eqinatver="${esc(p.id)}">${(EQUI.inatVer || {})[p.id] ? "Fechar" : "Ver arquivos"}</button><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>${(EQUI.inatVer || {})[p.id] ? `<div class="eqinatdet">${p.tipo === "clt" ? empregadaPanel(p) : p.tipo === "conta" ? contaCard(p) : prestCard(p)}</div>` : ""}`).join("")}</div></div>` : "";
+  const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : p.tipo === "conta" ? "conta encerrada" : esc(p.servico || "profissional")}</small></span><button class="docmore" type="button" data-eqinatver="${esc(p.id)}">${(EQUI.inatVer || {})[p.id] ? "Fechar" : "Ver arquivos"}</button><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>${(EQUI.inatVer || {})[p.id] ? `<div class="eqinatdet">${p.tipo === "clt" ? empregadaPanel(p) : p.tipo === "conta" ? contaCard(p) : prestCard(p)}</div>` : ""}`).join("")}</div></div>` : "";
   const resMes = (() => { const a = eqResumo(clt, prest), b = eqResumo(clt, prest, addMonth(curMonth(), 1)); return a || b ? `<div class="eqres2">${a}${b}</div>` : ""; })();
   v.innerHTML = head + pagarHojePanel() + eqForm() + secServ + resMes + secClt + avulsasHTML() + secPrest + secContas + secInat + resumo;
 }
@@ -4749,7 +4749,7 @@ document.addEventListener("click", ev => {
     let id;
     if (i >= 0) { const o = eq.pessoas[i]; id = o.id; eq.pessoas[i] = Object.assign({}, o, {ativo: true}, Object.fromEntries(Object.entries(dados).filter(([k, v]) => v))); }
     else { id = "q" + uid(); eq.pessoas.push(Object.assign({id, tipo: "terceiro", ativo: true, criado: curMonth(), criadoPor: devQuem(), criadoEm: Date.now(), cobranca: c === "mensal" ? "mensal" : "sessao", ref: c === "cada" ? "cada" : "anterior", dia: null, diaSem: 5}, dados)); }
-    if (av) { toast(i >= 0 ? "Dados de " + nome + " atualizados." : nome + " gravado na lista de terceirizados."); Store.saveSettings(); return; }
+    if (av) { toast(i >= 0 ? "Dados de " + nome + " atualizados." : nome + " gravado na lista de profissionais."); Store.saveSettings(); return; }
     EQUI.servNovo = false; EQUI.servSel = id; toast(nome + " cadastrado."); return empSalva();
   }
   if (ds.svcancela) { EQUI.servForm = false; return render(); }
@@ -4757,13 +4757,13 @@ document.addEventListener("click", ev => {
   if (ds.avisook) { try { localStorage.setItem("fat.avisosVistos", String(Date.now())); } catch (er) {} return render(); }
   if (ds.notifok) { try { Notification.requestPermission().then(() => render()); } catch (er) {} return; }
   if (ds.svsalva) {
-    const g = id => (document.getElementById(id) || {}).value || "", pid = g("svP"); if (!pid) return toast("Escolha o prestador.");
+    const g = id => (document.getElementById(id) || {}).value || "", pid = g("svP"); if (!pid) return toast("Escolha o profissional.");
     const eq = eqDados(), p = (eq.pessoas || []).find(q => q.id === pid), vt = g("svV").trim(), d = g("svD") || todayISO(), m = d.slice(0, 7);
     let v = vt ? +vt.replace(/\./g, "").replace(",", ".") : (p && +p.valor) || 0; if (!isFinite(v)) v = 0;
     eq.pag = Object.assign({}, eq.pag); eq.pag[pid] = Object.assign({}, eq.pag[pid]); const r = Object.assign({}, eq.pag[pid][m]);
     if (p && p.cobranca === "sessao" && !prestCada(p)) { r.n = (+r.n || 0) + 1; r.svLog = (r.svLog || []).concat({id: "t" + uid(), d, v, obs: g("svT").trim(), criadoPor: devQuem(), criadoEm: Date.now()}); eq.pag[pid][m] = r; EQUI.servForm = false; toast("1 atendimento a mais em " + monthLong(m) + " para " + p.nome + (p.ref !== "atual" ? " · entra no pagamento de " + monthLong(addMonth(m, 1)) : "") + "."); return empSalva(); }
     r.at = (r.at || []).concat({id: "t" + uid(), d, v, pago: !!(document.getElementById("svPg") || {}).checked, obs: g("svT").trim(), criadoPor: devQuem(), criadoEm: Date.now()}); r.pago = r.at.every(x => x.pago); eq.pag[pid][m] = r;
-    EQUI.servForm = false; toast("Serviço registrado em " + (p ? p.nome : "prestador") + "."); return empSalva();
+    EQUI.servForm = false; toast("Serviço registrado em " + (p ? p.nome : "profissional") + "."); return empSalva();
   }
   if (ds.svpago) { const x = (eqDados().servicos || []).find(q => q.id === ds.svpago); if (x) { x.pago = !x.pago; x.pagoEm = x.pago ? todayISO() : null; } return empSalva(); }
   if (ds.svdel) { if (EQUI.svDel !== ds.svdel) { EQUI.svDel = ds.svdel; return toast("Toque no × de novo para excluir."); } const eq = eqDados(); eq.servicos = (eq.servicos || []).filter(q => q.id !== ds.svdel); EQUI.svDel = null; return empSalva(); }
