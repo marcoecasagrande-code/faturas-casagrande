@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v273"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v274"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -845,6 +845,7 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .servform .sf-btns .btn{white-space:nowrap;min-width:0}
 #compbar{width:max-content;max-width:calc(100vw - 32px)}#compbar .btn{white-space:nowrap;font-size:15px;padding:12px 14px}
 .avhold{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.avhold.segurando{box-shadow:inset 0 0 0 2px var(--orange);transition:box-shadow 2s}.avhold.segurando::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--orange);transform-origin:left;animation:avh 2s linear forwards;border-radius:0 0 8px 8px}@keyframes avh{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.avpg{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 8px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}.avpg .ck{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;border:2px solid var(--muted);font-size:15px;font-weight:800;line-height:1}.avpg.on{border-color:#1f9d55}.avpg.on .ck{background:#1f9d55;border-color:#1f9d55;color:#fff}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1675,7 +1676,7 @@ const avuCampos = () => `<label class="sf-full avgrava" title="Guarda nome, Pix,
     <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn primary" type="button" data-avsalva="1">Salvar</button></div>`;
 const avuData = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
 function avulsasHTML() {
-  const L = avuLista(), ab = L.filter(a => !a.pago).sort((a, b) => (a.venc || "9").localeCompare(b.venc || "9")), pg = L.filter(a => a.pago).sort((a, b) => (b.pagoEm || "").localeCompare(a.pagoEm || "")), hoje = todayISO();
+  const hoje0 = todayISO(), L = avuLista(), ab = L.filter(a => !a.pago || a.pagoEm === hoje0).sort((a, b) => (a.venc || "9").localeCompare(b.venc || "9")), pg = L.filter(a => a.pago && a.pagoEm !== hoje0).sort((a, b) => (b.pagoEm || "").localeCompare(a.pagoEm || "")), hoje = todayISO();
   const arqBtn = (a, k, ico, rot) => a[k] ? `<button type="button" class="avarq${k === "comp" ? " ok" : ""}" data-avver="${esc(a.id)}" data-avk="${k}" title="Abrir ${rot}">${ico}<span>${rot}</span></button>` : "";
   const edit = a => `<div class="panel avcard"><div class="servform"><b class="sf-full">Editar conta avulsa</b>
     <label class="sf-full">Para quem<input id="aeN" value="${esc(a.nome || "")}"></label>
@@ -1688,9 +1689,9 @@ function avulsasHTML() {
     <div class="sf-full sf-btns"><button class="btn" type="button" data-aecancela="1">Cancelar</button><button class="btn primary" type="button" data-aesalva="${esc(a.id)}">Salvar</button></div></div></div>`;
   const card = a => AVU.edit === a.id ? edit(a) : AVU.rm === a.id ? `<div class="panel avcard"><div class="docrmconf"><span>Excluir a conta avulsa de <b>${esc(a.nome)}</b>?</span><button class="btn small primary" type="button" data-avrmok="${esc(a.id)}">Excluir</button><button class="btn small" type="button" data-avrmno="1">Não</button></div></div>` : `<div class="panel avcard avhold" data-avid="${esc(a.id)}" title="Segure 2 segundos para editar">
     <div class="avtop"><div class="avnome"><b>${esc(a.nome)}</b>${a.desc ? `<small>${esc(a.desc)}</small>` : ""}</div><b class="num avval">${BRL.format(+a.valor || 0)}</b></div>
-    <div class="avmeta">${a.venc ? `<span class="${a.venc < hoje ? "vtag bad" : "vtag"}">${a.venc < hoje ? "atrasada · " : "vence "}${avuData(a.venc)}</span>` : ""}${a.criadoPor ? `<span class="note">registrada por ${esc(a.criadoPor)}</span>` : ""}</div>
+    <div class="avmeta">${a.pago ? `<span class="vtag ok">pago hoje</span>` : a.venc ? `<span class="${a.venc < hoje ? "vtag bad" : "vtag"}">${a.venc < hoje ? "atrasada · " : "vence "}${avuData(a.venc)}</span>` : ""}${a.criadoPor ? `<span class="note">registrada por ${esc(a.criadoPor)}</span>` : ""}</div>
     ${a.pix ? `<div class="pixrow"><span class="vtag pix">PIX</span><span class="num">${esc(a.pix)}</span>${a.pixNome ? `<span class="note">${esc(a.pixNome)}</span>` : ""}<button class="docmore" type="button" data-avpix="${esc(a.id)}">copiar</button></div>` : ""}
-    <div class="avbtns">${arqBtn(a, "anexo", "📄", "Cobrança")}${AVU.enviando === a.id ? `<span class="note">Enviando…</span>` : `<button class="btn small primary" type="button" data-avpagocomp="${esc(a.id)}">🧾 Paguei · anexar comprovante</button><button class="btn small" type="button" data-avpago="${esc(a.id)}">Pago sem comprovante</button>`}${a.anexo ? "" : `<button class="docmore" type="button" data-avcob="${esc(a.id)}">📎 anexar cobrança</button>`}<button class="docmore" type="button" data-avrm="${esc(a.id)}">excluir</button></div></div>`;
+    <div class="avbtns">${arqBtn(a, "anexo", "📄", "Cobrança")}${AVU.enviando === a.id ? `<span class="note">Enviando…</span>` : `<button class="avpg${a.pago ? " on" : ""}" type="button" data-avpagotg="${esc(a.id)}" aria-pressed="${!!a.pago}"><span class="ck" aria-hidden="true">${a.pago ? "✓" : ""}</span>Pago</button>${a.comp ? arqBtn(a, "comp", "🧾", "Comprovante") : `<button class="btn small" type="button" data-avpagocomp="${esc(a.id)}">🧾 Anexar comprovante</button>`}`}${a.anexo ? "" : `<button class="docmore" type="button" data-avcob="${esc(a.id)}">📎 anexar cobrança</button>`}<button class="docmore" type="button" data-avrm="${esc(a.id)}">excluir</button></div></div>`;
   const form = "";
   return `<div class="docsec eqhold" data-eqhold="avulsa" title="Segure 3 s para registrar">Contas avulsas</div>${form}
   ${ab.length ? `<div class="docgrid g2">${ab.map(card).join("")}</div>` : `<p class="note" style="margin:0 0 8px">Nenhuma conta avulsa a pagar.</p>`}
@@ -1746,8 +1747,8 @@ avuIn.addEventListener("change", async () => {
   catch (e) { AVU.enviando = null; toast(e.message || "Não consegui enviar o arquivo."); render(); }
 });
 document.addEventListener("click", async e => {
-  const t = e.target.closest && e.target.closest("[data-avnovo],[data-avcancela],[data-avsalva],[data-avpix],[data-avpago],[data-avpagocomp],[data-avcob],[data-avver],[data-avrm],[data-avrmok],[data-avrmno],[data-avpagas],[data-avenvia],[data-aecancela],[data-aesalva]"); if (!t) return;
-  const ds = t.dataset, a = avuLista().find(x => x.id === (ds.avenvia || ds.avpix || ds.avpago || ds.avpagocomp || ds.avcob || ds.avver || ds.avrmok));
+  const t = e.target.closest && e.target.closest("[data-avnovo],[data-avcancela],[data-avsalva],[data-avpix],[data-avpago],[data-avpagocomp],[data-avcob],[data-avver],[data-avrm],[data-avrmok],[data-avrmno],[data-avpagas],[data-avenvia],[data-aecancela],[data-aesalva],[data-avpagotg]"); if (!t) return;
+  const ds = t.dataset, a = avuLista().find(x => x.id === (ds.avpagotg || ds.avenvia || ds.avpix || ds.avpago || ds.avpagocomp || ds.avcob || ds.avver || ds.avrmok));
   if (ds.avnovo) { EQUI.servForm = true; EQUI.servTipo = "avulsa"; render(); setTimeout(() => { const i = document.getElementById("avN"); if (i) i.focus(); }, 50); return; }
   if (ds.avcancela) { EQUI.servForm = false; return render(); }
   if (ds.avpagas) { AVU.pagasAbertas = !AVU.pagasAbertas; return render(); }
@@ -1755,6 +1756,7 @@ document.addEventListener("click", async e => {
   if (ds.avrmno) { AVU.rm = null; return render(); }
   if (ds.avrmok) { const eq = eqDados(); eq.avulsas = (eq.avulsas || []).filter(x => x.id !== ds.avrmok); AVU.rm = null; toast("Conta avulsa excluída."); [a && a.anexo, a && a.comp].forEach(irArqApaga); return empSalva(); }
   if (ds.aecancela) { AVU.edit = null; return render(); }
+  if (ds.avpagotg && a) { const on = !a.pago; avuMuda(a.id, () => on ? {pago: true, pagoEm: todayISO(), pagoPor: devQuem() || "Alguém"} : {pago: false, pagoEm: null}); toast(on ? "Conta marcada como paga." : "Pagamento desmarcado."); return empSalva(); }
   if (ds.aesalva) { const g = id => ((document.getElementById(id) || {}).value || "").trim(), nome = g("aeN"), valor = parseMoeda(g("aeV"));
     if (!nome) return toast("Escreva para quem é o pagamento."); if (!(valor > 0)) return toast("Escreva o valor.");
     avuMuda(ds.aesalva, x => Object.assign({nome, pix: g("aeP"), pixNome: g("aeF"), valor, venc: g("aeD"), desc: g("aeT"), editPor: devQuem() || "Alguém", editEm: Date.now()}, x.pago && g("aeG") ? {pagoEm: g("aeG")} : {}));
