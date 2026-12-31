@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v271"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v272"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -843,6 +843,7 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .sf-novo{border:1px dashed var(--line);border-radius:12px;padding:12px}
 .servform .avgrava{flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;font-size:12px;font-weight:500;color:var(--muted);margin:-6px 0 -8px;cursor:pointer}.servform .avgrava input{width:16px;height:16px;margin:0;accent-color:var(--accent,#2b50d8)}
 .servform .sf-btns .btn{white-space:nowrap;min-width:0}
+#compbar{width:max-content;max-width:calc(100vw - 32px)}#compbar .btn{white-space:nowrap;font-size:15px;padding:12px 14px}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1683,7 +1684,7 @@ function avulsasHTML() {
   const form = "";
   return `<div class="docsec eqhold" data-eqhold="avulsa" title="Segure 3 s para registrar">Contas avulsas</div>${form}
   ${ab.length ? `<div class="docgrid g2">${ab.map(card).join("")}</div>` : `<p class="note" style="margin:0 0 8px">Nenhuma conta avulsa a pagar.</p>`}
-  ${pg.length ? `<div class="panel avpagas"><button type="button" class="foldhead" data-avpagas="1" aria-expanded="${AVU.pagasAbertas}"><span><h2>Avulsas pagas</h2><span class="note">${pg.length} · ${BRL.format(pg.reduce((t, a) => t + (+a.valor || 0), 0))}</span></span></button>${AVU.pagasAbertas ? `<ul class="phlist">${pg.map(a => `<li><span class="phm">${esc(a.nome)}${a.desc ? ` <small class="note">${esc(a.desc)}</small>` : ""}</span><span class="phn">pago em ${avuData(a.pagoEm)}</span><span class="num">${BRL.format(+a.valor || 0)}</span>${arqBtn(a, "anexo", "📄", "Cobrança")}${arqBtn(a, "comp", "🧾", "Comprovante")}${a.comp ? "" : `<button class="docmore" type="button" data-avpagocomp="${esc(a.id)}">anexar comprovante</button>`}</li>`).join("")}</ul>` : ""}</div>` : ""}`;
+  ${pg.length ? `<div class="panel avpagas"><button type="button" class="foldhead" data-avpagas="1" aria-expanded="${AVU.pagasAbertas}"><span><h2>Avulsas pagas</h2><span class="note">${pg.length} · ${BRL.format(pg.reduce((t, a) => t + (+a.valor || 0), 0))}</span></span></button>${AVU.pagasAbertas ? `<ul class="phlist">${pg.map(a => `<li><span class="phm">${esc(a.nome)}${a.desc ? ` <small class="note">${esc(a.desc)}</small>` : ""}</span><span class="phn">pago em ${avuData(a.pagoEm)}</span><span class="num">${BRL.format(+a.valor || 0)}</span>${arqBtn(a, "anexo", "📄", "Cobrança")}${arqBtn(a, "comp", "🧾", "Comprovante")}${a.comp ? `<button class="docmore" type="button" data-avenvia="${esc(a.id)}">📤 enviar</button>` : `<button class="docmore" type="button" data-avpagocomp="${esc(a.id)}">anexar comprovante</button>`}</li>`).join("")}</ul>` : ""}</div>` : ""}`;
 }
 document.addEventListener("change", e => {
   const t = e.target; if (!t || !t.id) return;
@@ -1692,17 +1693,41 @@ document.addEventListener("change", e => {
   if (t.id === "avN") { const p = eqPessoas().find(q => q.tipo === "terceiro" && (q.nome || "").trim().toLowerCase() === t.value.trim().toLowerCase()); if (!p) return;
     const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; }; put("avP", p.pix); put("avF2", p.pixNome); put("avV", p.valor ? numIn(p.valor) : ""); put("avT", p.servico); }
 });
+/* enviar comprovante pela janela de compartilhar do celular (WhatsApp → Moema) */
+function compTexto(a) { return "Comprovante · " + a.nome + (a.desc ? " (" + a.desc + ")" : "") + " · " + BRL_RAW.format(+a.valor || 0) + " · pago em " + avuData(a.pagoEm || todayISO()); }
+function compBarra(file, texto) {
+  let bar = document.getElementById("compbar"); if (bar) bar.remove();
+  bar = document.createElement("div"); bar.id = "compbar"; bar.className = "abrebar";
+  bar.innerHTML = `<button class="btn primary" type="button">📤 Enviar para Moema</button><button class="btn" type="button">Agora não</button>`;
+  const [ok, nao] = bar.querySelectorAll("button"); nao.onclick = () => bar.remove();
+  ok.onclick = async () => {
+    try {
+      if (file && navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], text: texto, title: "Comprovante"});
+      else if (navigator.share) { await navigator.share({text: texto, title: "Comprovante"}); toast("Este aparelho não deixou mandar o arquivo; foi só o texto."); }
+      else { copiar(texto, "Texto copiado. Este navegador não abre a janela de compartilhar."); }
+      bar.remove();
+    } catch (e) { if (e && e.name !== "AbortError") toast("Não consegui abrir a janela de compartilhar."); }
+  };
+  document.body.appendChild(bar); setTimeout(() => { if (bar.isConnected) bar.remove(); }, 60000);
+}
+async function arqArquivo(a) {
+  const col = irArqCol(); if (!col || !a || !a.fid) throw new Error("sem arquivo");
+  const partes = await Promise.all(Array.from({length: a.n || 1}, (_, k) => col.doc(a.fid + "_" + k).get()));
+  const b64 = partes.map(p => (p.data() || {}).b64 || "").join(""); if (!b64) throw new Error("vazio");
+  const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new File([u8], a.nome || "comprovante", {type: a.tipo || "application/octet-stream"});
+}
 const avuIn = document.createElement("input"); avuIn.type = "file"; avuIn.accept = "image/*,application/pdf,.pdf"; avuIn.hidden = true; document.body.appendChild(avuIn);
 function avuMuda(id, f) { const eq = eqDados(); eq.avulsas = (eq.avulsas || []).map(a => a.id === id ? Object.assign({}, a, f(a)) : a); }
 avuIn.addEventListener("change", async () => {
   const f = avuIn.files[0], id = avuIn.dataset.id, k = avuIn.dataset.k; avuIn.value = ""; if (!f || !id) return;
   AVU.enviando = id; render();
-  try { const meta = await arqSobe(f); avuMuda(id, a => k === "comp" ? {comp: meta, pago: true, pagoEm: a.pagoEm || todayISO()} : {anexo: meta}); AVU.enviando = null; toast(k === "comp" ? "Comprovante salvo e conta marcada como paga." : "Cobrança anexada."); empSalva(); }
+  try { const meta = await arqSobe(f); avuMuda(id, a => k === "comp" ? {comp: meta, pago: true, pagoEm: a.pagoEm || todayISO()} : {anexo: meta}); AVU.enviando = null; toast(k === "comp" ? "Comprovante salvo e conta marcada como paga." : "Cobrança anexada."); empSalva(); if (k === "comp") { const a = avuLista().find(x => x.id === id); if (a) compBarra(f, compTexto(a)); } }
   catch (e) { AVU.enviando = null; toast(e.message || "Não consegui enviar o arquivo."); render(); }
 });
 document.addEventListener("click", async e => {
-  const t = e.target.closest && e.target.closest("[data-avnovo],[data-avcancela],[data-avsalva],[data-avpix],[data-avpago],[data-avpagocomp],[data-avcob],[data-avver],[data-avrm],[data-avrmok],[data-avrmno],[data-avpagas]"); if (!t) return;
-  const ds = t.dataset, a = avuLista().find(x => x.id === (ds.avpix || ds.avpago || ds.avpagocomp || ds.avcob || ds.avver || ds.avrmok));
+  const t = e.target.closest && e.target.closest("[data-avnovo],[data-avcancela],[data-avsalva],[data-avpix],[data-avpago],[data-avpagocomp],[data-avcob],[data-avver],[data-avrm],[data-avrmok],[data-avrmno],[data-avpagas],[data-avenvia]"); if (!t) return;
+  const ds = t.dataset, a = avuLista().find(x => x.id === (ds.avenvia || ds.avpix || ds.avpago || ds.avpagocomp || ds.avcob || ds.avver || ds.avrmok));
   if (ds.avnovo) { EQUI.servForm = true; EQUI.servTipo = "avulsa"; render(); setTimeout(() => { const i = document.getElementById("avN"); if (i) i.focus(); }, 50); return; }
   if (ds.avcancela) { EQUI.servForm = false; return render(); }
   if (ds.avpagas) { AVU.pagasAbertas = !AVU.pagasAbertas; return render(); }
@@ -1710,6 +1735,7 @@ document.addEventListener("click", async e => {
   if (ds.avrmno) { AVU.rm = null; return render(); }
   if (ds.avrmok) { const eq = eqDados(); eq.avulsas = (eq.avulsas || []).filter(x => x.id !== ds.avrmok); AVU.rm = null; toast("Conta avulsa excluída."); [a && a.anexo, a && a.comp].forEach(irArqApaga); return empSalva(); }
   if (ds.avpix && a) return copiar(a.pix, "Chave Pix copiada.");
+  if (ds.avenvia && a) { t.textContent = "abrindo…"; try { const f = await arqArquivo(a.comp); compBarra(f, compTexto(a)); } catch (er) { compBarra(null, compTexto(a)); } t.textContent = "📤 enviar"; return; }
   if (ds.avver && a) return irArqAbre(a[ds.avk]);
   if (ds.avpago && a) { avuMuda(a.id, () => ({pago: true, pagoEm: todayISO()})); toast("Conta marcada como paga."); return empSalva(); }
   if ((ds.avpagocomp || ds.avcob) && a) { avuIn.dataset.id = a.id; avuIn.dataset.k = ds.avpagocomp ? "comp" : "anexo"; return avuIn.click(); }
