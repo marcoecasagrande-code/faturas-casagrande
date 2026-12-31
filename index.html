@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v293"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v294"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4725,7 +4725,7 @@ function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(
     <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn primary" type="button" data-svsalva="1">Salvar serviço</button></div></div>`}` : "";
   const av = avisosNovos();
   return `${av.length ? `<div class="panel avisos"><b>Novidades</b><ul>${av.map(x => `<li>${x.txt}</li>`).join("")}</ul><button class="btn small" type="button" data-avisook="1">Ok, vi</button></div>` : ""}
-  <div class="servbar"><button class="btn small primary" type="button" data-svnovo="1">+ Registrar serviço ou conta</button></div>${pushPode() && !pushLigado() ? `<div class="servbar"><button class="btn small" type="button" data-pushon="1">🔔 Ativar avisos neste celular</button></div>` : ""}${EQUI.servForm ? `<div class="panel servpanel">${escolha}${form}
+  ${pushPode() && !pushLigado() ? `<div class="servbar"><button class="btn small" type="button" data-pushon="1">🔔 Ativar avisos neste celular</button></div>` : ""}${EQUI.servForm ? `<div class="panel servpanel">${escolha}${form}
   <p class="note quem sf-quem">${devQuemAuto() ? `Registrando como <b>${esc(devQuem())}</b> (${esc(window.__fbUser.email)})` : `Este aparelho é de: <select id="devQuem"><option value="">—</option>${["Marco", "Moema"].map(n => `<option${devQuem() === n ? " selected" : ""}>${n}</option>`).join("")}</select>`}${devQuem() === "Marco" && "Notification" in window && Notification.permission === "default" ? ' <button class="docmore" type="button" data-notifok="1">Ativar notificações</button>' : ""}</p></div>` : ""}`;
 }
 function prestCard(p) {
