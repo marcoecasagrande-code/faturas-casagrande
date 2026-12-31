@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v287"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v288"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -1713,7 +1713,7 @@ document.addEventListener("change", e => {
   if (t.id === "svM2") { EQUI.servM = /^\d{4}$/.test(t.value) ? t.value + "-" + curMonth().slice(5) : t.value; return render(); }
   if (t.id === "svK") { EQUI.servK = t.value; const keep = ["svD", "svV", "svT"].map(i => (document.getElementById(i) || {}).value); render(); ["svD", "svV", "svT"].forEach((i, n) => { const el = document.getElementById(i); if (el && keep[n]) el.value = keep[n]; }); }
   if (t.id === "avN") { const p = eqPessoas().find(q => q.tipo === "terceiro" && (q.nome || "").trim().toLowerCase() === t.value.trim().toLowerCase()); if (!p) return;
-    const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; }; put("avP", p.pix); put("avF2", p.pixNome); const ult = avuLista().filter(x => (x.nome || "").trim().toLowerCase() === (p.nome || "").trim().toLowerCase()).sort((x, y) => (+y.criadoEm || 0) - (+x.criadoEm || 0))[0]; put("avV", ult && ult.valor ? numIn(ult.valor) : p.valor ? numIn(p.valor) : ""); put("avT", p.servico); }
+    const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; }; put("avP", p.pix); put("avF2", p.pixNome); const ult = avuLista().filter(x => (x.nome || "").trim().toLowerCase() === (p.nome || "").trim().toLowerCase()).sort((x, y) => (+y.criadoEm || 0) - (+x.criadoEm || 0))[0]; put("avV", ult && ult.valor ? numIn(ult.valor) : p.valor ? numIn(p.valor) : "");  }
 });
 /* enviar comprovante pela janela de compartilhar do celular (WhatsApp → Moema) */
 function compTexto(a) { return "Comprovante · " + a.nome + (a.desc ? " (" + a.desc + ")" : "") + " · " + BRL_RAW.format(+a.valor || 0) + " · pago em " + avuData(a.pagoEm || todayISO()); }
@@ -1794,7 +1794,7 @@ document.addEventListener("click", async e => {
     t.disabled = true; t.textContent = f ? "Enviando arquivo…" : "Salvando…";
     try { if (f) item.anexo = await arqSobe(f); } catch (er) { toast((er.message || "Não consegui enviar o arquivo") + " A conta foi salva sem o arquivo."); }
     const gr = document.getElementById("avGrava");
-    if (gr && gr.checked) { const eqg = eqDados(); eqg.pessoas = (eqg.pessoas || []).slice(); const dados = {nome, servico: item.desc, pix: item.pix, pixNome: item.pixNome, valor};
+    if (gr && gr.checked) { const eqg = eqDados(); eqg.pessoas = (eqg.pessoas || []).slice(); const dados = {nome, pix: item.pix, pixNome: item.pixNome, valor};
       const i = eqg.pessoas.findIndex(x => x.tipo === "terceiro" && (x.nome || "").trim().toLowerCase() === nome.toLowerCase());
       if (i >= 0) eqg.pessoas[i] = Object.assign({}, eqg.pessoas[i], {ativo: true}, Object.fromEntries(Object.entries(dados).filter(([k, v]) => v)));
       else eqg.pessoas.push(Object.assign({id: "q" + uid(), origem: "avulsa", tipo: "terceiro", ativo: true, criado: curMonth(), criadoPor: devQuem(), criadoEm: Date.now(), cobranca: "sessao", ref: "cada", dia: null, diaSem: 5}, dados)); }
@@ -4866,7 +4866,7 @@ document.addEventListener("click", ev => {
     const g = id => ((document.getElementById(id) || {}).value || "").trim(), av = !!ds.avgrava;
     const nome = g(av ? "avN" : "ntN"); if (!nome) return toast("Escreva o nome.");
     const valor = parseMoeda(g(av ? "avV" : "ntV")), c = av ? "cada" : g("ntC") || "cada";
-    const dados = {nome, servico: g(av ? "avT" : "ntS"), pix: g(av ? "avP" : "ntP"), pixNome: g(av ? "avF2" : "ntF"), valor: valor > 0 ? valor : null};
+    const dados = {nome, servico: av ? "" : g("ntS"), pix: g(av ? "avP" : "ntP"), pixNome: g(av ? "avF2" : "ntF"), valor: valor > 0 ? valor : null};
     const eq = eqDados(); eq.pessoas = (eq.pessoas || []).slice();
     const i = eq.pessoas.findIndex(x => x.tipo === "terceiro" && (x.nome || "").trim().toLowerCase() === nome.toLowerCase());
     let id;
