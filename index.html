@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v280"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v281"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4340,7 +4340,7 @@ function eqResumo(clt, prest, mx) {
     const vi = vtInfo(E, m), ad = adiantMes(E, m) + (vi ? vi.desc : 0);
     itens.push({dia: 1, nome: nm, o: "Salário de " + monthLong(ma).split(" ")[0] + " · 2ª metade" + (ad ? " (já com descontos de " + BRL_RAW.format(ad) + ")" : ""), v: Math.max(0, sal / 2 - ad), pago: !!pg.sal1, pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "sal1"}, pend: sal ? "" : "falta o salário"});
     itens.push({dia: 7, nome: nm, o: "DAE + FGTS do eSocial (" + monthLong(ma) + ")", v: null, pago: !!(pg.dae && pg.fgts), pix: ""});
-    if (vi) itens.push({dia: 1, nome: nm, o: "Vale-transporte · " + (vi.fixo ? "fixo mensal" : vi.dias + " dias"), v: vi.v, pago: !!pg.vt, pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "vt"}});
+    if (vi) itens.push({dia: 1, nome: nm, o: "Vale-transporte · " + (vi.fixo ? "fixo mensal" : vi.dias + " dias"), v: vi.v, pago: !!(pg.vt || pg.sal1), pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "vt"}});
     (E.extras || []).filter(x => (x.data || "").slice(0, 7) === m).forEach(x => itens.push({dia: +x.data.slice(8, 10), nome: nm, o: x.tipo === "ferias" ? x.desc : "Pagamento extra" + (x.desc ? " · " + x.desc : ""), v: +x.valor || 0, pago: !!x.pago, pix: E.pix, pixNome: E.pixNome}));
     itens.push({dia: 15, nome: nm, o: "Salário de " + monthLong(m).split(" ")[0] + " · 1ª metade (adiantamento)", v: sal / 2, pago: !!pg.sal2, pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "sal2"}}); });
   prest.forEach(p => { const r = prestMes(p, m), ref = prestRef(p, m), n = +prestMes(p, ref).n || 0;
@@ -4671,10 +4671,10 @@ function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(
   const clts = eqPessoas().filter(p => p.tipo === "clt" && p.ativo);
   const opcs = pres.map(p => ({v: p.id, n: p.nome, t: p.servico || "", p})).concat(clts.map(p => ({v: "clt:" + p.id, n: p.nome, t: "funcionária", p}))).sort((a, b) => a.n.localeCompare(b.n, "pt-BR", {sensitivity: "base"}));
   const selO = opcs.find(o => o.v === EQUI.servSel) || opcs[0], sel = selO && !selO.v.startsWith("clt:") ? selO.p : null, selClt = selO && selO.v.startsWith("clt:") ? selO.p : null;
-  const CLTK = [["sal1", "2ª parcela do salário · dia 1º"], ["sal2", "Adiantamento quinzenal · dia 15"], ["vt", "Vale-transporte"], ["dae", "DAE + FGTS (eSocial) · dia 7"], ["d13p1", "13º salário · 1ª parcela"], ["d13p2", "13º salário · 2ª parcela"], ["ferias", "Férias"], ["adiant", "Vale avulso · desconta do salário"], ["extra", "Pagamento extra · não desconta"]];
+  const CLTK = [["sal1", "2ª parcela + vale-transporte · dia 1º"], ["sal2", "Adiantamento quinzenal · dia 15"], ["dae", "DAE + FGTS (eSocial) · dia 7"], ["d13p1", "13º salário · 1ª parcela"], ["d13p2", "13º salário · 2ª parcela"], ["ferias", "Férias"], ["adiant", "Vale avulso · desconta do salário"], ["extra", "Pagamento extra · não desconta"]];
   const kc = CLTK.some(x => x[0] === EQUI.servK) ? EQUI.servK : (new Date().getDate() <= 10 ? "sal1" : "sal2");
   const cltInfo = (() => { if (!selClt) return ""; const E = empDados(selClt.id), sal = +E.salario || 0, mm = EQUI.servM || curMonth(), pg = (E.pagos || {})[mm] || {}, y = +mm.slice(0, 4), d13 = (E.decimo || {})[y] || {};
-    if (kc === "sal1") { const vi = vtInfo(E, mm), ad = adiantMes(E, mm) + (vi ? vi.desc : 0); return `2ª metade do salário de ${monthLong(addMonth(mm, -1)).split(" ")[0]}${sal ? " · " + BRL.format(Math.max(0, sal / 2 - ad)) : ""}${ad ? " (já com descontos)" : ""}${pg.sal1 ? " · <b>já marcado como pago</b>" : ""}`; }
+    if (kc === "sal1") { const vi = vtInfo(E, mm), ad = adiantMes(E, mm) + (vi ? vi.desc : 0); return `2ª metade do salário de ${monthLong(addMonth(mm, -1)).split(" ")[0]}${sal ? " · " + BRL.format(Math.max(0, sal / 2 - ad)) : ""}${ad ? " (já com descontos)" : ""}${vi ? " + vale-transporte " + BRL.format(vi.v) : ""}${pg.sal1 ? " · <b>já marcado como pago</b>" : ""}`; }
     if (kc === "sal2") return `1ª metade do salário de ${monthLong(mm).split(" ")[0]}${sal ? " · " + BRL.format(sal / 2) : ""}${pg.sal2 ? " · <b>já marcado como pago</b>" : ""}`;
     if (kc === "vt") { const vi = vtInfo(E, mm); return `Vale-transporte de ${monthLong(mm)}${vi ? " · " + BRL.format(vi.v) : ""}${pg.vt ? " · <b>já marcado como pago</b>" : ""}`; }
     if (kc === "dae") return `Guia do eSocial de ${monthLong(addMonth(mm, -1))}${pg.dae && pg.fgts ? " · <b>já marcado como pago</b>" : ""}`;
@@ -4825,7 +4825,7 @@ document.addEventListener("change", ev => {
   if (t.dataset.empf) { E[t.dataset.empf] = t.type === "number" ? (t.value === "" ? null : +t.value) : t.dataset.empf === "pix" ? fmtDoc(t.value.trim()) : t.value; return empSalva(); }
   if (t.dataset.vtdias) { E.vtMes = Object.assign({}, E.vtMes); if (t.value === "") delete E.vtMes[t.dataset.vtdias]; else E.vtMes[t.dataset.vtdias] = Math.max(0, +t.value); return empSalva(); }
   if (t.dataset.empvtdesc) { E.vtDesc = t.checked; return empSalva(); }
-  if (t.dataset.empchk) { const k = t.dataset.empchkm || curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[k] = Object.assign({}, E.pagos[k], {[t.dataset.empchk]: t.checked}); if (t.checked) { empHistSync(E, t.dataset.empchk === "sal1" ? addMonth(k, -1) : t.dataset.empchk === "sal2" ? k : null); toast("Pago. Foi para o histórico."); } return empSalva(); }
+  if (t.dataset.empchk) { const k = t.dataset.empchkm || curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[k] = Object.assign({}, E.pagos[k], {[t.dataset.empchk]: t.checked}, t.dataset.empchk === "sal1" || t.dataset.empchk === "vt" ? {sal1: t.checked, vt: t.checked} : {}); if (t.checked) { empHistSync(E, t.dataset.empchk === "sal1" ? addMonth(k, -1) : t.dataset.empchk === "sal2" ? k : null); toast("Pago. Foi para o histórico."); } return empSalva(); }
   if (t.dataset.emp13) { const y = new Date().getFullYear(); E.decimo = Object.assign({}, E.decimo); E.decimo[y] = Object.assign({}, E.decimo[y], {[t.dataset.emp13]: t.checked}); return empSalva(); }
   if (t.dataset.empfer) { U[t.dataset.empfer] = t.dataset.empfer === "feriasDias" ? (+t.value || 30) : t.value; }
   if (t.dataset.empaf) { U[t.dataset.empaf] = t.value; }
@@ -4837,7 +4837,7 @@ document.addEventListener("click", ev => {
   if (ds.copiar) return copiar(ds.copiar, "Chave PIX copiada.");
   if (ds.copiaresumo) return copiar((ds.copiaresumo === "prox" ? EQUI.resumoTxtProx : EQUI.resumoTxt) || "", "Resumo copiado.");
   if (ds.copiahoje) return copiar(EQUI.hojeTxt || "", "Resumo de hoje copiado.");
-  if (ds.pagahoje) { const m = curMonth(), eq = eqDados(); pagarHojeInfo().prontos.forEach(i => { if (i.ref.eid) { const E = empDados(i.ref.eid); E.pagos = Object.assign({}, E.pagos); E.pagos[m] = Object.assign({}, E.pagos[m], {[i.ref.k]: true}); } else { eq.pag = Object.assign({}, eq.pag); const mm = i.ref.m || m; eq.pag[i.ref.pid] = Object.assign({}, eq.pag[i.ref.pid]); eq.pag[i.ref.pid][mm] = Object.assign({}, eq.pag[i.ref.pid][mm], {pago: true}); } }); toast("Pagamentos de hoje marcados."); return empSalva(); }
+  if (ds.pagahoje) { const m = curMonth(), eq = eqDados(); pagarHojeInfo().prontos.forEach(i => { if (i.ref.eid) { const E = empDados(i.ref.eid); E.pagos = Object.assign({}, E.pagos); E.pagos[m] = Object.assign({}, E.pagos[m], {[i.ref.k]: true}, i.ref.k === "sal1" || i.ref.k === "vt" ? {sal1: true, vt: true} : {}); } else { eq.pag = Object.assign({}, eq.pag); const mm = i.ref.m || m; eq.pag[i.ref.pid] = Object.assign({}, eq.pag[i.ref.pid]); eq.pag[i.ref.pid][mm] = Object.assign({}, eq.pag[i.ref.pid][mm], {pago: true}); } }); toast("Pagamentos de hoje marcados."); return empSalva(); }
   if (ds.svnovo) { EQUI.servForm = !EQUI.servForm; if (EQUI.servForm) EQUI.servTipo = "prest"; return render(); }
   if (ds.svtipo) { EQUI.servTipo = ds.svtipo; EQUI.servNovo = false; return render(); }
   if (ds.ntcancela) { EQUI.servNovo = false; if (!eqPessoas().some(p => p.tipo === "terceiro" && p.ativo !== false)) EQUI.servForm = false; return render(); }
@@ -4861,8 +4861,8 @@ document.addEventListener("click", ev => {
   if (ds.svsalva) {
     const g = id => (document.getElementById(id) || {}).value || "", pid = g("svP"); if (!pid) return toast("Escolha o profissional.");
     if (pid.startsWith("clt:")) { const eid = pid.slice(4), E = empDados(eid), nm = ((eqPessoas().find(q => q.id === eid) || {}).nome || "").split(" ")[0], kc = g("svK") || "sal1";
-      if (["sal1", "sal2", "vt", "dae"].includes(kc)) { const mm = g("svM2") || curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[mm] = Object.assign({}, E.pagos[mm], kc === "dae" ? {dae: true, fgts: true} : {[kc]: true});
-        empHistSync(E, kc === "sal1" ? addMonth(mm, -1) : kc === "sal2" ? mm : null); EQUI.servForm = false; toast("Pago: " + nm + " · " + ({sal1: "2ª parcela", sal2: "adiantamento do dia 15", vt: "vale-transporte", dae: "DAE + FGTS"})[kc] + "."); return empSalva(); }
+      if (["sal1", "sal2", "vt", "dae"].includes(kc)) { const mm = g("svM2") || curMonth(); E.pagos = Object.assign({}, E.pagos); E.pagos[mm] = Object.assign({}, E.pagos[mm], kc === "dae" ? {dae: true, fgts: true} : kc === "sal1" || kc === "vt" ? {sal1: true, vt: true} : {[kc]: true});
+        empHistSync(E, kc === "sal1" ? addMonth(mm, -1) : kc === "sal2" ? mm : null); EQUI.servForm = false; toast("Pago: " + nm + " · " + ({sal1: "2ª parcela + vale-transporte", sal2: "adiantamento do dia 15", vt: "vale-transporte", dae: "DAE + FGTS"})[kc] + "."); return empSalva(); }
       if (kc === "d13p1" || kc === "d13p2") { const y = +(g("svM2") || curMonth()).slice(0, 4); E.decimo = Object.assign({}, E.decimo); E.decimo[y] = Object.assign({}, E.decimo[y], {[kc === "d13p1" ? "p1" : "p2"]: true}); EQUI.servForm = false; toast("Pago: 13º de " + nm + " · " + (kc === "d13p1" ? "1ª" : "2ª") + " parcela."); return empSalva(); }
       const valor = parseMoeda(g("svV")), d = g("svD") || todayISO(), obs = g("svT").trim(); if (!(valor > 0)) return toast("Escreva o valor.");
       if (kc === "adiant") { const ini = g("svM"); if (!/^\d{4}-\d{2}$/.test(ini)) return toast("Escolha o mês do desconto.");
