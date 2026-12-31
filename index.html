@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v278"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v279"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4792,7 +4792,7 @@ function renderEquipe(v) {
   const secContas = `<div class="docsec eqhold" data-eqhold="conta" title="Segure 3 s para cadastrar">Contas da casa</div>${contas.length ? `<div class="docgrid g2">${ctOrdenadas(contas).map(contaCard).join("")}</div>` : '<div class="panel empty">Nenhuma conta cadastrada. Segure o título acima por 3 segundos para incluir internet, energia, água, escola e outras.</div>'}`;
   const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : p.tipo === "conta" ? "conta encerrada" : esc(p.servico || "profissional")}</small></span><button class="docmore" type="button" data-eqinatver="${esc(p.id)}">${(EQUI.inatVer || {})[p.id] ? "Fechar" : "Ver arquivos"}</button><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>${(EQUI.inatVer || {})[p.id] ? `<div class="eqinatdet">${p.tipo === "clt" ? empregadaPanel(p) : p.tipo === "conta" ? contaCard(p) : prestCard(p)}</div>` : ""}`).join("")}</div></div>` : "";
   const resMes = (() => { const a = eqResumo(clt, prest), b = eqResumo(clt, prest, addMonth(curMonth(), 1)); return a || b ? `<div class="eqres2">${a}${b}</div>` : ""; })();
-  v.innerHTML = head + pagarHojePanel() + eqForm() + secServ + resMes + secClt + avulsasHTML() + secPrest + secContas + secInat + resumo;
+  v.innerHTML = head + pagarHojePanel() + eqForm() + secServ + resMes + avulsasHTML() + secClt + secPrest + secContas + secInat + resumo;
 }
 function eqAlvo(t) { const s = t.closest("[data-eid],[data-pid]"); return s ? {id: s.dataset.eid || s.dataset.pid, prest: !!s.dataset.pid} : null; }
 document.addEventListener("change", ev => {
