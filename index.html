@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v283"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v284"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4193,9 +4193,9 @@ function empregadaPanel(e) {
         const L = (chave, txt, sub, mm) => !mostra && pgm(mm)[chave] ? null : linhaChk(chave, txt, sub, mm);
         const ad = adiantMes(E, mes), vi = vtInfo(E, mes), dv = vi ? vi.desc : 0, partes = [ad ? "adiantamento " + BRL.format(ad) : "", dv ? "VT 6% " + BRL.format(dv) : ""].filter(Boolean), nAnt = monthLong(mesAnt).split(" ")[0];
         const secs = [
-          ["Salário de " + nAnt, pgm(mesAnt).sal2 && pgm().sal1 ? [] : [L("sal2", "1ª metade · adiantamento", "15/" + mesAnt.slice(5, 7) + "/" + mesAnt.slice(0, 4) + (sal ? " · " + BRL.format(sal / 2) : ""), mesAnt), L("sal1", "2ª metade · quita " + nAnt, "01/" + mes.slice(5, 7) + "/" + mes.slice(0, 4) + (sal ? " · " + (partes.length ? BRL.format(sal / 2) + " − " + partes.join(" − ") + " = " + BRL.format(Math.max(0, sal / 2 - ad - dv)) : BRL.format(sal / 2)) : ""))]],
+          ["Salário de " + nAnt, pgm(mesAnt).sal2 && pgm().sal1 ? [] : [L("sal2", "1ª metade · adiantamento", "15/" + mesAnt.slice(5, 7) + "/" + mesAnt.slice(0, 4) + (sal ? " · " + BRL.format(sal / 2) : ""), mesAnt), L("sal1", "2ª metade + vale-transporte · quita " + nAnt, "01/" + mes.slice(5, 7) + "/" + mes.slice(0, 4) + (sal ? " · " + dia1Txt(sal, partes, ad + dv, vi) : ""))]],
           ["Salário de " + monthLong(mes).split(" ")[0], (() => { const prox = addMonth(mes, 1), adP = adiantMes(E, prox), viP = vtInfo(E, prox), dvP = viP ? viP.desc : 0, pp = [adP ? "adiantamento " + BRL.format(adP) : "", dvP ? "VT 6% " + BRL.format(dvP) : ""].filter(Boolean), nm = monthLong(mes).split(" ")[0];
-            return [L("sal2", "1ª metade · adiantamento", "15/" + mes.slice(5, 7) + "/" + mes.slice(0, 4) + (sal ? " · " + BRL.format(sal / 2) : "")), L("sal1", "2ª metade · quita " + nm, "01/" + prox.slice(5, 7) + "/" + prox.slice(0, 4) + (sal ? " · " + (pp.length ? BRL.format(sal / 2) + " − " + pp.join(" − ") + " = " + BRL.format(Math.max(0, sal / 2 - adP - dvP)) : BRL.format(sal / 2)) : ""), prox)]; })()],
+            return [L("sal2", "1ª metade · adiantamento", "15/" + mes.slice(5, 7) + "/" + mes.slice(0, 4) + (sal ? " · " + BRL.format(sal / 2) : "")), L("sal1", "2ª metade + vale-transporte · quita " + nm, "01/" + prox.slice(5, 7) + "/" + prox.slice(0, 4) + (sal ? " · " + dia1Txt(sal, pp, adP + dvP, viP) : ""), prox)]; })()],
           ["Encargos e benefícios", [L("dae", "DAE do eSocial (INSS)", "referente a " + monthLong(mesAnt) + " · vence dia 7"), L("fgts", "FGTS", "referente a " + monthLong(mesAnt) + " · 8% + 3,2% · vence dia 7"), L("vt", "Vale-transporte" + (vi ? ` · <span class="num">${BRL.format(vi.v)}</span>` : ""), vi ? "dia 1º · " + (vi.fixo ? "valor fixo mensal" : vi.dias + " dias × " + BRL.format(vi.dia)) : "cadastre o valor no quadro Vale-transporte")]]];
         const quitAnt = pgm(mesAnt).sal2 && pgm().sal1, todos = [...(quitAnt ? [] : [[mesAnt, "sal2"], [mes, "sal1"]]), [mes, "sal2"], [addMonth(mes, 1), "sal1"], [mes, "dae"], [mes, "fgts"], [mes, "vt"]], nPago = todos.filter(([mm, c]) => pgm(mm)[c]).length;
         const corpo = secs.map(([t, ls]) => { ls = ls.filter(Boolean); return ls.length ? `<p class="empsalh">${esc(t)}</p>` + ls.join("") : ""; }).join("");
@@ -4225,6 +4225,8 @@ const vtInfo = (E, m) => { if (E.vtModo === "fixo") { const v = +E.vtFixo || 0; 
 /* adiantamentos: valor emprestado/antecipado, descontado do salário em 1 ou mais parcelas (no pagamento do dia 1º do mês indicado) */
 const adiantParc = (a, m) => { const n = Math.max(1, +a.parc || 1), i = a.ini ? (+m.slice(0, 4) * 12 + +m.slice(5, 7)) - (+a.ini.slice(0, 4) * 12 + +a.ini.slice(5, 7)) : -1; return i >= 0 && i < n ? {v: (+a.valor || 0) / n, i: i + 1, n} : null; };
 const adiantMes = (E, m) => (E.adiant || []).reduce((t, a) => { const p = adiantParc(a, m); return t + (p ? p.v : 0); }, 0);
+const dia1Txt = (sal, partes, desc, vi) => { const liq = Math.max(0, sal / 2 - desc), vt = vi ? vi.v : 0;
+  return (partes.length ? BRL.format(sal / 2) + " − " + partes.join(" − ") : BRL.format(sal / 2)) + (vt ? " + vale-transporte " + BRL.format(vt) : "") + (partes.length || vt ? " = <b>" + BRL.format(liq + vt) + "</b>" : "") + (vi ? "" : " · + vale-transporte (cadastre o valor)"); };
 const vtPago = (E, m) => { const q = (E.pagos || {})[m] || {}; return !!(q.vt || q.sal1); };
 function vtBox(e, E) {
   const m0 = curMonth(), m = vtPago(E, m0) ? addMonth(m0, 1) : m0, vi = vtInfo(E, m), auto = vtDiasUteis(m, E.vtSemana || 5), fixo = E.vtModo === "fixo", k = "vt:" + e.id, livre = !!(EQUI.livre || {})[k], ro = livre ? "" : ' readonly tabindex="-1"', dis = livre ? "" : ' tabindex="-1"';
@@ -4345,9 +4347,8 @@ function eqResumo(clt, prest, mx) {
   const m = mx || curMonth(), ma = addMonth(m, -1), itens = [];
   clt.forEach(p => { const E = empDados(p.id), sal = +E.salario || 0, pg = (E.pagos || {})[m] || {}, nm = p.nome.split(" ")[0];
     const vi = vtInfo(E, m), ad = adiantMes(E, m) + (vi ? vi.desc : 0);
-    itens.push({dia: 1, nome: nm, o: "Salário de " + monthLong(ma).split(" ")[0] + " · 2ª metade" + (ad ? " (já com descontos de " + BRL_RAW.format(ad) + ")" : ""), v: Math.max(0, sal / 2 - ad), pago: !!pg.sal1, pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "sal1"}, pend: sal ? "" : "falta o salário"});
+    itens.push({dia: 1, nome: nm, o: "Salário de " + monthLong(ma).split(" ")[0] + " · 2ª metade" + (ad ? " (já com descontos de " + BRL_RAW.format(ad) + ")" : "") + (vi ? " + vale-transporte " + BRL_RAW.format(vi.v) : ""), v: Math.max(0, sal / 2 - ad) + (vi ? vi.v : 0), pago: !!pg.sal1, pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "sal1"}, pend: sal ? "" : "falta o salário"});
     itens.push({dia: 7, nome: nm, o: "DAE + FGTS do eSocial (" + monthLong(ma) + ")", v: null, pago: !!(pg.dae && pg.fgts), pix: ""});
-    if (vi) itens.push({dia: 1, nome: nm, o: "Vale-transporte · " + (vi.fixo ? "fixo mensal" : vi.dias + " dias"), v: vi.v, pago: !!(pg.vt || pg.sal1), pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "vt"}});
     (E.extras || []).filter(x => (x.data || "").slice(0, 7) === m).forEach(x => itens.push({dia: +x.data.slice(8, 10), nome: nm, o: x.tipo === "ferias" ? x.desc : "Pagamento extra" + (x.desc ? " · " + x.desc : ""), v: +x.valor || 0, pago: !!x.pago, pix: E.pix, pixNome: E.pixNome}));
     itens.push({dia: 15, nome: nm, o: "Salário de " + monthLong(m).split(" ")[0] + " · 1ª metade (adiantamento)", v: sal / 2, pago: !!pg.sal2, pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "sal2"}}); });
   prest.forEach(p => { const r = prestMes(p, m), ref = prestRef(p, m), n = +prestMes(p, ref).n || 0;
@@ -4681,7 +4682,7 @@ function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(
   const CLTK = [["sal1", "2ª parcela + vale-transporte · dia 1º"], ["sal2", "Adiantamento quinzenal · dia 15"], ["dae", "DAE + FGTS (eSocial) · dia 7"], ["d13p1", "13º salário · 1ª parcela"], ["d13p2", "13º salário · 2ª parcela"], ["ferias", "Férias"], ["adiant", "Vale avulso · desconta do salário"], ["extra", "Pagamento extra · não desconta"]];
   const kc = CLTK.some(x => x[0] === EQUI.servK) ? EQUI.servK : (new Date().getDate() <= 10 ? "sal1" : "sal2");
   const cltInfo = (() => { if (!selClt) return ""; const E = empDados(selClt.id), sal = +E.salario || 0, mm = EQUI.servM || curMonth(), pg = (E.pagos || {})[mm] || {}, y = +mm.slice(0, 4), d13 = (E.decimo || {})[y] || {};
-    if (kc === "sal1") { const vi = vtInfo(E, mm), ad = adiantMes(E, mm) + (vi ? vi.desc : 0); return `2ª metade do salário de ${monthLong(addMonth(mm, -1)).split(" ")[0]}${sal ? " · " + BRL.format(Math.max(0, sal / 2 - ad)) : ""}${ad ? " (já com descontos)" : ""}${vi ? " + vale-transporte " + BRL.format(vi.v) : ""}${pg.sal1 ? " · <b>já marcado como pago</b>" : ""}`; }
+    if (kc === "sal1") { const vi = vtInfo(E, mm), ad = adiantMes(E, mm) + (vi ? vi.desc : 0); return `2ª metade do salário de ${monthLong(addMonth(mm, -1)).split(" ")[0]}${sal ? " · " + BRL.format(Math.max(0, sal / 2 - ad)) : ""}${ad ? " (já com descontos)" : ""}${vi ? " + vale-transporte " + BRL.format(vi.v) + (sal ? " = <b>" + BRL.format(Math.max(0, sal / 2 - ad) + vi.v) + "</b>" : "") : ""}${pg.sal1 ? " · <b>já marcado como pago</b>" : ""}`; }
     if (kc === "sal2") return `1ª metade do salário de ${monthLong(mm).split(" ")[0]}${sal ? " · " + BRL.format(sal / 2) : ""}${pg.sal2 ? " · <b>já marcado como pago</b>" : ""}`;
     if (kc === "vt") { const vi = vtInfo(E, mm); return `Vale-transporte de ${monthLong(mm)}${vi ? " · " + BRL.format(vi.v) : ""}${pg.vt ? " · <b>já marcado como pago</b>" : ""}`; }
     if (kc === "dae") return `Guia do eSocial de ${monthLong(addMonth(mm, -1))}${pg.dae && pg.fgts ? " · <b>já marcado como pago</b>" : ""}`;
