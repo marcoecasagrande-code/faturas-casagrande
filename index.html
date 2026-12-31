@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v302"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v303"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -861,6 +861,7 @@ body.inmod #voltarBar{display:none!important}.voltarmini{flex:none;width:36px;he
 .atrow{grid-template-columns:minmax(0,1fr) auto auto auto}.atrow .avrn small{display:block;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atrow .avpg{height:32px;padding:0 10px 0 6px}
 @media (max-width:520px){.atrow{grid-template-columns:auto 1fr auto;grid-template-areas:"n n p" "d v p"}.atrow .avrn{grid-area:n}.atrow .avrd{grid-area:d}.atrow .avrv{grid-area:v}.atrow .avpg{grid-area:p;align-self:center}}
 .atcompb{padding:4px 8px;font-size:13px;margin-left:6px}
+.phcompl{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted);margin:8px 0}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1760,6 +1761,8 @@ document.addEventListener("pointerdown", e => { const b = e.target.closest && e.
   AVPG.x = e.clientX; AVPG.y = e.clientY; AVPG.t = setTimeout(() => { const id = b.dataset.avpagotg; avpgFim(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} AVPG.feito = id; AVPG.ign = Date.now(); b.click(); }, 2000); });
 document.addEventListener("pointermove", e => { if (AVPG.el && Math.hypot(e.clientX - AVPG.x, e.clientY - AVPG.y) > 18) avpgFim(); });
 ["pointerup", "pointercancel"].forEach(k => document.addEventListener(k, () => { if (AVPG.el) { avpgFim(); AVPG.solto = Date.now(); } }));
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-mcomp]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const [pid, m] = b.dataset.mcomp.split("|"), r = (((eqDados().pag || {})[pid]) || {})[m] || {}; if (r.comp) irArqAbre(r.comp); }, true);
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-atcomp]"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const [pid, m, id] = b.dataset.atcomp.split("|"), r = (((eqDados().pag || {})[pid]) || {})[m] || {}, a = (r.at || []).find(x => x.id === id); if (a && a.comp) irArqAbre(a.comp); }, true);
 let avHold = null;
@@ -4463,12 +4466,13 @@ function prestHist(p) {
     return `<div class="pheditor">${m ? `<b>Pagamento de ${esc(monthLong(m))}</b>` : `<label>Mês do pagamento<input type="month" data-phf="m" value="${esc(addMonth(curMonth(), -1))}"></label>`}
       <div class="phrow">${sessao ? `<label>Atendimentos${m ? " (" + esc(monthLong(prestRef(p, m))) + ")" : ""}<input type="number" min="0" max="99" inputmode="numeric" data-phf="n" value="${esc(String(nAtual))}"></label>` : ""}
       <label>Valor depositado (R$)<input type="number" min="0" step="0.01" inputmode="decimal" data-phf="v" value="${m && r.valor != null && r.valor !== "" ? esc(String(r.valor)) : ""}" placeholder="${m ? esc(BRL_RAW.format(prestValorCalc(p, m))) : "calculado"}"></label></div>
-      <div class="phbtns"><button class="btn small primary" type="button" data-phsalva="${esc(m || "")}">Salvar</button><button class="btn small" type="button" data-phcancel="1">Cancelar</button>${m ? `<button class="docmore phdel" type="button" data-phdel="${esc(m)}">Excluir este pagamento</button>` : ""}</div></div>`; };
+      <label class="phcompl">${r.comp && r.comp.fid ? "Trocar comprovante (atual: " + esc(r.comp.nome || "arquivo") + ")" : "Comprovante de pagamento (foto ou PDF)"}<input type="file" accept="image/*,application/pdf,.pdf" data-phcomp="1"></label>
+      <div class="phbtns"><button class="btn small primary" type="button" data-phsalva="${esc(m || "")}">Salvar</button><button class="btn small" type="button" data-phcancel="1">Cancelar</button>${m ? `<button class="docmore phdel" type="button" data-phdel="${esc(m)}">Desmarcar como pago</button>` : ""}</div></div>`; };
   const linhas = meses.map(m => {
     if (ed && ed.m === m) return `<li class="phedit">${editor(m)}</li>`;
     const ref = prestRef(p, m), n = +prestMes(p, ref).n || 0, v = p.cobranca === "semanal" || prestCada(p) ? prestPago(p, m) : prestValorMes(p, m), manual = pag[m].valor != null && pag[m].valor !== "";
     const aberto = !!(EQUI.hOpen || {})[p.id + "|" + m];
-    return `<li data-phold="${esc(m)}" data-phtoggle="${esc(m)}" class="${aberto ? "phaberto" : ""}" title="Toque para ver os pagamentos · segure 3 segundos para editar"><span class="phm">${esc(mesCap(sessao && !prestCada(p) ? ref : m))}</span><span class="phn">${prestCada(p) ? (() => { const at = prestAt(p, m), k = at.length ? at.filter(x => x.pago).length : n; return k + (k === 1 ? " atendimento" : " atendimentos") + (at.length ? (k === 1 ? " pago" : " pagos") : ""); })() : sessao ? n + (n === 1 ? " atendimento" : " atendimentos") + (ref !== m ? " · pago em " + esc(monthLong(m).split(" ")[0]) : "") : p.cobranca === "semanal" ? (() => { const ws = prestSemanas(p, m), pg = ws.filter(d => (pag[m].sem || {})[d]).length; return pg + " de " + ws.length + " semanas"; })() : "mensalidade"}</span><span class="phv num">${BRL.format(v)}</span><span class="phr">${pag[m].anexo ? `<a class="vtag ok anexo" href="https://drive.google.com/file/d/${esc(pag[m].anexo.id)}/view" target="_blank" rel="noopener" title="${esc(pag[m].anexo.n || "Recibo")}">recibo ↗</a>` : pag[m].recibo ? '<span class="vtag ok">recibo</span>' : '<span class="vtag">sem recibo</span>'}</span>${aberto ? prestDet(p, m) : ""}</li>`;
+    return `<li data-phold="${esc(m)}" data-phtoggle="${esc(m)}" class="${aberto ? "phaberto" : ""}" title="Toque para ver os pagamentos · segure 3 segundos para editar"><span class="phm">${esc(mesCap(sessao && !prestCada(p) ? ref : m))}</span><span class="phn">${prestCada(p) ? (() => { const at = prestAt(p, m), k = at.length ? at.filter(x => x.pago).length : n; return k + (k === 1 ? " atendimento" : " atendimentos") + (at.length ? (k === 1 ? " pago" : " pagos") : ""); })() : sessao ? n + (n === 1 ? " atendimento" : " atendimentos") + (ref !== m ? " · pago em " + esc(monthLong(m).split(" ")[0]) : "") : p.cobranca === "semanal" ? (() => { const ws = prestSemanas(p, m), pg = ws.filter(d => (pag[m].sem || {})[d]).length; return pg + " de " + ws.length + " semanas"; })() : "mensalidade"}</span><span class="phv num">${BRL.format(v)}</span><span class="phr">${pag[m].comp && pag[m].comp.fid ? `<button type="button" class="avarq ok atcompb" data-mcomp="${esc(p.id + "|" + m)}" title="Abrir comprovante">🧾 comprovante</button>` : pag[m].anexo ? `<a class="vtag ok anexo" href="https://drive.google.com/file/d/${esc(pag[m].anexo.id)}/view" target="_blank" rel="noopener" title="${esc(pag[m].anexo.n || "Recibo")}">recibo ↗</a>` : pag[m].recibo ? '<span class="vtag ok">recibo</span>' : '<span class="vtag">sem recibo</span>'}</span>${aberto ? prestDet(p, m) : ""}</li>`;
   }).join("");
   const total = meses.reduce((t, m) => t + (p.cobranca === "semanal" || prestCada(p) ? prestPago(p, m) : prestValorMes(p, m)), 0);
   return `<div class="phist">${foldHead(k, "Histórico de pagamentos", meses.length ? meses.length + (meses.length === 1 ? " pagamento" : " pagamentos") + " · " + BRL.format(total) : "nenhum ainda").replace(/aria-expanded="(true|false)"/, `aria-expanded="${aberto}"`)}
@@ -5004,7 +5008,7 @@ document.addEventListener("click", ev => {
     }
     if (ds.phnovo) { EQUI.hEdit = {pid: a.id, m: ""}; return render(); }
     if (ds.phcancel) { EQUI.hEdit = null; return render(); }
-    if (ds.phdel != null) { eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); const r = Object.assign({}, eq.pag[a.id][ds.phdel]); delete r.pago; delete r.valor; eq.pag[a.id][ds.phdel] = r; EQUI.hEdit = null; toast("Pagamento excluído do histórico."); return empSalva(); }
+    if (ds.phdel != null) { eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); const r = Object.assign({}, eq.pag[a.id][ds.phdel]); delete r.pago; delete r.valor; eq.pag[a.id][ds.phdel] = r; EQUI.hEdit = null; toast("Pagamento desmarcado; saiu do histórico."); return empSalva(); }
     if (ds.phsalva != null) {
       const card = t.closest("[data-pid]"), f = k => { const el = card.querySelector(`[data-phf="${k}"]`); return el ? el.value.trim() : null; };
       const p = (eq.pessoas || []).find(x => x.id === a.id) || {}, mm = ds.phsalva || f("m");
@@ -5013,7 +5017,9 @@ document.addEventListener("click", ev => {
       const r = Object.assign({}, eq.pag[a.id][mm], {pago: true}), v = f("v"); if (v === "" || v == null) delete r.valor; else r.valor = +v.replace(",", ".");
       eq.pag[a.id][mm] = r;
       const n = f("n"); if (n != null && n !== "" && p.cobranca === "sessao") { const rm = prestRef(p, mm); eq.pag[a.id][rm] = Object.assign({}, eq.pag[a.id][rm], {n: Math.max(0, +n)}); }
-      EQUI.hEdit = null; STATE.fold = Object.assign({}, STATE.fold, {["ph:" + a.id]: true}); toast("Pagamento salvo."); return empSalva();
+      const fi = card.querySelector("[data-phcomp]"), arq = fi && fi.files && fi.files[0], fim = () => { EQUI.hEdit = null; STATE.fold = Object.assign({}, STATE.fold, {["ph:" + a.id]: true}); toast(arq ? "Pagamento salvo com comprovante." : "Pagamento salvo."); return empSalva(); };
+      if (arq) { t.disabled = true; t.textContent = "Enviando…"; const pid = a.id; arqSobe(arq).then(meta => { const eq3 = eqDados(); eq3.pag = Object.assign({}, eq3.pag); eq3.pag[pid] = Object.assign({}, eq3.pag[pid]); eq3.pag[pid][mm] = Object.assign({}, eq3.pag[pid][mm], {comp: meta, recibo: true}); fim(); }).catch(er => { toast((er.message || "Não consegui enviar o comprovante.") + " O pagamento foi salvo sem ele."); fim(); }); return; }
+      return fim();
     }
     if (ds.prestant) { const ma = addMonth(m, -1); eq.pag = Object.assign({}, eq.pag); eq.pag[a.id] = Object.assign({}, eq.pag[a.id]); eq.pag[a.id][ma] = Object.assign({}, eq.pag[a.id][ma], {pago: true}); return empSalva(); }
     return;
