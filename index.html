@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v286"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v287"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4813,7 +4813,7 @@ function eqForm() {
 }
 function renderEquipe(v) {
   const ps = eqPessoas(), mes = curMonth();
-  const clt = ps.filter(p => p.tipo === "clt" && p.ativo), prest = ps.filter(p => p.tipo === "terceiro" && p.ativo !== false), contas = ps.filter(p => p.tipo === "conta" && p.ativo !== false), inat = ps.filter(p => p.tipo === "clt" ? !p.ativo : p.ativo === false);
+  const clt = ps.filter(p => p.tipo === "clt" && p.ativo), prest = ps.filter(p => p.tipo === "terceiro" && p.ativo !== false).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", {sensitivity: "base"})), contas = ps.filter(p => p.tipo === "conta" && p.ativo !== false), inat = ps.filter(p => p.tipo === "clt" ? !p.ativo : p.ativo === false);
   const custoCt = contas.reduce((t, p) => t + (ctValor(p, mes) || 0) + ctExtrasV(p, mes), 0);
   const custoClt = clt.reduce((t, p) => t + (+empDados(p.id).salario || 0), 0), custoPrest = prest.reduce((t, p) => t + prestValorMes(p, mes), 0);
   const head = "";
