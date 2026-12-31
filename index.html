@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v270"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v271"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -841,6 +841,8 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .eqres2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.eqres2>.panel{margin:0}@media (max-width:820px){.eqres2{grid-template-columns:1fr}}
 .sf-tipo{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--line);margin-bottom:12px}.sf-tipo button{flex:1;border:0;border-radius:9px;padding:9px 8px;font:inherit;font-weight:600;background:transparent;color:inherit;cursor:pointer}.sf-tipo button.on{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .sf-novo{border:1px dashed var(--line);border-radius:12px;padding:12px}
+.servform .avgrava{flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;font-size:12px;font-weight:500;color:var(--muted);margin:-6px 0 -8px;cursor:pointer}.servform .avgrava input{width:16px;height:16px;margin:0;accent-color:var(--accent,#2b50d8)}
+.servform .sf-btns .btn{white-space:nowrap;min-width:0}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1661,14 +1663,14 @@ async function arqSobe(f) {
   return {fid, n, nome: f.name, tipo, tam: f.size, em: todayISO()};
 }
 const avuLista = () => (eqDados().avulsas || []);
-const avuCampos = () => `<label class="sf-full">Para quem<input id="avN" list="avNomes" autocomplete="off" placeholder="nome da pessoa ou empresa"></label><datalist id="avNomes">${(eqDados().pessoas || []).filter(p => p.tipo === "terceiro" && p.ativo !== false).map(p => `<option value="${esc(p.nome)}">`).join("")}</datalist>
+const avuCampos = () => `<label class="sf-full avgrava" title="Guarda nome, Pix, favorecido e valor na lista de profissionais, para vir preenchido da próxima vez"><input type="checkbox" id="avGrava" checked><span>Gravar dados</span></label><label class="sf-full">Para quem<input id="avN" list="avNomes" autocomplete="off" placeholder="nome da pessoa ou empresa"></label><datalist id="avNomes">${(eqDados().pessoas || []).filter(p => p.tipo === "terceiro" && p.ativo !== false).map(p => `<option value="${esc(p.nome)}">`).join("")}</datalist>
     <label class="sf-full">Chave Pix<input id="avP" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"></label>
     <label class="sf-full">Favorecido do Pix<input id="avF2" placeholder="nome de quem recebe, se não for o mesmo"></label>
     <label>Valor (R$)<input id="avV" inputmode="decimal" placeholder="0,00"></label>
     <label>Vencimento<input id="avD" type="date"></label>
     <label class="sf-full">O que é<input id="avT" placeholder="ex.: conserto do portão, frete, presente"></label>
     <label class="sf-full">Cobrança ou recibo do valor (foto ou PDF, opcional)<input id="avF" type="file" accept="image/*,application/pdf,.pdf"></label>
-    <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn" type="button" data-avgrava="1" title="Guarda nome, Pix e valor como profissional, para vir preenchido da próxima vez">Gravar dados</button><button class="btn primary" type="button" data-avsalva="1">Salvar conta avulsa</button></div>`;
+    <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn primary" type="button" data-avsalva="1">Salvar</button></div>`;
 const avuData = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
 function avulsasHTML() {
   const L = avuLista(), ab = L.filter(a => !a.pago).sort((a, b) => (a.venc || "9").localeCompare(b.venc || "9")), pg = L.filter(a => a.pago).sort((a, b) => (b.pagoEm || "").localeCompare(a.pagoEm || "")), hoje = todayISO();
@@ -1718,6 +1720,11 @@ document.addEventListener("click", async e => {
     const fi = document.getElementById("avF"), f = fi && fi.files[0];
     t.disabled = true; t.textContent = f ? "Enviando arquivo…" : "Salvando…";
     try { if (f) item.anexo = await arqSobe(f); } catch (er) { toast((er.message || "Não consegui enviar o arquivo") + " A conta foi salva sem o arquivo."); }
+    const gr = document.getElementById("avGrava");
+    if (gr && gr.checked) { const eqg = eqDados(); eqg.pessoas = (eqg.pessoas || []).slice(); const dados = {nome, servico: item.desc, pix: item.pix, pixNome: item.pixNome, valor};
+      const i = eqg.pessoas.findIndex(x => x.tipo === "terceiro" && (x.nome || "").trim().toLowerCase() === nome.toLowerCase());
+      if (i >= 0) eqg.pessoas[i] = Object.assign({}, eqg.pessoas[i], {ativo: true}, Object.fromEntries(Object.entries(dados).filter(([k, v]) => v)));
+      else eqg.pessoas.push(Object.assign({id: "q" + uid(), tipo: "terceiro", ativo: true, criado: curMonth(), criadoPor: devQuem(), criadoEm: Date.now(), cobranca: "sessao", ref: "cada", dia: null, diaSem: 5}, dados)); }
     const eq = eqDados(); eq.avulsas = (eq.avulsas || []).concat(item); EQUI.servForm = false; toast("Conta avulsa registrada."); return empSalva();
   }
 });
