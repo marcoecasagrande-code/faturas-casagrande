@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v299"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v300"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -858,6 +858,8 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 body.inmod #cotBox,body.inmod #newsBtn,body.inmod #modAtual{display:none!important}body.inmod .voltarbar{grid-template-columns:auto;justify-content:start}
 .servmodal{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top,0px) 0 0}.servmodalin{width:min(640px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.35)}.servmodalhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.servmodalhd b{font-size:17px}.servmodal .servpanel{margin:0}@media (min-width:700px){.servmodal{align-items:center}.servmodalin{border-radius:18px}}body.modalab{overflow:hidden}
 body.inmod #voltarBar{display:none!important}.voltarmini{flex:none;width:36px;height:36px;margin-right:-2px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--orange);display:inline-grid;place-items:center;cursor:pointer;padding:0}.voltarmini svg{width:20px;height:20px}.voltarmini[hidden]{display:none}
+.atrow{grid-template-columns:minmax(0,1fr) auto auto auto}.atrow .avrn small{display:block;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atrow .avpg{height:32px;padding:0 10px 0 6px}
+@media (max-width:520px){.atrow{grid-template-columns:auto 1fr auto;grid-template-areas:"n n p" "d v p"}.atrow .avrn{grid-area:n}.atrow .avrd{grid-area:d}.atrow .avrv{grid-area:v}.atrow .avpg{grid-area:p;align-self:center}}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1706,8 +1708,11 @@ function avulsasHTML() {
     ${a.pix ? `<div class="pixrow"><span class="vtag pix">PIX</span><span class="num">${esc(a.pix)}</span>${a.pixNome ? `<span class="note">${esc(a.pixNome)}</span>` : ""}<button class="docmore" type="button" data-avpix="${esc(a.id)}">copiar</button></div>` : ""}
     <div class="avbtns">${arqBtn(a, "anexo", "📄", "Cobrança")}${AVU.enviando === a.id ? `<span class="note">Enviando…</span>` : `<button class="avpg${a.pago ? " on" : ""}" type="button" data-avpagotg="${esc(a.id)}" aria-pressed="${!!a.pago}" title="Segure 2 segundos"><span class="ck" aria-hidden="true">${a.pago ? "✓" : ""}</span>Pago</button>${a.comp ? arqBtn(a, "comp", "🧾", "Comprovante") : `<button class="btn small" type="button" data-avpagocomp="${esc(a.id)}">🧾 Anexar comprovante</button>`}`}${a.anexo ? "" : `<button class="docmore" type="button" data-avcob="${esc(a.id)}">📎 anexar cobrança</button>`}${a.pago && a.comp ? `<button class="docmore" type="button" data-avenvia="${esc(a.id)}">📤 enviar</button>` : ""}<button class="docmore" type="button" data-avrm="${esc(a.id)}">excluir</button></div></div>`;
   const form = "";
-  return `<div class="docsec eqhold" data-eqhold="avulsa" title="Segure 3 s para registrar">Contas avulsas</div>${form}
-  ${ab.length ? `<div class="docgrid g2">${ab.map(card).join("")}</div>` : `<p class="note" style="margin:0 0 8px">Nenhuma conta avulsa a pagar.</p>`}
+  return `<div class="docsec eqhold" data-eqhold="avulsa" title="Segure 3 s para registrar">A pagar</div>${form}
+  ${(() => { const eq = eqDados(), ats = [], lim = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10); (eq.pessoas || []).filter(x => x.tipo === "terceiro" && x.ativo !== false).forEach(pp => Object.entries((eq.pag || {})[pp.id] || {}).forEach(([m, r]) => ((r && r.at) || []).forEach(x => { if (!x.pago && (x.d || "") >= lim) ats.push({pp, m, x}); })));
+    ats.sort((a, b) => (a.x.d || "").localeCompare(b.x.d || ""));
+    return ats.length ? `<div class="panel avpagas atpend"><ul class="avlist">${ats.map(({pp, m, x}) => `<li class="avrow atrow"><span class="avrn">${esc(pp.nome)}<small class="note">${esc(x.obs || pp.servico || "serviço")}${x.criadoPor ? " · por " + esc(x.criadoPor) : ""}</small></span><span class="avrd num">${esc((x.d || "").slice(8, 10) + "/" + (x.d || "").slice(5, 7))}</span><span class="avrv num">${BRL.format(+x.v || 0)}</span><button class="avpg" type="button" data-avpagotg="${esc("at:" + pp.id + ":" + m + ":" + x.id)}" title="Segure 2 segundos"><span class="ck" aria-hidden="true"></span>Pago</button></li>`).join("")}</ul></div>` : ""; })()}
+  ${ab.length ? `<div class="docgrid g2">${ab.map(card).join("")}</div>` : ""}
   ${pg.length ? (() => { const ver = AVU.todas ? pg : pg.slice(0, 8);
     return `<div class="panel avpagas">
     <ul class="avlist">${ver.map(a => AVU.aberta === a.id || AVU.edit === a.id || AVU.rm === a.id ? `<li class="avlopen">${card(a)}</li>` : `<li class="avrow avhold" data-avid="${esc(a.id)}" data-avabre="1" title="Segure 2 segundos para abrir"><span class="avrn">${esc(a.nome)}</span><span class="avrd num">${avuData(a.pagoEm).slice(0, 5)}</span><span class="avrv num">${BRL.format(+a.valor || 0)}</span><span class="avrs">✓ Pago</span><button type="button" class="empchev avchev" data-avabrir="${esc(a.id)}" aria-expanded="false" aria-label="Abrir os dados de ${esc(a.nome)}" title="Abrir"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></li>`).join("")}</ul>
@@ -1784,6 +1789,9 @@ document.addEventListener("click", async e => {
   if (ds.avfecha) { AVU.aberta = null; return render(); }
   if (ds.avabrir) { AVU.aberta = ds.avabrir; AVU.edit = null; return render(); }
   if (ds.avtodas) { AVU.todas = !AVU.todas; return render(); }
+  if (ds.avpagotg && ds.avpagotg.startsWith("at:")) { if (AVPG.feito !== ds.avpagotg) { if (Date.now() - (AVPG.ign || 0) < 4000) return; return toast("Segure 2 segundos para marcar como pago."); } AVPG.feito = null;
+    const [, pid, m, xid] = ds.avpagotg.split(":"), eq = eqDados(); eq.pag = Object.assign({}, eq.pag); eq.pag[pid] = Object.assign({}, eq.pag[pid]); const r = Object.assign({}, eq.pag[pid][m]);
+    r.at = (r.at || []).map(x => x.id === xid ? Object.assign({}, x, {pago: true, pagoEm: todayISO(), pagoPor: devQuem() || "Alguém"}) : x); eq.pag[pid][m] = r; toast("Marcado como pago."); return empSalva(); }
   if (ds.avpagotg && a) { if (AVPG.feito !== a.id) { if (Date.now() - (AVPG.ign || 0) < 4000) return; return toast("Segure 2 segundos para " + (a.pago ? "desmarcar." : "marcar como pago.")); } AVPG.feito = null; const on = !a.pago; avuMuda(a.id, () => on ? {pago: true, pagoEm: todayISO(), pagoPor: devQuem() || "Alguém"} : {pago: false, pagoEm: null}); toast(on ? "Conta marcada como paga." : "Pagamento desmarcado."); return empSalva(); }
   if (ds.aesalva) { const g = id => ((document.getElementById(id) || {}).value || "").trim(), nome = g("aeN"), valor = parseMoeda(g("aeV"));
     if (!nome) return toast("Escreva para quem é o pagamento."); if (!(valor > 0)) return toast("Escreva o valor.");
