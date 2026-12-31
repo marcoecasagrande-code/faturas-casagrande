@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v276"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v277"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -1705,7 +1705,9 @@ function avulsasHTML() {
 document.addEventListener("change", e => {
   const t = e.target; if (!t || !t.id) return;
   if (t.id === "svP") { if (t.value === "__novo") { EQUI.servNovo = true; render(); setTimeout(() => { const i = document.getElementById("ntN"); if (i) i.focus(); }, 50); return; }
-    EQUI.servSel = t.value; const p = eqPessoas().find(q => q.id === t.value), v = document.getElementById("svV"); if (v) v.value = p && p.valor ? numIn(p.valor) : ""; }
+    const era = String(EQUI.servSel || "").startsWith("clt:"); EQUI.servSel = t.value; if (era || t.value.startsWith("clt:")) return render();
+    const p = eqPessoas().find(q => q.id === t.value), v = document.getElementById("svV"); if (v) v.value = p && p.valor ? numIn(p.valor) : ""; }
+  if (t.id === "svK") { EQUI.servK = t.value; const keep = ["svD", "svV", "svT"].map(i => (document.getElementById(i) || {}).value); render(); ["svD", "svV", "svT"].forEach((i, n) => { const el = document.getElementById(i); if (el && keep[n]) el.value = keep[n]; }); }
   if (t.id === "avN") { const p = eqPessoas().find(q => q.tipo === "terceiro" && (q.nome || "").trim().toLowerCase() === t.value.trim().toLowerCase()); if (!p) return;
     const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; }; put("avP", p.pix); put("avF2", p.pixNome); put("avV", p.valor ? numIn(p.valor) : ""); put("avT", p.servico); }
 });
@@ -4193,7 +4195,7 @@ function empregadaPanel(e) {
         return `<div class="empbox"><h3>Pagamentos</h3>${corpo || '<p class="note" style="margin:4px 0 6px">✓ Tudo em dia. Os pagamentos ficam no histórico abaixo.</p>'}${nPago ? `<p class="note" style="margin:8px 0 0;font-size:12px">${nPago} pago${nPago > 1 ? "s" : ""}${mostra ? "" : nPago > 1 ? " (foram para o histórico)" : " (foi para o histórico)"} · <button class="docmore" type="button" data-pgver="${esc(e.id)}">${mostra ? "esconder pagos" : "mostrar pagos"}</button></p>` : ""}`; })()}</div>
       <div class="empbox"><h3>Férias</h3>${ferias}</div>
       <div class="empbox"><h3>Afastamentos</h3>${afast}</div>
-      ${adiantBox(e, E)}
+      ${adiantBox(e, E)}${extrasBox(e, E)}
       ${vtBox(e, E)}
       <div class="empbox"><h3>13º salário ${ano}</h3>
         <label class="empchk"><input type="checkbox" data-emp13="p1" ${d13.p1 ? "checked" : ""}><span><b>1ª parcela${!d13.p1 && hoje > new Date(ano, 10, 30, 23) ? ' <span class="vtag bad">atrasada</span>' : ""}</b><small>até 30/11${sal ? " · " + BRL.format(sal / 2) : ""}</small></span></label>
@@ -4234,6 +4236,10 @@ function vtBox(e, E) {
 }
 function fmtMoeda(n) { return (+n || 0).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
 function parseMoeda(t) { t = String(t || "").replace(/[^\d,.-]/g, ""); if (!t) return null; if (t.includes(",")) t = t.replace(/\./g, "").replace(",", "."); else if ((t.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(t)) t = t.replace(/\./g, ""); const v = +t; return isFinite(v) ? Math.round(v * 100) / 100 : null; }
+function extrasBox(e, E) {
+  const L = (E.extras || []).slice().sort((a, b) => (b.data || "").localeCompare(a.data || "")); if (!L.length) return "";
+  return `<div class="empbox"><h3>Pagamentos extras</h3><ul class="phlist">${L.slice(0, 12).map(x => EQUI.exConf === x.id ? `<li class="docrmconf"><span>Excluir o extra de <b>${BRL.format(+x.valor || 0)}</b>?</span><button class="btn small primary" type="button" data-exdel="${esc(x.id)}">Sim</button><button class="btn small" type="button" data-exno="1">Não</button></li>` : `<li><span class="phm">${esc((x.data || "").slice(8, 10) + "/" + (x.data || "").slice(5, 7))} · ${BRL.format(+x.valor || 0)}</span><span class="phn">${esc(x.desc || "extra")}</span><span class="adacts"><button type="button" class="adpago${x.pago ? " ok" : ""}" data-expago="${esc(x.id)}">${x.pago ? "✓ Pago" : "Pago"}</button><button class="docmore" type="button" data-exask="${esc(x.id)}">excluir</button></span></li>`).join("")}</ul></div>`;
+}
 function adiantBox(e, E) {
   const L = (E.adiant || []).slice().sort((a, b) => (b.data || "").localeCompare(a.data || "")), m = curMonth(), conf = EQUI.adConf;
   const hoje = new Date(), iniPad = addMonth(m, 1);
@@ -4334,6 +4340,7 @@ function eqResumo(clt, prest, mx) {
     itens.push({dia: 1, nome: nm, o: "Salário de " + monthLong(ma).split(" ")[0] + " · 2ª metade" + (ad ? " (já com descontos de " + BRL_RAW.format(ad) + ")" : ""), v: Math.max(0, sal / 2 - ad), pago: !!pg.sal1, pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "sal1"}, pend: sal ? "" : "falta o salário"});
     itens.push({dia: 7, nome: nm, o: "DAE + FGTS do eSocial (" + monthLong(ma) + ")", v: null, pago: !!(pg.dae && pg.fgts), pix: ""});
     if (vi) itens.push({dia: 1, nome: nm, o: "Vale-transporte · " + (vi.fixo ? "fixo mensal" : vi.dias + " dias"), v: vi.v, pago: !!pg.vt, pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "vt"}});
+    (E.extras || []).filter(x => (x.data || "").slice(0, 7) === m).forEach(x => itens.push({dia: +x.data.slice(8, 10), nome: nm, o: "Pagamento extra" + (x.desc ? " · " + x.desc : ""), v: +x.valor || 0, pago: !!x.pago, pix: E.pix, pixNome: E.pixNome}));
     itens.push({dia: 15, nome: nm, o: "Salário de " + monthLong(m).split(" ")[0] + " · 1ª metade (adiantamento)", v: sal / 2, pago: !!pg.sal2, pix: E.pix, pixNome: E.pixNome, ref: {eid: p.id, k: "sal2"}}); });
   prest.forEach(p => { const r = prestMes(p, m), ref = prestRef(p, m), n = +prestMes(p, ref).n || 0;
     if (prestCada(p)) { prestAt(p, m).forEach(x => itens.push({dia: +x.d.slice(8, 10), nome: p.nome, o: (p.servico || "Serviço") + " · atendimento de " + x.d.slice(8, 10) + "/" + x.d.slice(5, 7) + "/" + x.d.slice(0, 4), v: +x.v || 0, pago: !!x.pago, pix: p.pix, pixNome: p.pixNome})); return; }
@@ -4660,7 +4667,16 @@ function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(
   const nome = id => { const p = (eq.pessoas || []).find(q => q.id === id); return p ? p.nome : "profissional"; };
   const tipo = EQUI.servTipo === "avulsa" ? "avulsa" : "prest";
   const escolha = `<div class="sf-tipo" role="tablist"><button type="button" role="tab" class="${tipo === "prest" ? "on" : ""}" data-svtipo="prest" aria-selected="${tipo === "prest"}">Profissional</button><button type="button" role="tab" class="${tipo === "avulsa" ? "on" : ""}" data-svtipo="avulsa" aria-selected="${tipo === "avulsa"}">Conta avulsa</button></div>`;
-  const sel = pres.find(p => p.id === EQUI.servSel) || pres[0];
+  const clts = (eq.pessoas || []).filter(p => p.tipo === "clt" && p.ativo !== false);
+  const opcs = pres.map(p => ({v: p.id, n: p.nome, t: p.servico || "", p})).concat(clts.map(p => ({v: "clt:" + p.id, n: p.nome, t: "funcionária", p}))).sort((a, b) => a.n.localeCompare(b.n, "pt-BR", {sensitivity: "base"}));
+  const selO = opcs.find(o => o.v === EQUI.servSel) || opcs[0], sel = selO && !selO.v.startsWith("clt:") ? selO.p : null, selClt = selO && selO.v.startsWith("clt:") ? selO.p : null, k = EQUI.servK === "extra" ? "extra" : "adiant";
+  const cltCampos = `<label class="sf-full">Lançamento<select id="svK"><option value="adiant"${k === "adiant" ? " selected" : ""}>Adiantamento · desconta</option><option value="extra"${k === "extra" ? " selected" : ""}>Pagamento extra · não desconta</option></select></label>
+    <label>Data<input id="svD" type="date" value="${todayISO()}"></label>
+    <label>Valor (R$)<input id="svV" inputmode="decimal" placeholder="0,00"></label>
+    ${k === "adiant" ? `<label class="sf-full">Descontar no dia 1º de<input id="svM" type="month" value="${addMonth(curMonth(), 1)}"></label>` : ""}
+    <label class="sf-full">${k === "adiant" ? "Motivo" : "O que foi"}<input id="svT" placeholder="${k === "adiant" ? "ex.: vale, empréstimo, compra" : "ex.: diária extra, hora extra, reembolso"}"></label>
+    ${k === "extra" ? `<label class="sf-full sf-chk"><input type="checkbox" id="svPg"><span>Já foi pago</span></label>` : ""}
+    <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn primary" type="button" data-svsalva="1">Salvar</button></div>`;
   const novoT = `<div class="servform sf-novo"><b class="sf-full">Novo profissional</b>
     <label class="sf-full">Nome<input id="ntN" placeholder="profissional ou empresa"></label>
     <label class="sf-full">Serviço<input id="ntS" placeholder="ex.: banho e tosa, diarista, aula"></label>
@@ -4669,13 +4685,13 @@ function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(
     <label>Valor (R$)<input id="ntV" inputmode="decimal" placeholder="0,00"></label>
     <label class="sf-full">Cobrança<select id="ntC"><option value="cada">Paga a cada atendimento</option><option value="sessao">Soma no mês, paga no mês seguinte</option><option value="mensal">Valor fixo por mês</option></select></label>
     <div class="sf-full sf-btns"><button class="btn" type="button" data-ntcancela="1">Cancelar</button><button class="btn primary" type="button" data-ntsalva="1">Salvar profissional</button></div></div>`;
-  const form = EQUI.servForm && tipo === "avulsa" ? `<div class="servform">${avuCampos()}</div>` : EQUI.servForm && (EQUI.servNovo || !pres.length) ? novoT : EQUI.servForm ? `<div class="servform">
-    <label class="sf-full">Profissional<select id="svP">${pres.map(p => `<option value="${esc(p.id)}"${sel && p.id === sel.id ? " selected" : ""}>${esc(p.nome)}${p.servico ? " · " + esc(p.servico) : ""}</option>`).join("")}<option value="__novo">+ Cadastrar novo profissional</option></select></label>
+  const form = EQUI.servForm && tipo === "avulsa" ? `<div class="servform">${avuCampos()}</div>` : EQUI.servForm && (EQUI.servNovo || !opcs.length) ? novoT : EQUI.servForm ? `<div class="servform">
+    <label class="sf-full">Profissional<select id="svP">${opcs.map(o => `<option value="${esc(o.v)}"${selO && o.v === selO.v ? " selected" : ""}>${esc(o.n)}${o.t ? " · " + esc(o.t) : ""}</option>`).join("")}<option value="__novo">+ Cadastrar novo profissional</option></select></label>${selClt ? cltCampos + "</div>" : `
     <label>Data<input id="svD" type="date" value="${todayISO()}"></label>
     <label>Valor (R$)<input id="svV" inputmode="decimal" value="${sel && sel.valor ? esc(numIn(sel.valor)) : ""}" placeholder="0,00"></label>
     <label class="sf-full">O que foi feito<input id="svT" placeholder="ex.: banho e tosa, sessão, aula"></label>
     <label class="sf-full sf-chk"><input type="checkbox" id="svPg"><span>Já foi pago</span></label>
-    <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn primary" type="button" data-svsalva="1">Salvar serviço</button></div></div>` : "";
+    <div class="sf-full sf-btns"><button class="btn" type="button" data-svcancela="1">Cancelar</button><button class="btn primary" type="button" data-svsalva="1">Salvar serviço</button></div></div>`}` : "";
   const av = avisosNovos();
   return `${av.length ? `<div class="panel avisos"><b>Novidades</b><ul>${av.map(x => `<li>${x.txt}</li>`).join("")}</ul><button class="btn small" type="button" data-avisook="1">Ok, vi</button></div>` : ""}
   <div class="servbar"><button class="btn small primary" type="button" data-svnovo="1">+ Registrar serviço ou conta</button></div>${pushPode() && !pushLigado() ? `<div class="servbar"><button class="btn small" type="button" data-pushon="1">🔔 Ativar avisos neste celular</button></div>` : ""}${EQUI.servForm ? `<div class="panel servpanel">${escolha}${form}
@@ -4833,6 +4849,13 @@ document.addEventListener("click", ev => {
   if (ds.notifok) { try { Notification.requestPermission().then(() => render()); } catch (er) {} return; }
   if (ds.svsalva) {
     const g = id => (document.getElementById(id) || {}).value || "", pid = g("svP"); if (!pid) return toast("Escolha o profissional.");
+    if (pid.startsWith("clt:")) { const eid = pid.slice(4), E = empDados(eid), valor = parseMoeda(g("svV")), d = g("svD") || todayISO(), obs = g("svT").trim(), nm = (eqPessoas().find(q => q.id === eid) || {}).nome || "";
+      if (!(valor > 0)) return toast("Escreva o valor.");
+      if ((EQUI.servK || "adiant") === "adiant") { const ini = g("svM"); if (!/^\d{4}-\d{2}$/.test(ini)) return toast("Escolha o mês do desconto.");
+        E.adiant = (E.adiant || []).concat({id: "a" + uid(), data: d, valor, ini, parc: 1, obs, criadoPor: devQuem() || "Alguém", criadoEm: Date.now()}); EQUI.servForm = false; toast("Adiantamento de " + nm.split(" ")[0] + " registrado."); return empSalva(); }
+      const pg = !!(document.getElementById("svPg") || {}).checked;
+      E.extras = (E.extras || []).concat(Object.assign({id: "x" + uid(), data: d, valor, desc: obs, criadoPor: devQuem() || "Alguém", criadoEm: Date.now()}, pg ? {pago: true, pagoEm: todayISO()} : {}));
+      EQUI.servForm = false; toast("Pagamento extra de " + nm.split(" ")[0] + " registrado."); return empSalva(); }
     const eq = eqDados(), p = (eq.pessoas || []).find(q => q.id === pid), vt = g("svV").trim(), d = g("svD") || todayISO(), m = d.slice(0, 7);
     let v = vt ? +vt.replace(/\./g, "").replace(",", ".") : (p && +p.valor) || 0; if (!isFinite(v)) v = 0;
     eq.pag = Object.assign({}, eq.pag); eq.pag[pid] = Object.assign({}, eq.pag[pid]); const r = Object.assign({}, eq.pag[pid][m]);
@@ -4909,6 +4932,10 @@ document.addEventListener("click", ev => {
   const E = empDados(a.id), U = eqUi(a.id);
   if (ds.vtauto) { E.vtMes = Object.assign({}, E.vtMes); delete E.vtMes[ds.vtauto]; return empSalva(); }
   if (ds.adnovo) { EQUI.adForm = a.id; return render(); }
+  if (ds.expago) { E.extras = (E.extras || []).map(x => x.id === ds.expago ? (x.pago ? Object.assign({}, x, {pago: false, pagoEm: null}) : Object.assign({}, x, {pago: true, pagoEm: todayISO()})) : x); return empSalva(); }
+  if (ds.exask) { EQUI.exConf = ds.exask; return render(); }
+  if (ds.exno) { EQUI.exConf = null; return render(); }
+  if (ds.exdel) { E.extras = (E.extras || []).filter(x => x.id !== ds.exdel); EQUI.exConf = null; toast("Pagamento extra excluído."); return empSalva(); }
   if (ds.adcancel) { EQUI.adForm = EQUI.adEdit = null; return render(); }
   if (ds.adno) { EQUI.adConf = null; return render(); }
   if (ds.adpago) { const a = (E.adiant || []).find(x => x.id === ds.adpago); if (!a) return; if (a.pago) { delete a.pago; delete a.pagoEm; } else { a.pago = true; a.pagoEm = todayISO(); } E.adiant = (E.adiant || []).slice(); toast(a.pago ? "Adiantamento marcado como pago." : "Marcação de pago desfeita."); return empSalva(); }
