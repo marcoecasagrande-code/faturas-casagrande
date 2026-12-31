@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v262"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v263"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -835,6 +835,9 @@ ul.txlist .txdt{display:block;width:auto;font:500 14.5px/1.2 var(--f-body);color
 .compico.dico{min-width:44px;min-height:44px;justify-content:center}
 .modico{position:relative;display:inline-flex;flex:none}.regalert{position:absolute;top:-6px;right:-22px;display:inline-flex;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}.regalert[hidden]{display:none}.modsw button[data-mod] .regalert svg{width:22px!important;height:22px!important}
 .eqstrip{margin-top:18px}
+.avcard{display:grid;gap:8px}.avtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.avnome{display:grid;gap:2px;min-width:0}.avnome b{font-size:17px}.avnome small{color:var(--muted)}.avval{font-size:18px;white-space:nowrap}
+.avmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.avbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.avarq{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}.avarq.ok{border-color:#22a55a}
+.avcard .pixrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.avpagas .phlist li{flex-wrap:wrap;gap:6px 10px}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1644,6 +1647,70 @@ function atalhoAplica() {
   if (a === "servico") EQUI.servForm = true; else { EQUI.form = "conta"; EQUI.edit = EQUI.ctPre = null; }
   setTimeout(() => { const f = document.querySelector(a === "servico" ? ".servform" : '[data-eqf="nome"]'); if (f) { f.scrollIntoView({block: "center"}); if (a === "conta") f.focus(); } }, 80);
 }
+/* ---------- Contas avulsas: pagamento único a alguém (nome, Pix, valor), com o arquivo da cobrança e o comprovante ---------- */
+const AVU = {form: false, rm: null, enviando: null, pagasAbertas: false};
+async function arqSobe(f) {
+  const col = irArqCol(); if (!col) throw new Error("Entre com a conta da família para enviar arquivos.");
+  if (f.size > IRA.max) throw new Error("Arquivo grande demais (máximo 8 MB).");
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+  const fid = "a" + uid(), n = Math.max(1, Math.ceil(b64.length / IRA.pedaco)), tipo = f.type || (/\.pdf$/i.test(f.name) ? "application/pdf" : "");
+  for (let k = 0; k < n; k++) await col.doc(fid + "_" + k).set({nome: f.name, tipo, parte: k, de: n, b64: b64.slice(k * IRA.pedaco, (k + 1) * IRA.pedaco)});
+  return {fid, n, nome: f.name, tipo, tam: f.size, em: todayISO()};
+}
+const avuLista = () => (eqDados().avulsas || []);
+const avuData = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
+function avulsasHTML() {
+  const L = avuLista(), ab = L.filter(a => !a.pago).sort((a, b) => (a.venc || "9").localeCompare(b.venc || "9")), pg = L.filter(a => a.pago).sort((a, b) => (b.pagoEm || "").localeCompare(a.pagoEm || "")), hoje = todayISO();
+  const arqBtn = (a, k, ico, rot) => a[k] ? `<button type="button" class="avarq${k === "comp" ? " ok" : ""}" data-avver="${esc(a.id)}" data-avk="${k}" title="Abrir ${rot}">${ico}<span>${rot}</span></button>` : "";
+  const card = a => AVU.rm === a.id ? `<div class="panel avcard"><div class="docrmconf"><span>Excluir a conta avulsa de <b>${esc(a.nome)}</b>?</span><button class="btn small primary" type="button" data-avrmok="${esc(a.id)}">Excluir</button><button class="btn small" type="button" data-avrmno="1">Não</button></div></div>` : `<div class="panel avcard" data-avid="${esc(a.id)}">
+    <div class="avtop"><div class="avnome"><b>${esc(a.nome)}</b>${a.desc ? `<small>${esc(a.desc)}</small>` : ""}</div><b class="num avval">${BRL.format(+a.valor || 0)}</b></div>
+    <div class="avmeta">${a.venc ? `<span class="${a.venc < hoje ? "vtag bad" : "vtag"}">${a.venc < hoje ? "atrasada · " : "vence "}${avuData(a.venc)}</span>` : ""}${a.criadoPor ? `<span class="note">registrada por ${esc(a.criadoPor)}</span>` : ""}</div>
+    ${a.pix ? `<div class="pixrow"><span class="vtag pix">PIX</span><span class="num">${esc(a.pix)}</span><button class="docmore" type="button" data-avpix="${esc(a.id)}">copiar</button></div>` : ""}
+    <div class="avbtns">${arqBtn(a, "anexo", "📄", "Cobrança")}${AVU.enviando === a.id ? `<span class="note">Enviando…</span>` : `<button class="btn small primary" type="button" data-avpagocomp="${esc(a.id)}">🧾 Paguei · anexar comprovante</button><button class="btn small" type="button" data-avpago="${esc(a.id)}">Pago sem comprovante</button>`}${a.anexo ? "" : `<button class="docmore" type="button" data-avcob="${esc(a.id)}">📎 anexar cobrança</button>`}<button class="docmore" type="button" data-avrm="${esc(a.id)}">excluir</button></div></div>`;
+  const form = AVU.form ? `<div class="panel servpanel"><div class="servform">
+    <label class="sf-full">Para quem<input id="avN" placeholder="nome da pessoa ou empresa"></label>
+    <label class="sf-full">Chave Pix<input id="avP" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"></label>
+    <label>Valor (R$)<input id="avV" inputmode="decimal" placeholder="0,00"></label>
+    <label>Vencimento<input id="avD" type="date"></label>
+    <label class="sf-full">O que é<input id="avT" placeholder="ex.: conserto do portão, frete, presente"></label>
+    <label class="sf-full">Cobrança ou recibo do valor (foto ou PDF, opcional)<input id="avF" type="file" accept="image/*,application/pdf,.pdf"></label>
+    <div class="sf-full sf-btns"><button class="btn" type="button" data-avcancela="1">Cancelar</button><button class="btn primary" type="button" data-avsalva="1">Salvar conta</button></div></div></div>` : "";
+  return `<div class="docsec eqhold" data-eqhold="avulsa" title="Segure 3 s para registrar">Contas avulsas</div>${form}
+  ${ab.length ? `<div class="docgrid g2">${ab.map(card).join("")}</div>` : AVU.form ? "" : `<p class="note" style="margin:0 0 8px">Nenhuma conta avulsa a pagar.</p>`}
+  ${AVU.form ? "" : `<div class="servbar"><button class="btn small" type="button" data-avnovo="1">+ Registrar conta avulsa</button></div>`}
+  ${pg.length ? `<div class="panel avpagas"><button type="button" class="foldhead" data-avpagas="1" aria-expanded="${AVU.pagasAbertas}"><span><h2>Avulsas pagas</h2><span class="note">${pg.length} · ${BRL.format(pg.reduce((t, a) => t + (+a.valor || 0), 0))}</span></span></button>${AVU.pagasAbertas ? `<ul class="phlist">${pg.map(a => `<li><span class="phm">${esc(a.nome)}${a.desc ? ` <small class="note">${esc(a.desc)}</small>` : ""}</span><span class="phn">pago em ${avuData(a.pagoEm)}</span><span class="num">${BRL.format(+a.valor || 0)}</span>${arqBtn(a, "anexo", "📄", "Cobrança")}${arqBtn(a, "comp", "🧾", "Comprovante")}${a.comp ? "" : `<button class="docmore" type="button" data-avpagocomp="${esc(a.id)}">anexar comprovante</button>`}</li>`).join("")}</ul>` : ""}</div>` : ""}`;
+}
+const avuIn = document.createElement("input"); avuIn.type = "file"; avuIn.accept = "image/*,application/pdf,.pdf"; avuIn.hidden = true; document.body.appendChild(avuIn);
+function avuMuda(id, f) { const eq = eqDados(); eq.avulsas = (eq.avulsas || []).map(a => a.id === id ? Object.assign({}, a, f(a)) : a); }
+avuIn.addEventListener("change", async () => {
+  const f = avuIn.files[0], id = avuIn.dataset.id, k = avuIn.dataset.k; avuIn.value = ""; if (!f || !id) return;
+  AVU.enviando = id; render();
+  try { const meta = await arqSobe(f); avuMuda(id, a => k === "comp" ? {comp: meta, pago: true, pagoEm: a.pagoEm || todayISO()} : {anexo: meta}); AVU.enviando = null; toast(k === "comp" ? "Comprovante salvo e conta marcada como paga." : "Cobrança anexada."); empSalva(); }
+  catch (e) { AVU.enviando = null; toast(e.message || "Não consegui enviar o arquivo."); render(); }
+});
+document.addEventListener("click", async e => {
+  const t = e.target.closest && e.target.closest("[data-avnovo],[data-avcancela],[data-avsalva],[data-avpix],[data-avpago],[data-avpagocomp],[data-avcob],[data-avver],[data-avrm],[data-avrmok],[data-avrmno],[data-avpagas]"); if (!t) return;
+  const ds = t.dataset, a = avuLista().find(x => x.id === (ds.avpix || ds.avpago || ds.avpagocomp || ds.avcob || ds.avver || ds.avrmok));
+  if (ds.avnovo) { AVU.form = true; render(); setTimeout(() => { const i = document.getElementById("avN"); if (i) i.focus(); }, 50); return; }
+  if (ds.avcancela) { AVU.form = false; return render(); }
+  if (ds.avpagas) { AVU.pagasAbertas = !AVU.pagasAbertas; return render(); }
+  if (ds.avrm) { AVU.rm = ds.avrm; return render(); }
+  if (ds.avrmno) { AVU.rm = null; return render(); }
+  if (ds.avrmok) { const eq = eqDados(); eq.avulsas = (eq.avulsas || []).filter(x => x.id !== ds.avrmok); AVU.rm = null; toast("Conta avulsa excluída."); [a && a.anexo, a && a.comp].forEach(irArqApaga); return empSalva(); }
+  if (ds.avpix && a) return copiar(a.pix, "Chave Pix copiada.");
+  if (ds.avver && a) return irArqAbre(a[ds.avk]);
+  if (ds.avpago && a) { avuMuda(a.id, () => ({pago: true, pagoEm: todayISO()})); toast("Conta marcada como paga."); return empSalva(); }
+  if ((ds.avpagocomp || ds.avcob) && a) { avuIn.dataset.id = a.id; avuIn.dataset.k = ds.avpagocomp ? "comp" : "anexo"; return avuIn.click(); }
+  if (ds.avsalva) {
+    const g = id => (document.getElementById(id) || {}).value || "";
+    const nome = g("avN").trim(), valor = parseMoeda(g("avV")); if (!nome) return toast("Escreva para quem é o pagamento."); if (!(valor > 0)) return toast("Escreva o valor.");
+    const item = {id: "av" + uid(), nome, pix: g("avP").trim(), valor, venc: g("avD"), desc: g("avT").trim(), pago: false, criadoPor: devQuem() || "Alguém", criadoEm: Date.now()};
+    const fi = document.getElementById("avF"), f = fi && fi.files[0];
+    t.disabled = true; t.textContent = f ? "Enviando arquivo…" : "Salvando…";
+    try { if (f) item.anexo = await arqSobe(f); } catch (er) { toast((er.message || "Não consegui enviar o arquivo") + " A conta foi salva sem o arquivo."); }
+    const eq = eqDados(); eq.avulsas = (eq.avulsas || []).concat(item); AVU.form = false; toast("Conta avulsa registrada."); return empSalva();
+  }
+});
 /* registros novos (conta ou serviço) ainda não pagos e não vistos neste aparelho: ⚠ no botão de Funcionários */
 function regPendentes() {
   const eq = eqDados(), pag = eq.pag || {}, agora = Date.now(), jan = 60 * 86400000, L = [];
@@ -1654,6 +1721,7 @@ function regPendentes() {
       (r.at || []).forEach(a => { if (a.criadoEm && agora - a.criadoEm < jan && a.pago !== true) L.push(a.id); });
       const mp = p.cobranca === "sessao" && p.ref !== "atual" ? addMonth(m, 1) : m;
       (r.svLog || []).forEach(x => { if (x.criadoEm && agora - x.criadoEm < jan && !(ms[mp] && ms[mp].pago)) L.push(x.id); }); }); });
+  (eq.avulsas || []).forEach(a => { if (!a.pago) L.push(a.id); });
   return L;
 }
 const regVistos = () => { try { return new Set(JSON.parse(localStorage.getItem("fat.regVistos") || "[]")); } catch (e) { return new Set(); } };
@@ -3887,7 +3955,7 @@ const eqSecHoldFim = () => { if (eqSecHold) { clearTimeout(eqSecHold.t); eqSecHo
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest && e.target.closest("[data-eqhold]"); if (!b) return;
   eqSecHoldFim(); b.classList.add("segurando");
-  eqSecHold = {b, t: setTimeout(() => { eqSecHold = null; b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} EQUI.form = b.dataset.eqhold; EQUI.edit = EQUI.ctPre = null; render(); const i = document.querySelector('[data-eqf="nome"]'); if (i) { i.scrollIntoView({block: "center"}); i.focus(); } }, 3000)};
+  eqSecHold = {b, t: setTimeout(() => { eqSecHold = null; b.classList.remove("segurando"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} if (b.dataset.eqhold === "avulsa") { AVU.form = true; render(); return; } EQUI.form = b.dataset.eqhold; EQUI.edit = EQUI.ctPre = null; render(); const i = document.querySelector('[data-eqf="nome"]'); if (i) { i.scrollIntoView({block: "center"}); i.focus(); } }, 3000)};
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (eqSecHold && (ev !== "pointerleave" || e.target === eqSecHold.b)) eqSecHoldFim(); }, true));
 document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-eqhold],[data-reabhold],.compico,.dico")) e.preventDefault(); });
@@ -4612,7 +4680,7 @@ function renderEquipe(v) {
   const secContas = `<div class="docsec eqhold" data-eqhold="conta" title="Segure 3 s para cadastrar">Contas da casa</div>${contas.length ? `<div class="docgrid g2">${ctOrdenadas(contas).map(contaCard).join("")}</div>` : '<div class="panel empty">Nenhuma conta cadastrada. Segure o título acima por 3 segundos para incluir internet, energia, água, escola e outras.</div>'}`;
   const secInat = inat.length ? `<div class="docsec">Inativos</div><div class="panel eqinat ${foldCls("eq:inat")}">${foldHead("eq:inat", "Ex-funcionárias e serviços encerrados", inat.length + (inat.length === 1 ? " pessoa" : " pessoas"))}${foldBody("eq:inat")}${inat.map(p => `<div class="eqinrow" ${p.tipo === "clt" ? `data-eid="${esc(p.id)}"` : `data-pid="${esc(p.id)}"`}>${fotoBox(p.id, p.nome)}<span><b>${esc(p.nome)}</b><small>${p.tipo === "clt" ? "ex-funcionária" : p.tipo === "conta" ? "conta encerrada" : esc(p.servico || "prestador")}</small></span><button class="docmore" type="button" data-eqinatver="${esc(p.id)}">${(EQUI.inatVer || {})[p.id] ? "Fechar" : "Ver arquivos"}</button><button class="docmore" type="button" data-eqativo="1">Reativar</button></div>${(EQUI.inatVer || {})[p.id] ? `<div class="eqinatdet">${p.tipo === "clt" ? empregadaPanel(p) : p.tipo === "conta" ? contaCard(p) : prestCard(p)}</div>` : ""}`).join("")}</div></div>` : "";
   const resMes = eqResumo(clt, prest);
-  v.innerHTML = head + pagarHojePanel() + eqForm() + secServ + resMes + secClt + secPrest + secContas + secInat + resumo;
+  v.innerHTML = head + pagarHojePanel() + eqForm() + secServ + resMes + secClt + secPrest + secContas + avulsasHTML() + secInat + resumo;
 }
 function eqAlvo(t) { const s = t.closest("[data-eid],[data-pid]"); return s ? {id: s.dataset.eid || s.dataset.pid, prest: !!s.dataset.pid} : null; }
 document.addEventListener("change", ev => {
