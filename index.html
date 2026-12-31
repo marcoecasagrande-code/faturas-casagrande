@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v282"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v283"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4225,8 +4225,9 @@ const vtInfo = (E, m) => { if (E.vtModo === "fixo") { const v = +E.vtFixo || 0; 
 /* adiantamentos: valor emprestado/antecipado, descontado do salário em 1 ou mais parcelas (no pagamento do dia 1º do mês indicado) */
 const adiantParc = (a, m) => { const n = Math.max(1, +a.parc || 1), i = a.ini ? (+m.slice(0, 4) * 12 + +m.slice(5, 7)) - (+a.ini.slice(0, 4) * 12 + +a.ini.slice(5, 7)) : -1; return i >= 0 && i < n ? {v: (+a.valor || 0) / n, i: i + 1, n} : null; };
 const adiantMes = (E, m) => (E.adiant || []).reduce((t, a) => { const p = adiantParc(a, m); return t + (p ? p.v : 0); }, 0);
+const vtPago = (E, m) => { const q = (E.pagos || {})[m] || {}; return !!(q.vt || q.sal1); };
 function vtBox(e, E) {
-  const m = curMonth(), vi = vtInfo(E, m), auto = vtDiasUteis(m, E.vtSemana || 5), fixo = E.vtModo === "fixo", k = "vt:" + e.id, livre = !!(EQUI.livre || {})[k], ro = livre ? "" : ' readonly tabindex="-1"', dis = livre ? "" : ' tabindex="-1"';
+  const m0 = curMonth(), m = vtPago(E, m0) ? addMonth(m0, 1) : m0, vi = vtInfo(E, m), auto = vtDiasUteis(m, E.vtSemana || 5), fixo = E.vtModo === "fixo", k = "vt:" + e.id, livre = !!(EQUI.livre || {})[k], ro = livre ? "" : ' readonly tabindex="-1"', dis = livre ? "" : ' tabindex="-1"';
   const modo = `<label>Forma<select data-empf="vtModo"${dis}><option value="dia"${fixo ? "" : " selected"}>por dia trabalhado</option><option value="fixo"${fixo ? " selected" : ""}>valor fixo por mês</option></select></label>`;
   const campos = fixo
     ? `<div class="emprow">${modo}<label>Valor por mês (R$)<input type="text" inputmode="decimal" data-moeda="1" data-empf="vtFixo" value="${E.vtFixo ? esc(fmtMoeda(E.vtFixo)) : ""}" placeholder="0,00"${ro}></label></div>
@@ -4239,7 +4240,7 @@ function vtBox(e, E) {
   return `<div class="empbox"><h3>Vale-transporte</h3>
     <div class="emptrava vttrava${livre ? " livre" : ""}"${livre ? "" : ` data-travahold="${esc(k)}" title="Segure 3 segundos para editar"`}>${campos}</div>
     <p class="note travanota">${livre ? `✎ Editando · <button class="docmore" type="button" data-travafim="${esc(k)}">concluir</button>` : "🔒 Segure os campos por 3 segundos para editar"}</p>
-    ${resumo}</div>`;
+    ${resumo}${(() => { const pagos = [0, 1, 2, 3, 4, 5].map(i => addMonth(m0, -i)).filter(mm => vtPago(E, mm) && vtInfo(E, mm)); return pagos.length ? `<p class="note" style="margin:8px 0 0">Pagos: ${pagos.map(mm => `<span class="vtag ok">✓ ${esc(monthLabel(mm))} · ${BRL.format(vtInfo(E, mm).v)}</span>`).join(" ")}</p>` : ""; })()}</div>`;
 }
 function fmtMoeda(n) { return (+n || 0).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
 function parseMoeda(t) { t = String(t || "").replace(/[^\d,.-]/g, ""); if (!t) return null; if (t.includes(",")) t = t.replace(/\./g, "").replace(",", "."); else if ((t.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(t)) t = t.replace(/\./g, ""); const v = +t; return isFinite(v) ? Math.round(v * 100) / 100 : null; }
