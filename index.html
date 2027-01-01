@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v311"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v312"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -4474,12 +4474,11 @@ function pagarHojeInfo() {
 function pagarHojePanel() {
   const {hoje, it, pend} = pagarHojeInfo(); if (!it.length) return "";
   const m = curMonth(), titulo = "Pagamentos de hoje · " + diaTxt(hoje) + " de " + monthLong(m).split(" ")[0];
-  if (pend.length) return `<section class="panel pghoje esperando"><h2>${esc(titulo)}</h2><p class="note" style="margin:4px 0 8px">O resumo fica pronto assim que estes itens forem preenchidos:</p><ul class="emplist">${pend.map(i => `<li><b>${esc(i.nome)}</b> · ${esc(i.pend)}</li>`).join("")}</ul></section>`;
-  const tot = it.reduce((t, i) => t + (i.v || 0), 0), atras = i => i.dia < hoje;
-  EQUI.hojeTxt = titulo + "\n" + it.map(i => `${i.nome} · ${i.o} · ${BRL_RAW.format(i.v || 0)}${i.pix ? " · PIX " + fmtDoc(i.pix) : " · sem PIX"}${atras(i) ? " (atrasado, era dia " + diaTxt(i.dia) + ")" : ""}`).join("\n") + "\nTotal: " + BRL_RAW.format(tot);
-  return `<section class="panel pghoje"><div class="pghead"><h2>${esc(titulo)}</h2><b class="num pgtot">${BRL.format(tot)}</b></div>
-    <ul class="pglist">${it.map(i => `<li><span class="pgn"><b>${esc(i.nome)}</b><small>${esc(i.o)}${atras(i) ? ` · <span class="vtag bad">atrasado</span>` : ""}</small>${i.pix ? `<small>${pixBtn(i.pix, i.pixNome)}</small>` : '<small class="semPix">sem chave PIX cadastrada</small>'}</span><span class="num pgv">${BRL.format(i.v || 0)}</span></li>`).join("")}</ul>
-    <div class="phbtns"><button class="btn small primary" type="button" data-copiahoje="1">Copiar resumo</button><button class="btn small" type="button" data-pagahoje="1">Marcar tudo como pago</button></div></section>`;
+  const tot = it.filter(i => !i.pend).reduce((t, i) => t + (i.v || 0), 0), atras = i => i.dia < hoje;
+  EQUI.hojeTxt = titulo + "\n" + it.map(i => `${i.nome} · ${i.o} · ${i.pend ? "valor a confirmar (" + i.pend + ")" : BRL_RAW.format(i.v || 0)}${i.pix ? " · PIX " + fmtDoc(i.pix) : " · sem PIX"}${atras(i) ? " (atrasado, era dia " + diaTxt(i.dia) + ")" : ""}`).join("\n") + "\nTotal: " + BRL_RAW.format(tot) + (pend.length ? " (faltam " + pend.length + " valor" + (pend.length > 1 ? "es" : "") + ")" : "");
+  return `<section class="panel pghoje"><div class="pghead"><h2>${esc(titulo)}</h2><b class="num pgtot">${BRL.format(tot)}</b></div>${pend.length ? `<p class="note" style="margin:2px 0 6px">Falta${pend.length > 1 ? "m" : ""} ${pend.length} valor${pend.length > 1 ? "es" : ""}; o total vai se atualizando conforme forem preenchidos.</p>` : ""}
+    <ul class="pglist">${it.map(i => `<li><span class="pgn"><b>${esc(i.nome)}</b><small>${esc(i.o)}${atras(i) ? ` · <span class="vtag bad">atrasado</span>` : ""}</small>${i.pix ? `<small>${pixBtn(i.pix, i.pixNome)}</small>` : '<small class="semPix">sem chave PIX cadastrada</small>'}</span><span class="num pgv">${i.pend ? `<span class="vtag warn">${esc(i.pend)}</span>` : BRL.format(i.v || 0)}</span></li>`).join("")}</ul>
+    <div class="phbtns"><button class="btn small primary" type="button" data-copiahoje="1">Copiar resumo</button><button class="btn small" type="button" data-pagahoje="1">${pend.length ? "Marcar os prontos como pagos" : "Marcar tudo como pago"}</button></div></section>`;
 }
 function prestDet(p, m) {
   const r = prestMes(p, m), linha = (d, txt, v, ok) => `<div class="phdl"><span>${d}</span><span>${txt}</span><span class="num">${BRL.format(v)}</span><span class="vtag ${ok ? "ok" : "warn"}">${ok ? "pago" : "a pagar"}</span></div>`;
