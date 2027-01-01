@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v307"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v308"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -864,6 +864,7 @@ body.inmod #voltarBar{display:none!important}.voltarmini{flex:none;width:36px;he
 .phcompl{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted);margin:8px 0}
 .funcat{background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:600;color:var(--orange);cursor:default;text-align:left}.docgrid > .emppanel, .docgrid > section.panel{margin:0}
 .docgrid > .emppanel:has(.empcorpo:not([hidden])){grid-column:1/-1}.emppanel .emphead{flex-wrap:nowrap;align-items:center}
+.rspg{position:relative;overflow:hidden;border:0;cursor:pointer;font:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.rspg.segurando::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:#1f9d55;transform-origin:left;animation:avh 2s linear forwards}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1767,6 +1768,30 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   const [pid, m] = b.dataset.mcomp.split("|"), r = (((eqDados().pag || {})[pid]) || {})[m] || {}; if (r.comp) irArqAbre(r.comp); }, true);
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-atcomp]"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const [pid, m, id] = b.dataset.atcomp.split("|"), r = (((eqDados().pag || {})[pid]) || {})[m] || {}, a = (r.at || []).find(x => x.id === id); if (a && a.comp) irArqAbre(a.comp); }, true);
+/* resumo do mês: segurar "a pagar" 2 s marca como pago e oferece anexar o comprovante */
+function rsMarca(i, m) { const eq = eqDados(), r = i.ref || {}, quem = devQuem() || "Alguém", hoje = todayISO();
+  if (r.av) { eq.avulsas = (eq.avulsas || []).map(a => a.id === r.av ? Object.assign({}, a, {pago: true, pagoEm: hoje, pagoPor: quem}) : a); return {av: r.av}; }
+  if (r.eid) { const E = empDados(r.eid); E.pagos = Object.assign({}, E.pagos); E.pagos[m] = Object.assign({}, E.pagos[m], {[r.k]: true}, r.k === "sal1" || r.k === "vt" ? {sal1: true, vt: true} : {}); return {eid: r.eid, m, k: r.k}; }
+  const mm = r.m || m; eq.pag = Object.assign({}, eq.pag); eq.pag[r.pid] = Object.assign({}, eq.pag[r.pid]); eq.pag[r.pid][mm] = Object.assign({}, eq.pag[r.pid][mm], {pago: true, data: hoje, pagoPor: quem}); return {pid: r.pid, m: mm}; }
+function rsComp(alvo, meta) { const eq = eqDados();
+  if (alvo.av) eq.avulsas = (eq.avulsas || []).map(a => a.id === alvo.av ? Object.assign({}, a, {comp: meta}) : a);
+  else if (alvo.eid) { const E = empDados(alvo.eid); E.pagos = Object.assign({}, E.pagos); E.pagos[alvo.m] = Object.assign({}, E.pagos[alvo.m], {[alvo.k + "Comp"]: meta}); }
+  else { eq.pag = Object.assign({}, eq.pag); eq.pag[alvo.pid] = Object.assign({}, eq.pag[alvo.pid]); eq.pag[alvo.pid][alvo.m] = Object.assign({}, eq.pag[alvo.pid][alvo.m], {comp: meta, recibo: true}); }
+  empSalva(); }
+const rsIn = document.createElement("input"); rsIn.type = "file"; rsIn.accept = "image/*,application/pdf,.pdf"; rsIn.hidden = true; document.body.appendChild(rsIn);
+rsIn.addEventListener("change", async () => { const f = rsIn.files[0], alvo = rsIn._alvo; rsIn.value = ""; if (!f || !alvo) return; toast("Enviando comprovante…");
+  try { rsComp(alvo, await arqSobe(f)); toast("Comprovante anexado."); } catch (e) { toast(e.message || "Não consegui enviar o comprovante."); } });
+function rsBarra(alvo, nome) { let bar = document.getElementById("compbar"); if (bar) bar.remove(); bar = document.createElement("div"); bar.id = "compbar"; bar.className = "abrebar";
+  bar.innerHTML = `<button class="btn primary" type="button">🧾 Anexar comprovante</button><button class="btn" type="button">Agora não</button>`; const [ok, nao] = bar.querySelectorAll("button");
+  nao.onclick = () => bar.remove(); ok.onclick = () => { rsIn._alvo = alvo; bar.remove(); rsIn.click(); }; document.body.appendChild(bar); setTimeout(() => { if (bar.isConnected) bar.remove(); }, 60000); }
+const RSH = {t: null, el: null};
+const rshFim = () => { if (RSH.t) clearTimeout(RSH.t); if (RSH.el) RSH.el.classList.remove("segurando"); RSH.t = RSH.el = null; };
+document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-rspg]"); if (!b) return; rshFim(); RSH.el = b; RSH.x = e.clientX; RSH.y = e.clientY; b.classList.add("segurando");
+  RSH.t = setTimeout(() => { const [m, idx] = b.dataset.rspg.split("|"), it = ((EQUI.itensMes || {})[m] || [])[+idx]; rshFim(); if (!it || it.pago) return; if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {}
+    RSH.ign = Date.now(); const alvo = rsMarca(it, m); toast(it.nome + " · marcado como pago."); empSalva(); rsBarra(alvo, it.nome); }, 2000); });
+document.addEventListener("pointermove", e => { if (RSH.el && Math.hypot(e.clientX - RSH.x, e.clientY - RSH.y) > 18) rshFim(); });
+["pointerup", "pointercancel"].forEach(k => document.addEventListener(k, rshFim));
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-rspg]"); if (!b) return; e.preventDefault(); e.stopPropagation(); if (Date.now() - (RSH.ign || 0) < 3000) return; toast("Segure 2 segundos para marcar como pago."); }, true);
 let avHold = null;
 const avHoldFim = () => { if (avHold) { clearTimeout(avHold.t); avHold.el.classList.remove("segurando"); avHold = null; } };
 document.addEventListener("pointerdown", e => {
@@ -4420,15 +4445,16 @@ function eqResumo(clt, prest, mx) {
   eqPessoas().filter(p => p.tipo === "conta" && p.ativo !== false).forEach(p => { const r = prestMes(p, m), v = ctValor(p, m); if (v === 0) return;
     itens.push({dia: +p.dia || 10, nome: p.nome, o: ctCat(p) + " · " + ctForma(p), v, pago: !!r.pago, pix: p.pix, pixNome: p.pixNome, ref: p.forma === "debito" ? null : {pid: p.id}, pend: v ? "" : "falta o valor da conta", conta: 1}); });
   (eqDados().avulsas || []).forEach(a => { const mv = a.pago ? (a.pagoEm || "").slice(0, 7) : (a.venc || todayISO()).slice(0, 7) < curMonth() ? curMonth() : (a.venc || todayISO()).slice(0, 7); if (mv !== m) return;
-    itens.push({dia: a.venc && a.venc.slice(0, 7) === m ? +a.venc.slice(8, 10) : +todayISO().slice(8, 10), nome: a.nome, o: "Conta avulsa" + (a.desc ? " · " + a.desc : ""), v: +a.valor || 0, pago: !!a.pago, pix: a.pix, pixNome: a.pixNome, conta: 1}); });
+    itens.push({dia: a.venc && a.venc.slice(0, 7) === m ? +a.venc.slice(8, 10) : +todayISO().slice(8, 10), nome: a.nome, o: "Conta avulsa" + (a.desc ? " · " + a.desc : ""), v: +a.valor || 0, pago: !!a.pago, pix: a.pix, pixNome: a.pixNome, conta: 1, ref: {av: a.id}}); });
   if (!mx) EQUI.itens = itens;
   if (!itens.length) return "";
   itens.sort((a, b) => b.dia - a.dia || a.nome.localeCompare(b.nome));
+  EQUI.itensMes = Object.assign({}, EQUI.itensMes, {[m]: itens});
   const tot = itens.reduce((t, i) => t + (i.v || 0), 0), falta = itens.filter(i => !i.pago).reduce((t, i) => t + (i.v || 0), 0);
   EQUI[mx ? "resumoTxtProx" : "resumoTxt"] = "Pagamentos de " + monthLong(m) + "\n" + itens.map(i => `dia ${diaTxt(i.dia)} · ${i.nome} · ${i.o}${i.v ? " · " + BRL_RAW.format(i.v) : ""}${i.pix ? " · PIX " + fmtDoc(i.pix) + (i.pixNome ? " (" + i.pixNome + ")" : "") : ""}${i.pago ? " · pago" : ""}`).join("\n") + "\nTotal: " + BRL_RAW.format(tot);
   const k = mx ? "eq:resumo:prox" : "eq:resumo";
   return `<section class="panel eqresumo ${foldCls(k)}">${foldHead(k, "Pagamentos de " + monthLong(m), itens.filter(i => !i.pago).length ? "falta pagar " + BRL.format(falta) : "tudo pago")}${foldBody(k)}
-    <div class="tablewrap"><table class="eqrtab"><tbody>${itens.map(i => `<tr class="${i.pago ? "ok" : ""}"><td class="num">dia ${diaTxt(i.dia)}</td><td><b>${esc(i.nome)}</b><small>${esc(i.o)}</small>${i.pix ? `<small>${pixBtn(i.pix, i.pixNome)}</small>` : ""}</td><td class="r num">${i.v ? BRL.format(i.v) : i.v === null && !i.conta ? "ver eSocial" : "valor a lançar"}</td><td class="r">${i.pago ? '<span class="vtag ok">pago</span>' : '<span class="vtag warn">a pagar</span>'}</td></tr>`).join("")}</tbody></table></div>
+    <div class="tablewrap"><table class="eqrtab"><tbody>${itens.map((i, idx) => `<tr class="${i.pago ? "ok" : ""}"><td class="num">dia ${diaTxt(i.dia)}</td><td><b>${esc(i.nome)}</b><small>${esc(i.o)}</small>${i.pix ? `<small>${pixBtn(i.pix, i.pixNome)}</small>` : ""}</td><td class="r num">${i.v ? BRL.format(i.v) : i.v === null && !i.conta ? "ver eSocial" : "valor a lançar"}</td><td class="r">${i.pago ? '<span class="vtag ok">pago</span>' : i.v && i.ref ? `<button type="button" class="vtag warn rspg" data-rspg="${esc(m)}|${idx}" title="Segure 2 segundos para marcar como pago">a pagar</button>` : '<span class="vtag warn">a pagar</span>'}</td></tr>`).join("")}</tbody></table></div>
     <div class="eqrtot"><span>Total do mês <b class="num">${BRL.format(tot)}</b></span><span>Falta pagar <b class="num">${BRL.format(falta)}</b></span><button class="btn small" type="button" data-copiaresumo="${mx ? "prox" : "1"}">Copiar resumo</button></div>
     <p class="note" style="margin:6px 0 0">Para marcar como pago, use as caixas nos cartões abaixo. "Copiar resumo" leva a lista com os PIX para colar no WhatsApp ou no banco.</p></div></section>`;
 }
