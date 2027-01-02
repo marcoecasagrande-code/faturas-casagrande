@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Financeiro Casagrande</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-ver" content="faturas-v314"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-ver" content="faturas-v315"><meta name="theme-color" content="#141C2B"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" href="icon-192-v2.png"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -867,6 +867,7 @@ body.inmod #voltarBar{display:none!important}.voltarmini{flex:none;width:36px;he
 .rspg{position:relative;overflow:hidden;border:0;cursor:pointer;font-family:inherit;line-height:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.rspg.segurando::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:#1f9d55;transform-origin:left;animation:avh 2s linear forwards}
 @media (max-width:600px){.eqresumo .tablewrap{overflow:visible}.eqrtab,.eqrtab tbody{display:block;width:100%}.eqrtab tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"d n n" "d v s";column-gap:10px;row-gap:6px;padding:10px 8px;border-top:1px solid var(--line)}.eqrtab tr:first-child{border-top:0}.eqrtab td{display:block;padding:0!important;border:0!important;min-width:0}.eqrtab td:nth-child(1){grid-area:d;font-size:12px;white-space:nowrap}.eqrtab td:nth-child(2){grid-area:n;overflow-wrap:anywhere}.eqrtab td:nth-child(3){grid-area:v;text-align:left;white-space:nowrap;align-self:center}.eqrtab td:nth-child(4){grid-area:s;text-align:right;align-self:center}.eqrtab .pixk{overflow-wrap:anywhere}}
 .empbox.embmes{background:none;border:0;box-shadow:none;padding:4px 0 0;margin:6px 0 0}.empbox.embmes>h3{font-size:14px;font-weight:700;margin:0 0 6px;color:var(--text)}
+.telln{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
 </style>
 
 <div id="intro" aria-hidden="true">
@@ -1690,6 +1691,7 @@ async function arqSobe(f) {
 const avuLista = () => (eqDados().avulsas || []);
 const avuCampos = () => `<label class="sf-full avgrava" title="Guarda nome, Pix, favorecido e valor na lista de profissionais, para vir preenchido da próxima vez"><input type="checkbox" id="avGrava" checked><span>Gravar dados</span></label><label class="sf-full">Para quem<input id="avN" list="avNomes" autocomplete="off" placeholder="nome da pessoa ou empresa"></label><datalist id="avNomes">${(eqDados().pessoas || []).filter(p => p.tipo === "terceiro" && p.ativo !== false).map(p => `<option value="${esc(p.nome)}">`).join("")}</datalist>
     <label class="sf-full">Chave Pix<input id="avP" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"></label>
+    <label class="sf-full">Telefone / WhatsApp<input id="avTel" type="tel" inputmode="tel" placeholder="(31) 99999-9999"></label>
     <label class="sf-full">Favorecido do Pix<input id="avF2" placeholder="nome de quem recebe, se não for o mesmo"></label>
     <label>Valor (R$)<input id="avV" inputmode="decimal" placeholder="0,00"></label>
     <label>Vencimento<input id="avD" type="date"></label>
@@ -1704,6 +1706,7 @@ function avulsasHTML() {
     <label class="sf-full">Para quem<input id="aeN" value="${esc(a.nome || "")}"></label>
     <label class="sf-full">Chave Pix<input id="aeP" value="${esc(a.pix || "")}"></label>
     <label class="sf-full">Favorecido do Pix<input id="aeF" value="${esc(a.pixNome || "")}" placeholder="nome de quem recebe, se não for o mesmo"></label>
+    <label class="sf-full">Telefone / WhatsApp<input id="aeTel" type="tel" inputmode="tel" value="${esc(a.tel || "")}" placeholder="(31) 99999-9999"></label>
     <label>Valor (R$)<input id="aeV" inputmode="decimal" value="${a.valor ? esc(numIn(a.valor)) : ""}"></label>
     <label>Vencimento<input id="aeD" type="date" value="${esc(a.venc || "")}"></label>
     <label class="sf-full">O que é<input id="aeT" value="${esc(a.desc || "")}"></label>
@@ -1712,7 +1715,7 @@ function avulsasHTML() {
   const card = a => AVU.edit === a.id ? edit(a) : AVU.rm === a.id ? `<div class="panel avcard"><div class="docrmconf"><span>Excluir a conta avulsa de <b>${esc(a.nome)}</b>?</span><button class="btn small primary" type="button" data-avrmok="${esc(a.id)}">Excluir</button><button class="btn small" type="button" data-avrmno="1">Não</button></div></div>` : `<div class="panel avcard avhold" data-avid="${esc(a.id)}" title="Segure 2 segundos para editar">
     <div class="avtop"><div class="avnome"><b>${esc(a.nome)}</b>${(() => { const pr = (eqDados().pessoas || []).find(x => x.tipo === "terceiro" && (x.id === a.profId || (x.nome || "").trim().toLowerCase() === (a.nome || "").trim().toLowerCase())); return pr && pr.servico ? `<small>${esc(pr.servico)}</small>` : ""; })()}${a.desc ? `<small class="avref">Referente a: ${esc(a.desc)}</small>` : ""}</div><b class="num avval">${BRL.format(+a.valor || 0)}</b>${a.pago ? `<button type="button" class="empchev avchev" data-avfecha="1" aria-expanded="true" aria-label="Resumir" title="Resumir"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` : ""}</div>
     <div class="avmeta">${a.pago ? `<span class="vtag ok">${a.pagoEm === hoje ? "pago hoje" : "pago em " + avuData(a.pagoEm)}</span>` : a.venc ? `<span class="${a.venc < hoje ? "vtag bad" : "vtag"}">${a.venc < hoje ? "atrasada · " : "vence "}${avuData(a.venc)}</span>` : ""}${a.criadoPor ? `<span class="note">registrada por ${esc(a.criadoPor)}</span>` : ""}</div>
-    ${a.pix ? `<div class="pixrow"><span class="vtag pix">PIX</span><span class="num">${esc(a.pix)}</span>${a.pixNome ? `<span class="note">${esc(a.pixNome)}</span>` : ""}<button class="docmore" type="button" data-avpix="${esc(a.id)}">copiar</button></div>` : ""}
+    ${a.pix ? `<div class="pixrow"><span class="vtag pix">PIX</span><span class="num">${esc(a.pix)}</span>${a.pixNome ? `<span class="note">${esc(a.pixNome)}</span>` : ""}<button class="docmore" type="button" data-avpix="${esc(a.id)}">copiar</button></div>` : ""}${a.tel ? `<div class="pixrow">${telLinha(a.tel)}</div>` : ""}
     <div class="avbtns">${arqBtn(a, "anexo", "📄", "Cobrança")}${AVU.enviando === a.id ? `<span class="note">Enviando…</span>` : `<button class="avpg${a.pago ? " on" : ""}" type="button" data-avpagotg="${esc(a.id)}" aria-pressed="${!!a.pago}" title="Segure 2 segundos"><span class="ck" aria-hidden="true">${a.pago ? "✓" : ""}</span>Pago</button>${a.comp ? arqBtn(a, "comp", "🧾", "Comprovante") : `<button class="btn small" type="button" data-avpagocomp="${esc(a.id)}">🧾 Anexar comprovante</button>`}`}${a.anexo ? "" : `<button class="docmore" type="button" data-avcob="${esc(a.id)}">📎 anexar cobrança</button>`}${a.pago && a.comp ? `<button class="docmore" type="button" data-avenvia="${esc(a.id)}">📤 enviar</button>` : ""}<button class="docmore" type="button" data-avrm="${esc(a.id)}">excluir</button></div></div>`;
   const form = "";
   return `<div class="docsec eqhold" data-eqhold="avulsa" title="Segure 3 s para registrar">A pagar</div>${form}
@@ -1734,7 +1737,7 @@ document.addEventListener("change", e => {
   if (t.id === "svM2") { EQUI.servM = /^\d{4}$/.test(t.value) ? t.value + "-" + curMonth().slice(5) : t.value; return render(); }
   if (t.id === "svK") { EQUI.servK = t.value; const keep = ["svD", "svV", "svT"].map(i => (document.getElementById(i) || {}).value); render(); ["svD", "svV", "svT"].forEach((i, n) => { const el = document.getElementById(i); if (el && keep[n]) el.value = keep[n]; }); }
   if (t.id === "avN") { const p = eqPessoas().find(q => q.tipo === "terceiro" && (q.nome || "").trim().toLowerCase() === t.value.trim().toLowerCase()); if (!p) return;
-    const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; }; put("avP", p.pix); put("avF2", p.pixNome); const ult = avuLista().filter(x => (x.nome || "").trim().toLowerCase() === (p.nome || "").trim().toLowerCase()).sort((x, y) => (+y.criadoEm || 0) - (+x.criadoEm || 0))[0]; put("avV", ult && ult.valor ? numIn(ult.valor) : p.valor ? numIn(p.valor) : "");  }
+    const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; }; put("avP", p.pix); put("avF2", p.pixNome); put("avTel", p.tel); const ult = avuLista().filter(x => (x.nome || "").trim().toLowerCase() === (p.nome || "").trim().toLowerCase()).sort((x, y) => (+y.criadoEm || 0) - (+x.criadoEm || 0))[0]; put("avV", ult && ult.valor ? numIn(ult.valor) : p.valor ? numIn(p.valor) : "");  }
 });
 /* enviar comprovante pela janela de compartilhar do celular (WhatsApp → Moema) */
 function compTexto(a) { return "Comprovante · " + a.nome + (a.desc ? " (" + a.desc + ")" : "") + " · " + BRL_RAW.format(+a.valor || 0) + " · pago em " + avuData(a.pagoEm || todayISO()); }
@@ -1766,6 +1769,12 @@ document.addEventListener("pointerdown", e => { const b = e.target.closest && e.
   AVPG.x = e.clientX; AVPG.y = e.clientY; AVPG.t = setTimeout(() => { const id = b.dataset.avpagotg; avpgFim(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {} AVPG.feito = id; AVPG.ign = Date.now(); b.click(); }, 2000); });
 document.addEventListener("pointermove", e => { if (AVPG.el && Math.hypot(e.clientX - AVPG.x, e.clientY - AVPG.y) > 18) avpgFim(); });
 ["pointerup", "pointercancel"].forEach(k => document.addEventListener(k, () => { if (AVPG.el) { avpgFim(); AVPG.solto = Date.now(); } }));
+document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-menvia]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const [pid, m] = b.dataset.menvia.split("|"), r = (((eqDados().pag || {})[pid]) || {})[m] || {}, p = eqPessoas().find(x => x.id === pid) || {}, c = r.comp; if (!c) return;
+  const txt = "Comprovante · " + (p.nome || "") + " · " + BRL_RAW.format(+r.valor || prestValorMes(p, m) || 0) + (pDt(r) ? " · pago em " + pDt(r) : "");
+  if (c.fid) { b.textContent = "abrindo…"; try { compBarra(await arqArquivo(c), txt); } catch (er) { compBarra(null, txt); } b.textContent = "📤 enviar"; return; }
+  window.open("https://drive.google.com/file/d/" + c.id + "/view", "_blank", "noopener");
+  toast("Abrindo no Drive: toque em ⋮ e em “Enviar uma cópia” para mandar pelo WhatsApp."); }, true);
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-mcomp]"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const [pid, m] = b.dataset.mcomp.split("|"), r = (((eqDados().pag || {})[pid]) || {})[m] || {}; if (r.comp) irArqAbre(r.comp); }, true);
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-atcomp]"); if (!b) return; e.preventDefault(); e.stopPropagation();
@@ -1831,8 +1840,8 @@ document.addEventListener("click", async e => {
   if (ds.avpagotg && a) { if (AVPG.feito !== a.id) { if (Date.now() - (AVPG.ign || 0) < 4000) return; return toast("Segure 2 segundos para " + (a.pago ? "desmarcar." : "marcar como pago.")); } AVPG.feito = null; const on = !a.pago; avuMuda(a.id, () => on ? {pago: true, pagoEm: todayISO(), pagoPor: devQuem() || "Alguém"} : {pago: false, pagoEm: null}); toast(on ? "Conta marcada como paga." : "Pagamento desmarcado."); return empSalva(); }
   if (ds.aesalva) { const g = id => ((document.getElementById(id) || {}).value || "").trim(), nome = g("aeN"), valor = parseMoeda(g("aeV"));
     if (!nome) return toast("Escreva para quem é o pagamento."); if (!(valor > 0)) return toast("Escreva o valor.");
-    avuMuda(ds.aesalva, x => Object.assign({nome, pix: g("aeP"), pixNome: g("aeF"), valor, venc: g("aeD"), desc: g("aeT"), editPor: devQuem() || "Alguém", editEm: Date.now()}, x.pago && g("aeG") ? {pagoEm: g("aeG")} : {}));
-    { const eqx = eqDados(), nm = nome.toLowerCase(); eqx.pessoas = (eqx.pessoas || []).map(x => x.tipo === "terceiro" && (x.nome || "").trim().toLowerCase() === nm ? Object.assign({}, x, {valor, pix: g("aeP") || x.pix, pixNome: g("aeF") || x.pixNome}) : x); }
+    avuMuda(ds.aesalva, x => Object.assign({nome, pix: g("aeP"), pixNome: g("aeF"), tel: g("aeTel"), valor, venc: g("aeD"), desc: g("aeT"), editPor: devQuem() || "Alguém", editEm: Date.now()}, x.pago && g("aeG") ? {pagoEm: g("aeG")} : {}));
+    { const eqx = eqDados(), nm = nome.toLowerCase(); eqx.pessoas = (eqx.pessoas || []).map(x => x.tipo === "terceiro" && (x.nome || "").trim().toLowerCase() === nm ? Object.assign({}, x, {valor, pix: g("aeP") || x.pix, pixNome: g("aeF") || x.pixNome, tel: g("aeTel") || x.tel}) : x); }
     AVU.edit = null; toast("Conta avulsa atualizada."); return empSalva(); }
   if (ds.avpix && a) return copiar(a.pix, "Chave Pix copiada.");
   if (ds.avenvia && a) { t.textContent = "abrindo…"; try { const f = await arqArquivo(a.comp); compBarra(f, compTexto(a)); } catch (er) { compBarra(null, compTexto(a)); } t.textContent = "📤 enviar"; return; }
@@ -1842,12 +1851,12 @@ document.addEventListener("click", async e => {
   if (ds.avsalva) {
     const g = id => (document.getElementById(id) || {}).value || "";
     const nome = g("avN").trim(), valor = parseMoeda(g("avV")); if (!nome) return toast("Escreva para quem é o pagamento."); if (!(valor > 0)) return toast("Escreva o valor.");
-    const item = {id: "av" + uid(), nome, pix: g("avP").trim(), pixNome: g("avF2").trim(), valor, venc: g("avD"), desc: g("avT").trim(), pago: false, criadoPor: devQuem() || "Alguém", criadoEm: Date.now()};
+    const item = {id: "av" + uid(), nome, pix: g("avP").trim(), pixNome: g("avF2").trim(), tel: g("avTel").trim(), valor, venc: g("avD"), desc: g("avT").trim(), pago: false, criadoPor: devQuem() || "Alguém", criadoEm: Date.now()};
     const fi = document.getElementById("avF"), f = fi && fi.files[0];
     t.disabled = true; t.textContent = f ? "Enviando arquivo…" : "Salvando…";
     try { if (f) item.anexo = await arqSobe(f); } catch (er) { toast((er.message || "Não consegui enviar o arquivo") + " A conta foi salva sem o arquivo."); }
     const gr = document.getElementById("avGrava");
-    if (gr && gr.checked) { const eqg = eqDados(); eqg.pessoas = (eqg.pessoas || []).slice(); const dados = {nome, pix: item.pix, pixNome: item.pixNome, valor};
+    if (gr && gr.checked) { const eqg = eqDados(); eqg.pessoas = (eqg.pessoas || []).slice(); const dados = {nome, pix: item.pix, pixNome: item.pixNome, tel: item.tel, valor};
       const i = eqg.pessoas.findIndex(x => x.tipo === "terceiro" && (x.nome || "").trim().toLowerCase() === nome.toLowerCase());
       if (i >= 0) eqg.pessoas[i] = Object.assign({}, eqg.pessoas[i], {ativo: true}, Object.fromEntries(Object.entries(dados).filter(([k, v]) => v)));
       else eqg.pessoas.push(Object.assign({id: "q" + uid(), origem: "avulsa", tipo: "terceiro", ativo: true, criado: curMonth(), criadoPor: devQuem(), criadoEm: Date.now(), cobranca: "sessao", ref: "cada", dia: null, diaSem: 5}, dados)); }
@@ -4488,6 +4497,8 @@ function prestDet(p, m) {
   else { const ref = prestRef(p, m), n = +prestMes(p, ref).n || 0; h = linha(p.dia ? pad(p.dia) + "/" + m.slice(5, 7) : esc(monthLabel(m)), p.cobranca === "sessao" ? n + (n === 1 ? " atendimento" : " atendimentos") + " de " + esc(monthLong(ref)) + (p.valor ? " × " + BRL.format(+p.valor) : "") : "mensalidade", prestValorMes(p, m), !!r.pago); }
   return `<div class="phdet">${h || '<span class="note">Nenhum pagamento registrado.</span>'}${r.anexo ? `<div class="phdl"><span></span><span><a class="anexo" href="https://drive.google.com/file/d/${esc(r.anexo.id)}/view" target="_blank" rel="noopener">${esc(r.anexo.n || "Recibo")} ↗</a></span></div>` : ""}</div>`;
 }
+const waNum = t => { let d = String(t || "").replace(/\D/g, ""); if (!d) return ""; if (d.length <= 11) d = "55" + d; return d; };
+const telLinha = t => t ? `<span class="telln">📞 <span class="num">${esc(t)}</span> <a class="docmore" href="https://wa.me/${waNum(t)}" target="_blank" rel="noopener">WhatsApp</a></span>` : "";
 const pDt = r => { const d = r && (r.data || r.pagoEm); return /^\d{4}-\d{2}-\d{2}/.test(d || "") ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : ""; };
 function prestHist(p) {
   const pag = (eqDados().pag || {})[p.id] || {}, sessao = p.cobranca === "sessao", ed = EQUI.hEdit && EQUI.hEdit.pid === p.id ? EQUI.hEdit : null;
@@ -4503,7 +4514,7 @@ function prestHist(p) {
     if (ed && ed.m === m) return `<li class="phedit">${editor(m)}</li>`;
     const ref = prestRef(p, m), n = +prestMes(p, ref).n || 0, v = p.cobranca === "semanal" || prestCada(p) ? prestPago(p, m) : prestValorMes(p, m), manual = pag[m].valor != null && pag[m].valor !== "";
     const aberto = !!(EQUI.hOpen || {})[p.id + "|" + m];
-    return `<li data-phold="${esc(m)}" data-phtoggle="${esc(m)}" class="${aberto ? "phaberto" : ""}" title="Toque para ver os pagamentos · segure 3 segundos para editar"><span class="phm">${esc(mesCap(sessao && !prestCada(p) ? ref : m))}</span><span class="phn">${prestCada(p) ? (() => { const at = prestAt(p, m), k = at.length ? at.filter(x => x.pago).length : n; return k + (k === 1 ? " atendimento" : " atendimentos") + (at.length ? (k === 1 ? " pago" : " pagos") : ""); })() : sessao ? n + (n === 1 ? " atendimento" : " atendimentos") + (pDt(pag[m]) ? " · pago em " + pDt(pag[m]) : ref !== m ? " · pago em " + esc(monthLong(m).split(" ")[0]) : "") : p.cobranca === "semanal" ? (() => { const ws = prestSemanas(p, m), pg = ws.filter(d => (pag[m].sem || {})[d]).length; return pg + " de " + ws.length + " semanas"; })() : "mensalidade"}${!sessao && pDt(pag[m]) ? " · pago em " + pDt(pag[m]) : ""}</span><span class="phv num">${BRL.format(v)}</span><span class="phr">${pag[m].comp && pag[m].comp.fid ? `<button type="button" class="avarq ok atcompb" data-mcomp="${esc(p.id + "|" + m)}" title="Abrir comprovante">🧾 comprovante</button>` : pag[m].comp && pag[m].comp.id ? `<a class="avarq ok atcompb" href="https://drive.google.com/file/d/${esc(pag[m].comp.id)}/view" target="_blank" rel="noopener" title="${esc(pag[m].comp.n || "Comprovante")}">🧾 comprovante</a>` : pag[m].anexo ? `<a class="vtag ok anexo" href="https://drive.google.com/file/d/${esc(pag[m].anexo.id)}/view" target="_blank" rel="noopener" title="${esc(pag[m].anexo.n || "Recibo")}">recibo ↗</a>` : pag[m].recibo ? '<span class="vtag ok">recibo</span>' : '<span class="vtag">sem recibo</span>'}</span>${aberto ? prestDet(p, m) : ""}</li>`;
+    return `<li data-phold="${esc(m)}" data-phtoggle="${esc(m)}" class="${aberto ? "phaberto" : ""}" title="Toque para ver os pagamentos · segure 3 segundos para editar"><span class="phm">${esc(mesCap(sessao && !prestCada(p) ? ref : m))}</span><span class="phn">${prestCada(p) ? (() => { const at = prestAt(p, m), k = at.length ? at.filter(x => x.pago).length : n; return k + (k === 1 ? " atendimento" : " atendimentos") + (at.length ? (k === 1 ? " pago" : " pagos") : ""); })() : sessao ? n + (n === 1 ? " atendimento" : " atendimentos") + (pDt(pag[m]) ? " · pago em " + pDt(pag[m]) : ref !== m ? " · pago em " + esc(monthLong(m).split(" ")[0]) : "") : p.cobranca === "semanal" ? (() => { const ws = prestSemanas(p, m), pg = ws.filter(d => (pag[m].sem || {})[d]).length; return pg + " de " + ws.length + " semanas"; })() : "mensalidade"}${!sessao && pDt(pag[m]) ? " · pago em " + pDt(pag[m]) : ""}</span><span class="phv num">${BRL.format(v)}</span><span class="phr">${pag[m].comp && pag[m].comp.fid ? `<button type="button" class="avarq ok atcompb" data-mcomp="${esc(p.id + "|" + m)}" title="Abrir comprovante">🧾 comprovante</button><button type="button" class="docmore" data-menvia="${esc(p.id + "|" + m)}">📤 enviar</button>` : pag[m].comp && pag[m].comp.id ? `<a class="avarq ok atcompb" href="https://drive.google.com/file/d/${esc(pag[m].comp.id)}/view" target="_blank" rel="noopener" title="${esc(pag[m].comp.n || "Comprovante")}">🧾 comprovante</a><button type="button" class="docmore" data-menvia="${esc(p.id + "|" + m)}">📤 enviar</button>` : pag[m].anexo ? `<a class="vtag ok anexo" href="https://drive.google.com/file/d/${esc(pag[m].anexo.id)}/view" target="_blank" rel="noopener" title="${esc(pag[m].anexo.n || "Recibo")}">recibo ↗</a>` : pag[m].recibo ? '<span class="vtag ok">recibo</span>' : '<span class="vtag">sem recibo</span>'}</span>${aberto ? prestDet(p, m) : ""}</li>`;
   }).join("");
   const total = meses.reduce((t, m) => t + (p.cobranca === "semanal" || prestCada(p) ? prestPago(p, m) : prestValorMes(p, m)), 0);
   return `<div class="phist">${foldHead(k, "Histórico de pagamentos", meses.length ? meses.length + (meses.length === 1 ? " pagamento" : " pagamentos") + " · " + BRL.format(total) : "nenhum ainda").replace(/aria-expanded="(true|false)"/, `aria-expanded="${aberto}"`)}
@@ -4797,6 +4808,7 @@ function servicosHTML() { try { servMigra(); } catch (e) {} try { servSessaoFix(
     <label class="sf-full">Nome<input id="ntN" placeholder="profissional ou empresa"></label>
     <label class="sf-full">Serviço<input id="ntS" placeholder="ex.: banho e tosa, diarista, aula"></label>
     <label class="sf-full">Chave Pix<input id="ntP" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"></label>
+    <label class="sf-full">Telefone / WhatsApp<input id="ntTel" type="tel" inputmode="tel" placeholder="(31) 99999-9999"></label>
     <label class="sf-full">Favorecido do Pix<input id="ntF" placeholder="nome de quem recebe, se não for o mesmo"></label>
     <label>Valor (R$)<input id="ntV" inputmode="decimal" placeholder="0,00"></label>
     <label class="sf-full">Cobrança<select id="ntC"><option value="cada">Paga a cada atendimento</option><option value="sessao">Soma no mês, paga no mês seguinte</option><option value="mensal">Valor fixo por mês</option></select></label>
@@ -4829,7 +4841,7 @@ function prestCard(p) {
     <div class="emphead">${fotoBox(p.id, p.nome)}<div class="emptit"><button type="button" class="empnome" data-fold="pc:${esc(p.id)}" aria-expanded="${isOpen("pc:" + p.id)}"><h2>${esc(p.nome)}${nomeTri(p)}</h2></button><div class="emptags">${p.servico ? `<span class="vtag">${esc(p.servico)}</span>` : ""}${saude ? '<span class="vtag ok" title="Gasto com saúde: guarde o recibo com CPF/CNPJ para o IR">dedutível IR</span>' : ""}</div></div><button type="button" class="empchev" data-fold="pc:${esc(p.id)}" aria-expanded="${isOpen("pc:" + p.id)}" aria-label="Abrir ou fechar os dados"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="empcorpo"${isOpen("pc:" + p.id) ? "" : " hidden"}>
     ${avProf ? `<p class="note" style="margin:0 0 4px">Conta avulsa · último valor <b class="num">${BRL.format(+avs[0].valor || 0)}</b></p>` : ""}<p class="note" style="margin:0 0 4px"${avProf ? " hidden" : ""}>${p.valor ? BRL.format(+p.valor) + (sessao ? " por atendimento" : semanal ? " por semana" : " por mês") : "valor não informado"}${semanal ? " · paga toda " + DSEM[+(p.diaSem ?? 5)] : cada ? " · paga após cada atendimento" : p.dia ? " · paga dia " + diaTxt(p.dia) : ""}${p.para ? " · para " + esc(p.para) : ""}${p.doc ? " · " + esc(fmtDoc(p.doc)) : ""}</p>
-    ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix, p.pixNome)}</p>` : '<p class="note" style="margin:0 0 8px">Sem chave PIX · <button class="docmore" type="button" data-prestedit="1">adicionar</button></p>'}
+    ${p.pix ? `<p class="note" style="margin:0 0 8px">${pixBtn(p.pix, p.pixNome)}</p>` : '<p class="note" style="margin:0 0 8px">Sem chave PIX · <button class="docmore" type="button" data-prestedit="1">adicionar</button></p>'}${p.tel ? `<p class="note" style="margin:-4px 0 8px">${telLinha(p.tel)}</p>` : ""}
     ${avProf ? avHist : (() => `
     ${atrasoAnt ? `<p class="emppend"><span class="vtag bad">${esc(monthLong(mesAnt))}</span> sem marcar como pago. <button class="docmore" type="button" data-prestant="1">Marcar como pago</button></p>` : ""}
     <div class="empbox embmes"><h3${sessao && !cada && refM !== mes && prestFechado(p, refM) && !r.pago ? ` class="reabhold" data-reabhold="${esc(refM)}" title="Segure 5 segundos para reabrir os atendimentos de ${esc(monthLong(refM))}"` : ""}>${mensalAnt ? "Mensalidade de " + esc(monthLong(mes)) + ` <small class="note">· paga dia ${pad(+p.dia || 1)}/${addMonth(mes, 1).slice(5, 7)}</small>` : esc(mesCap(mes))}</h3>
@@ -4898,7 +4910,7 @@ function eqForm() {
       <label>CPF ou CNPJ (para o IR)<input type="text" data-eqf="doc" value="${esc(fmtDoc(p.doc || ""))}" placeholder="opcional"></label>
     </div>
     <div class="emprow">
-      <label>Chave PIX<input type="text" data-eqf="pix" value="${esc(fmtDoc(p.pix || ""))}" placeholder="CPF, CNPJ, e-mail, celular ou chave aleatória" autocomplete="off"></label><label>Favorecido do PIX<input type="text" data-eqf="pixNome" value="${esc(p.pixNome || "")}" placeholder="nome de quem recebe, se não for o mesmo"></label>
+      <label>Chave PIX<input type="text" data-eqf="pix" value="${esc(fmtDoc(p.pix || ""))}" placeholder="CPF, CNPJ, e-mail, celular ou chave aleatória" autocomplete="off"></label><label>Favorecido do PIX<input type="text" data-eqf="pixNome" value="${esc(p.pixNome || "")}" placeholder="nome de quem recebe, se não for o mesmo"></label><label>Telefone / WhatsApp<input type="tel" inputmode="tel" data-eqf="tel" value="${esc(p.tel || "")}" placeholder="(31) 99999-9999" autocomplete="off"></label>
       <label>Quando paga os atendimentos<select data-eqf="ref"><option value="cada"${p.ref === "cada" || !p.ref ? " selected" : ""}>a cada atendimento</option><option value="anterior"${p.ref === "anterior" ? " selected" : ""}>no mês seguinte (soma do mês anterior)</option><option value="atual"${p.ref === "atual" ? " selected" : ""}>no fim do próprio mês</option></select></label>
     </div>
     <div class="emprow"><button class="btn small primary" type="button" data-eqsalvar="terceiro">Salvar</button><button class="btn small" type="button" data-eqcancel="1">Cancelar</button></div></section>`;
@@ -4959,7 +4971,7 @@ document.addEventListener("click", ev => {
     const g = id => ((document.getElementById(id) || {}).value || "").trim(), av = !!ds.avgrava;
     const nome = g(av ? "avN" : "ntN"); if (!nome) return toast("Escreva o nome.");
     const valor = parseMoeda(g(av ? "avV" : "ntV")), c = av ? "cada" : g("ntC") || "cada";
-    const dados = {nome, servico: av ? "" : g("ntS"), pix: g(av ? "avP" : "ntP"), pixNome: g(av ? "avF2" : "ntF"), valor: valor > 0 ? valor : null};
+    const dados = {nome, servico: av ? "" : g("ntS"), pix: g(av ? "avP" : "ntP"), pixNome: g(av ? "avF2" : "ntF"), tel: g(av ? "avTel" : "ntTel"), valor: valor > 0 ? valor : null};
     const eq = eqDados(); eq.pessoas = (eq.pessoas || []).slice();
     const i = eq.pessoas.findIndex(x => x.tipo === "terceiro" && (x.nome || "").trim().toLowerCase() === nome.toLowerCase());
     let id;
@@ -5004,7 +5016,7 @@ document.addEventListener("click", ev => {
     const val = k => { const el = document.querySelector(`[data-eqf="${k}"]`); return el ? el.value.trim() : ""; };
     const nome = val("nome"); if (!nome) return toast("Informe o nome.");
     const eq = eqDados(); eq.pessoas = (eq.pessoas || []).slice();
-    const dados = ds.eqsalvar === "clt" ? {nome, tipo: "clt"} : ds.eqsalvar === "conta" ? {nome, tipo: "conta", cat: val("cat") || "outros", dia: val("forma") === "cartao" ? 28 : val("dia") ? +val("dia") : null, forma: val("forma") || "boleto", variavel: val("variavel") !== "0", avulsa: val("variavel") === "a", valor: parseMoeda(val("valor")), codigo: val("codigo"), pix: fmtDoc(val("pix")), pixNome: val("pixNome"), credor: val("credor") || "", fN: val("fN") ? +val("fN") : null, fIni: val("fIni") || ""} : {nome, tipo: "terceiro", servico: val("servico"), cobranca: val("cobranca") || "sessao", valor: val("valor") ? +val("valor") : null, dia: val("dia") ? +val("dia") : null, diaSem: val("diaSem") !== "" ? +val("diaSem") : 5, para: val("para"), doc: fmtDoc(val("doc")), pix: fmtDoc(val("pix")), pixNome: val("pixNome"), ref: val("ref") || "anterior"};
+    const dados = ds.eqsalvar === "clt" ? {nome, tipo: "clt"} : ds.eqsalvar === "conta" ? {nome, tipo: "conta", cat: val("cat") || "outros", dia: val("forma") === "cartao" ? 28 : val("dia") ? +val("dia") : null, forma: val("forma") || "boleto", variavel: val("variavel") !== "0", avulsa: val("variavel") === "a", valor: parseMoeda(val("valor")), codigo: val("codigo"), pix: fmtDoc(val("pix")), pixNome: val("pixNome"), credor: val("credor") || "", fN: val("fN") ? +val("fN") : null, fIni: val("fIni") || ""} : {nome, tipo: "terceiro", servico: val("servico"), cobranca: val("cobranca") || "sessao", valor: val("valor") ? +val("valor") : null, dia: val("dia") ? +val("dia") : null, diaSem: val("diaSem") !== "" ? +val("diaSem") : 5, para: val("para"), doc: fmtDoc(val("doc")), pix: fmtDoc(val("pix")), pixNome: val("pixNome"), tel: val("tel"), ref: val("ref") || "anterior"};
     if (EQUI.edit) { const i = eq.pessoas.findIndex(x => x.id === EQUI.edit); if (i >= 0) eq.pessoas[i] = Object.assign({}, eq.pessoas[i], dados); }
     else eq.pessoas.push(Object.assign({id: "q" + uid(), ativo: true, criado: curMonth(), criadoPor: devQuem(), criadoEm: Date.now()}, dados));
     EQUI.form = EQUI.edit = EQUI.ctPre = null; toast("Cadastro salvo."); return empSalva();
